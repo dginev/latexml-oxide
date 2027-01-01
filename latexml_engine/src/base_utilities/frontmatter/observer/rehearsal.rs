@@ -88,6 +88,15 @@ fn cell_ends() {
 /// A note's text begins (`1`) or ends (`-1`) in the rehearsal ([`cell_ends`]).
 fn note_text(step: i32) { NOTE_TEXT.with(|depth| depth.set((depth.get() + step).max(0))); }
 
+/// A note's text begins: LaTeX sets it outside the table its mark stands in, where `\\` is a line break (`\@parboxrestore`,
+/// latex.ltx:16288, :17658) and `\tabularnewline` is `\relax` (:16589): never a row's end of an inner tabular, which lost every
+/// author after it (2504.14368, 2510.24601, 2505.13819, 2605.26969, 2601.12493, 2505.04147, 2609.32661).
+fn note_text_begins() {
+  note_text(1);
+  let_i(&T_CS!("\\\\"), &T_CS!(ROW_BREAK), None);
+  let_i(&T_CS!("\\tabularnewline"), &TOKEN_RELAX, None);
+}
+
 /// The footnote number a rehearsal's notes reached so far: `\c@footnote` at its start and the steps its notes made
 /// (`FOOTNOTE_STEPS`, the counter itself unstepped); `None` outside a rehearsal
 /// (`latex_constructs::title_note_number`).
@@ -254,11 +263,11 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   // words' spaces, which math mode skipped ("Thefirsttwoauthorscontributedequally").
   // (a `\\` in a note's text, `\sthanks{Corresponding Author. \newline …}` (2208.01916), ends no cell: the text is no part
   // of the `\@author` tabular, its mark printed after it, `cell_ends`)
-  DefConstructor!("\\lx@fm@obs@note []{}", "", bounded => true, mode => "text", before_digest => { note_text(1); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
-  DefConstructor!("\\lx@fm@obs@fnnote []{}", "", bounded => true, mode => "text", before_digest => { note_text(1); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
+  DefConstructor!("\\lx@fm@obs@note []{}", "", bounded => true, mode => "text", before_digest => { note_text_begins(); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
+  DefConstructor!("\\lx@fm@obs@fnnote []{}", "", bounded => true, mode => "text", before_digest => { note_text_begins(); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] { note_properties(args.first().and_then(|a| a.as_ref())) });
   // `\footnotetext`: the text of a mark printed elsewhere, no step; its `number` the note's, `[<n>]` or the counter's
   // value (latex.ltx `\@xfootnotenext`, `\footnotetext` sets `\@thefnmark` from `\c@footnote` as it stands)
-  DefConstructor!("\\lx@fm@obs@notetext []{}", "", bounded => true, mode => "text", before_digest => { note_text(1); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] {
+  DefConstructor!("\\lx@fm@obs@notetext []{}", "", bounded => true, mode => "text", before_digest => { note_text_begins(); }, after_digest => sub[_whatsit] { note_text(-1); }, properties => sub[args] {
     Ok(match note_number(args.first().and_then(|a| a.as_ref())) {
       Some(value) => stored_map!("fnvalue" => Stored::String(pin(value.to_string()))),
       None => SymHashMap::default(),
