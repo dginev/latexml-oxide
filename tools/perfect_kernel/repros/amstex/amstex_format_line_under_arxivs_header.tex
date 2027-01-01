@@ -1,0 +1,21 @@
+%Paper: hep-th/9410188
+%From: a@b.c
+%Date: Mon, 24 Oct 94 10:00:00 EST
+%Date (revised): Tue, 1 Nov 94 10:00:00 EST
+%&amstex
+% witness: hep-th9410188 (24 errors: `\font@`, `\align` undefined), alg-geom9405010, whose `%&amstex` stands under the
+%          header lines arXiv put above the author's file
+% oracle:  pdftex (TL 2025) of the file below that header, as the author sent it: 0 `!`, "Text small.", "(1.1)"; web2c
+%          reads the format off the first line alone, so the file as arXiv serves it is another file to pdftex
+% status:  RED (MAIN1816: 31 errors) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>(1.1)</tag>`
+\catcode`\@=11
+\font@\eighti=cmmi8 \skewchar\eighti=127
+\font@\eightrm=cmr8
+\document
+Text {\eightrm small}.
+$$\align a&=b\tag1.1\\ c&=d\endalign$$
+\enddocument
