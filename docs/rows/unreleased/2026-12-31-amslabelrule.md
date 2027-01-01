@@ -23,6 +23,14 @@ v0.8.2:
     same; 1
   - SUBEQNARRAYLABEL — [binding] `\label` in `{subeqnarray}` names the whole group (subeqnarray.sty's manual: `\label` beside
     `\slabel`); ours names its row, 52a for 52; 0.8.0 the same. `\slabel` on a last `\nonumber` row: 52a for 52b; 1
+  - DFLABELDIGEST — [xref] the count of displays that empty the waiting label moves when a display is built, not when it is
+    read: `\savebox{\bb}{\parbox{3cm}{\[ q \]}}` before an `{align}` and `\usebox{\bb}` in its row after a waiting label
+    give `??`, `??` for 1, 2 (right before AMSLABELRULE). None in 12,439 papers scanned. Cure: count in
+    `ams_mathdisplay_begin`, the count on the `\label` whatsit and the row's end; 1
+  - MATHDISPLAYOUTER — [xref] `outer_mathdisplay` takes a `$$` display or a `{multline}` for `{equation}`: an `{align*}`, a `\[` and
+    an `{align}` in a `\parbox` of one print 1, 3 for `??`. Cure: mark the displays that run `\mathdisplay@push`; 1
+  - NTHMROWNUMBER — [xref] ntheorem `[thmmarks]`: a `{gather}` row that holds a minipage with `\[` loses its number (its label
+    prints the section's 2 for 5), as before; BREQNROWNUMBER's family; 1
   - MATHENVAMS — [binding] mathenv's `\nonumber` (mathenv.sty:189) leaves amsmath's rows numbered: `{align}` under it
     prints 52, 53 where ours has `??`, 52 and an Error; 1
 
