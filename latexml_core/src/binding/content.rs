@@ -3630,8 +3630,8 @@ pub(super) fn loads_itself(text: &str, name: &str, ext: &str) -> bool {
 }
 
 /// Does a paper's copy (its source `text`) read as `file`, the file its binding reads raw: the paper's own of that name by
-/// [`reads_as`], or TeX Live's by half its lines, as a copy may stand beside a file of the paper's that only has the name? With no
-/// such file, the copy is the only one there is.
+/// [`reads_as`], or TeX Live's by that and half its lines, as a copy may stand beside a file of the paper's that only has the name?
+/// With no such file, the copy is the only one there is.
 fn reads_as_the_file(text: &str, file: &str) -> bool {
   let found = find_file(
     file,
@@ -3643,8 +3643,9 @@ fn reads_as_the_file(text: &str, file: &str) -> bool {
   .and_then(|path| source_text(&path));
   found.is_none_or(|found| {
     reads_as(text, &found)
-      || super::own_file::tree_text(file)
-        .is_some_and(|original| super::own_file::shares_its_lines(text, &original))
+      || super::own_file::tree_text(file).is_some_and(|original| {
+        reads_as(text, &original) && super::own_file::shares_its_lines(text, &original)
+      })
   })
 }
 
