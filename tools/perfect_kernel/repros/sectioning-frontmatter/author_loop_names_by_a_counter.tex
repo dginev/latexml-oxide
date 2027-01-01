@@ -1,0 +1,38 @@
+% Three authors printed by a macro that calls itself, each name a \csname over a counter. The names are digested once
+% more after the list was read, when the counter is back at its start: the first one printed nothing.
+% witness: 2504.13757, 2010.11186
+% oracle:  pdflatex 0 errors, prints the three names with their marks
+% engines: rust MAIN1751 errors 2, an empty first name; 0.8.0 the three names; Perl one creator holding the three
+% expect:  three names, each with its affiliation's mark
+% status:  RED (MAIN1751) -> GREEN (AUTHORLOOP)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 3
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `<personname>Bob Cole</personname>`
+% row:     has `<personname>Cy Dorn</personname>`
+\documentclass{article}
+\makeatletter
+\newcommand{\createauthor}[2]{\@namedef{#1name}{#2}}
+\makeatother
+\createauthor{1}{Ann Able}\createauthor{2}{Bob Cole}\createauthor{3}{Cy Dorn}
+\newcounter{last}\setcounter{last}{3}
+\newcount\ac
+\newcommand{\prov}{%
+ \ifnum\ac<\thelast
+  \csname\the\ac name\endcsname
+  \and
+  \global\advance\ac by 1
+  \prov
+ \else
+  \csname\the\ac name\endcsname
+ \fi}
+\title{T}
+\author{
+ \global\ac 1
+ \prov
+}
+\begin{document}
+\maketitle
+\end{document}

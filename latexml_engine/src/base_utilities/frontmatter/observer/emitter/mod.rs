@@ -26,6 +26,7 @@ mod content;
 mod dom;
 mod emit;
 mod group_cut;
+mod ink_check;
 mod plan;
 mod repart;
 
@@ -39,6 +40,7 @@ pub(in crate::base_utilities) use emit::{
   Analysis, EMITTING, NAMES_SHOWN_LABELS, SETTERS_RECOVERED, block_creator_written, emit_commands,
   emitted, names_show_label, setters_recovered, take_digested,
 };
+pub(super) use ink_check::check_inks;
 pub(super) use plan::{entry_forms, labelled_start, span_tokens};
 
 /// The content invariant's check on the placed output (`resolver::placed`; the safety net's bar (2)), the last step of

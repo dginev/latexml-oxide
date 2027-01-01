@@ -1,0 +1,26 @@
+% The twin of author_seven_names_from_a_recursive_macro with five names, which LaTeXML's four levels of unfolding
+% (UNFOLD_LEVELS) open: the first names are written from their own tokens and keep their italics.
+% witness: 2504.13757
+% oracle:  pdflatex 0 errors, five names, the surnames of the first four in italics
+% engines: rust MAIN1751, 0.8.0 and this build the five names, three in italics (the fourth and fifth are plain text)
+% expect:  five names, none merged, the three kept in italics
+% status:  CONTROL (GREEN on MAIN1751)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 5 `<creator `
+% row:     count 3 `font="italic"`
+% row:     has `<personname>Di Evans</personname>`
+% row:     has `<personname>Ed Fox</personname>`
+\documentclass{article}
+\expandafter\def\csname n1\endcsname{Ann \textit{Able}}
+\expandafter\def\csname n2\endcsname{Bob \textit{Cole}}
+\expandafter\def\csname n3\endcsname{Cy \textit{Dorn}}
+\expandafter\def\csname n4\endcsname{Di \textit{Evans}}
+\expandafter\def\csname n5\endcsname{Ed Fox}
+\newcommand\nm[1]{\csname n#1\endcsname}
+\newcount\ac
+\newcommand\pr{\nm{\the\ac}\ifnum\ac<5 \and\global\advance\ac by 1 \pr\fi}
+\title{T}
+\author{\global\ac=1 \pr}
+\begin{document}\maketitle x\end{document}

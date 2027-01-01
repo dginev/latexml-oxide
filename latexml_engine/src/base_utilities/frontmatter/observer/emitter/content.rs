@@ -12,6 +12,7 @@ use latexml_core::definition::origin::DefinitionOrigin;
 use super::{
   super::{
     events::{EventKind, HeldError},
+    field_notes::expands_past_next,
     group_steps::FieldFrames,
   },
   emit::leading_spaces,
@@ -468,7 +469,7 @@ impl Field<'_> {
       end = end.max(e);
     }
     end = end.min(content.len());
-    let end = self.past_held_undefined(end);
+    let end = self.past_chains(start, self.past_held_undefined(end));
     let (start, end) = self.balanced(start, end, floor)?;
     let end = past_closing_fis(content, start, end);
     // (the group the pieces sit in: its opening brace, and the switches before the first piece in it)
@@ -485,6 +486,14 @@ impl Field<'_> {
     // (a conditional the run holds a part of, as the digestion took it: its test and the branch it skipped out, `\ifFull and
     // \else \and \fi Joseph A. Simons`, 1409.0597; the affiliations of 2501.12046, cut at their marks in a branch)
     let apart = conditional_cut(&content[start..end]).is_some();
+    // (never one that prints something else digested again, `ink_check`: its caller writes the item's text, counted)
+    if self.unlike(start, end) {
+      DebugFeature!(
+        "frontmatter",
+        "FRONT writer: the run {start}..{end} prints another ink digested again"
+      );
+      return None;
+    }
     if cuts.is_empty() && self.held.is_empty() && !apart {
       tokens.extend_from_slice(&content[start..end]);
     } else {
@@ -493,7 +502,8 @@ impl Field<'_> {
       // digested apart as a script it erred again, once per piece (2204.01080). `\lx@fm@script@char` prints it and
       // counts the recovery, a Warning. An `_` a verbatim argument reads as a character holds no error: `\url{a_b}` stays)
       let cut = |i: &usize| cuts.iter().any(|&(s, t)| (s..t).contains(i));
-      let read = |i: &usize| apart && self.frames.read_by_a_conditional(self.base + i);
+      let read_apart = apart.then(|| self.read_by_conditionals(start, end));
+      let read = |i: &usize| read_apart.as_ref().is_some_and(|read| read[i - start]);
       for i in (start..end).filter(|i| !cut(i) && !read(i)) {
         let t = content[i];
         if matches!(t.get_catcode(), Catcode::SUPER | Catcode::SUB)
@@ -561,6 +571,52 @@ impl Field<'_> {
       Tokens::new(self.groups_paired(tokens, (start, end), cuts)),
       end,
     ))
+  }
+
+  /// Whether a conditional read a token of `start..end`: what the run prints hangs on its test.
+  pub(super) fn holds_a_test(&self, start: usize, end: usize) -> bool {
+    (start..end).any(|i| self.frames.read_by_a_conditional(self.base + i))
+  }
+
+  /// Whether the run `start..end` is one of [`FieldFrames::unlike`]'s: it holds the ink, or is the argument in it. One that
+  /// only meets it is its neighbour: the span of `\eq` in `\ifanon X\else Ann\fi\eq` starts at the `\fi`.
+  fn unlike(&self, start: usize, end: usize) -> bool {
+    let (start, end) = (self.base + start, self.base + end);
+    self.frames.unlike.iter().any(|&(s, t)| {
+      let (s, t) = (usize::from(s), usize::from(t));
+      (start <= s && t <= end) || (s <= start && end <= t)
+    })
+  }
+
+  /// `end`, past what an expandable primitive in `start..end` read ([`FieldFrames::chains`]): TeX expands on to find the
+  /// end of a number, so the ink of `\ifnum1<3\csname n1\endcsname\fi` stands where the `\csname` does (2504.13757).
+  fn past_chains(&self, start: usize, end: usize) -> usize {
+    let mut end = end;
+    while let Some(past) = self
+      .frames
+      .chains
+      .iter()
+      .map(|&(s, t)| (usize::from(s), usize::from(t).saturating_sub(self.base)))
+      .filter(|&(s, t)| self.base + start <= s && s < self.base + end && end < t)
+      .map(|(_, t)| t.min(self.tokens.len()))
+      .max()
+      .filter(|&past| past > end)
+    {
+      end = past;
+    }
+    end
+  }
+
+  /// Which of `tokens[start..end]` a conditional read, an `\expandafter` that expanded for one too: `\expandafter\ifx\csname…`.
+  fn read_by_conditionals(&self, start: usize, end: usize) -> Vec<bool> {
+    let mut read: Vec<bool> = (start..end)
+      .map(|i| self.frames.read_by_a_conditional(self.base + i))
+      .collect();
+    for i in (0..read.len()).rev() {
+      read[i] |= read[i + 1..].iter().take(2).any(|&read| read)
+        && expands_past_next(&self.tokens[start + i]);
+    }
+    read
   }
 
   /// `end` moved past the undefined commands right after it, each one its rehearsal held an Error at (one past a space or

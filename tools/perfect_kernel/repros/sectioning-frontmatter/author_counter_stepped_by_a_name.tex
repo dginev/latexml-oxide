@@ -1,0 +1,22 @@
+% A name steps a counter that its affiliation prints, and another author stands in a test. LaTeXML's own check of what the
+% flush will print again (TeX typesets the block once) digested the name twice more, read "Room 3" and took the link away.
+% oracle:  pdflatex 0 errors, prints "MIT, Room 1", MIT a link
+% engines: rust MAIN1751 and 0.8.0 right; AUTHORLOOP's first round "MIT, Room 1" as plain text, 1 Warning
+% expect:  the link kept, no Warning
+% status:  GREEN (MAIN1751) -> RED (56ccf5656) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname>`
+% row:     has `href="https://a.org">MIT</ref>, Room 1</contact>`
+% row:     has `<personname>Bob Cole</personname>`
+\documentclass{article}
+\usepackage{hyperref}
+\newcounter{af}
+\newif\iflong\longtrue
+\title{T}
+\author{\stepcounter{af}Ann Able\\ \href{https://a.org}{MIT}, Room \theaf \and \iflong Bob Cole\fi}
+\begin{document}
+\maketitle
+\end{document}

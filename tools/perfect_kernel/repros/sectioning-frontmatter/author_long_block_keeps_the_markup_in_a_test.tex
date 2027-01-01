@@ -1,0 +1,26 @@
+% A block of some 13,000 tokens. LaTeXML numbers a block's tokens with 15 bits; its own check wrote each item three times,
+% ran past that, and took no answer for a refusal: every item in a test lost its markup.
+% oracle:  pdflatex 0 errors, "Able" and "Cole" in italics
+% engines: rust MAIN1751 and 0.8.0 right; AUTHORLOOP's first round both names as plain text, 2 Warnings
+% expect:  the italics kept, no Warning
+% status:  GREEN (MAIN1751) -> RED (56ccf5656) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 2 `font="italic"`
+% row:     has `<personname>Ann <text font=`
+% row:     has `>Able</text></personname>`
+% row:     has `<personname>Bob <text font=`
+% row:     has `>Cole</text></personname>`
+% row:     has `Long Street Long Street`
+\documentclass{article}
+\def\addr{Long Street }
+\count1=0
+\loop\ifnum\count1<10 \edef\addr{\addr\addr}\advance\count1 by 1 \repeat
+\title{T}
+\edef\block{\noexpand\author{\unexpanded{\ifnum1<3 Ann \textit{Able}\fi\\ }\addr\unexpanded{\and \ifnum1<3 Bob \textit{Cole}\fi}}}
+\block
+\begin{document}
+\maketitle
+\end{document}

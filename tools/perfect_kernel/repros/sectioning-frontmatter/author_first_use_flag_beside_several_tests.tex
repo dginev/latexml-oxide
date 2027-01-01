@@ -1,0 +1,29 @@
+% Three uses of a first-use flag beside three items in tests. LaTeXML's own check left out the first use, the next one then
+% came first and was left out in turn, and when its three rounds were over it refused every item in a test.
+% oracle:  pdflatex 0 errors, "Fox" in italics, "Gray" in small caps, "G" a link
+% engines: rust MAIN1751 and 0.8.0 right; AUTHORLOOP's first round all three as plain text, 6 Warnings
+% expect:  the three markups kept, no Warning
+% status:  GREEN (MAIN1751) -> RED (56ccf5656) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<creator `
+% row:     count 1 `University A</contact>`
+% row:     count 2 `Same place</contact>`
+% row:     has `<personname>Ed <text font=`
+% row:     has `>Fox</text></personname>`
+% row:     has `<personname>Éva <text font=`
+% row:     has `>Gray</text></personname>`
+% row:     count 1 `font="italic"`
+% row:     count 1 `font="smallcaps"`
+% row:     has `href="https://g.org">G</ref></contact>`
+\documentclass{article}
+\usepackage{hyperref}
+\newif\ifua
+\newcommand\un[1]{\ifua Same place\else\global\uatrue University #1\fi}
+\title{T}
+\author{Ann Able\\ \un{A} \and Bob Cole\\ \un{B} \and Cy Dorn\\ \un{C} \and \ifnum1<3 Ed \textit{Fox}\fi
+ \and \ifnum1<3 \'Eva \textsc{Gray}\fi\\ \ifnum1<3 Univ \href{https://g.org}{G}\fi}
+\begin{document}
+\maketitle
+\end{document}

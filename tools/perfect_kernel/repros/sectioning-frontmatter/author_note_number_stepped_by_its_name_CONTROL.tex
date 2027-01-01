@@ -1,0 +1,20 @@
+% A macro prints a name and steps the counter its note prints. The item is written from its own tokens, so the step runs
+% with it: written as expanded when it was read, both notes said "Author no. 0" (a rule tried and refused, 2504.13757).
+% oracle:  pdflatex 0 errors, notes "Author no. 1" and "Author no. 2"
+% engines: rust MAIN1751, 0.8.0 and this build right
+% expect:  each note its own number, and no Warning
+% status:  CONTROL (GREEN on MAIN1751)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     count 1 `Author no. 1`
+% row:     count 1 `Author no. 2`
+\documentclass{article}
+\newcounter{au}
+\newcommand\who[1]{\stepcounter{au}#1\thanks{Author no.\ \theau}}
+\title{T}
+\author{\who{Ann Able} \and \who{Bob Cole}}
+\begin{document}
+\maketitle
+\end{document}
