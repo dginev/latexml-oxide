@@ -2124,9 +2124,9 @@ fn set_heading_last_argument(
   set_heading(token, Stored::Expandable(Rc::new(heading)), scope);
 }
 
-/// The names a `body` the lock refused would set, where still undefined: `\def\T…` gives `\T` an empty stand-in, `\let\T\S`
-/// the meaning `\S` has (tex.web §1221; lawmin.sty's `\let\labelprimes@\b@selp`, 1106.2325). In TeX they are undefined
-/// until the body runs, so they yield as a stub ([`refused_stand_in`]). OXIDIZED_DESIGN_DIVERGENCES #482.
+/// The names a `body` the lock refused would set, where still undefined: `\def\T…` gives `\T` an empty stand-in that yields
+/// as a stub ([`refused_stand_in`]), `\let\T\S` leaves it undefined, its source recorded ([`refused_let_value`]).
+/// OXIDIZED_DESIGN_DIVERGENCES #482; guard `perfect_kernel_batch54::refused_setter_internals_take_the_replayed_value`.
 fn stand_in_for_refused_targets(body: &[Token]) {
   use crate::definition::origin::{DefinitionOrigin, current_origin, with_origin};
   // (with whether it copies a meaning)
@@ -2141,7 +2141,7 @@ fn stand_in_for_refused_targets(body: &[Token]) {
   if current_origin() == DefinitionOrigin::Format {
     return;
   }
-  let mut set: Vec<Token> = Vec::new();
+  let mut defined: Vec<Token> = Vec::new();
   for (i, t) in body.iter().enumerate() {
     let setter = t.with_cs_name(|name| SETTERS.iter().find(|(setter, _)| *setter == name));
     let (Some(&(_, lets)), Some(target)) = (setter, body.get(i + 1)) else {
@@ -2150,34 +2150,31 @@ fn stand_in_for_refused_targets(body: &[Token]) {
     if !target.is_active_or_cs() {
       continue;
     }
-    set.push(*target);
     let key = meaning_key(target);
-    let empty = Some(ExpansionBody::Tokens(Tokens::new(Vec::new())));
-    let Ok(empty) = Expandable::new(*target, None, empty, None) else {
-      continue;
-    };
-    let empty = Stored::Expandable(Rc::new(empty));
-    let meaning = if has_meaning_key(key) {
-      None
-    } else if lets {
-      // (not of a name the body itself sets first: what it holds now is not what `\T` would copy, and `\T` stays
-      // undefined; 2404.01190's `\gdef\@author{#1}\let\@metaauthor\@author`, which the replay runs. A `\T` the body
-      // clears, `\let\@msc\relax`, is a store as a `\def`'s, ourlematema.cls:307-308, 2412.12514)
-      match let_source(&body[i + 2..]) {
-        Some(source) if source.defined_as(&crate::token::TOKEN_RELAX) => Some(empty),
-        Some(source) if !set.contains(&source) || refused_stand_in(&source).is_some() => {
-          lookup_meaning(&source).map(|meaning| if meaning == empty { empty } else { meaning })
-        },
-        _ => None,
+    let free = !has_meaning_key(key);
+    if lets {
+      // (not a name the body itself defines first: what it holds now is not what `\T` would copy, and `\T` keeps its
+      // Error; 2404.01190's `\gdef\@author{#1}\let\@metaauthor\@author`, which the replay runs)
+      if free
+        && let Some(source) = let_source(&body[i + 2..])
+        && !defined.contains(&source)
+      {
+        let record = target.with_cs_name(|cs| s!("{cs}{REFUSED_LET}"));
+        assign_value(&record, Stored::Token(source), Some(Scope::Global));
       }
-    } else {
-      Some(empty)
-    };
-    if let Some(meaning) = meaning {
+      continue;
+    }
+    if !free {
+      defined.push(*target);
+      continue;
+    }
+    let empty = Some(ExpansionBody::Tokens(Tokens::new(Vec::new())));
+    if let Ok(empty) = Expandable::new(*target, None, empty, None) {
       let mark = target.with_cs_name(|cs| s!("{cs}{REFUSED_STAND_IN}"));
-      assign_value(&mark, Stored::Bool(lets), Some(Scope::Global));
+      assign_value(&mark, true, Some(Scope::Global));
       with_origin(DefinitionOrigin::Stub, || {
-        state_mut!().assign_internal(TableName::Meaning, key, meaning, Some(Scope::Global));
+        let empty = Stored::Expandable(Rc::new(empty));
+        state_mut!().assign_internal(TableName::Meaning, key, empty, Some(Scope::Global));
       });
     }
   }
@@ -2195,18 +2192,56 @@ fn let_source(text: &[Token]) -> Option<Token> {
   text.next().copied()
 }
 
-/// The mark, after its name, of a name given a stand-in because the lock refused the body that sets it.
+/// The mark, after its name, of a name given a stand-in because the lock refused the body that defines it.
 const REFUSED_STAND_IN: &str = ":refused@stand@in";
 
-/// Whether `token` still holds only the stand-in a body the lock refused gave it, and whether a `\let` would set it. To a
-/// declarator it is free, as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
-pub fn refused_stand_in(token: &Token) -> Option<bool> {
-  let key = token.with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_STAND_IN))?;
-  let Some(Stored::Bool(lets)) = state!().lookup_value_sym(key).cloned() else {
-    return None;
-  };
-  (fallback_meaning_origin(token) == Some(crate::definition::origin::DefinitionOrigin::Stub))
-    .then_some(lets)
+/// The record, after its name, of the source a `\let` in a body the lock refused would copy.
+const REFUSED_LET: &str = ":refused@let";
+
+/// Whether `token` still holds only the empty stand-in of a `\def` the lock refused to run. To a declarator it is free,
+/// as in TeX before the body runs. (Its standing as a stub ends with any other assignment.)
+pub fn refused_stand_in(token: &Token) -> bool {
+  token
+    .with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_STAND_IN))
+    .is_some_and(|mark| state!().lookup_value_sym(mark).is_some())
+    && fallback_meaning_origin(token) == Some(crate::definition::origin::DefinitionOrigin::Stub)
+}
+
+/// What the undefined `token` means where a use of it shows that the command whose refused body sets it by `\let` has been
+/// called: its source's meaning now, when that `\let` would run (tex.web §1221; lawmin.sty's `\let\labelprimes@\b@selp`,
+/// 1106.2325). The source may be such a name itself.
+fn refused_let_value(token: &Token) -> Option<Stored> {
+  let mut name = *token;
+  for _ in 0..8 {
+    let record = name.with_cs_name(|cs| arena::get_suffixed(cs, REFUSED_LET))?;
+    let Some(Stored::Token(source)) = state!().lookup_value_sym(record).cloned() else {
+      return None;
+    };
+    match lookup_meaning(&source) {
+      None => name = source,
+      // (the name of an undefined name)
+      Some(Stored::Token(meaning)) if meaning.is_active_or_cs() => return None,
+      meaning => return meaning,
+    }
+  }
+  None
+}
+
+/// Give `token` its [`refused_let_value`], to the end of the group; a switch stays known as one after it
+/// ([`lookup_conditional`]).
+pub(crate) fn take_refused_let(token: &Token) -> Option<Stored> {
+  use crate::definition::origin::{DefinitionOrigin, with_origin};
+  let meaning = refused_let_value(token)?;
+  if let Stored::Conditional(switch) = &meaning
+    && switch.conditional_type == ConditionalType::If
+  {
+    token.with_cs_name(|cs| note_undefined_if(cs, true));
+  }
+  let (key, value) = (meaning_key(token), meaning.clone());
+  with_origin(DefinitionOrigin::Stub, || {
+    state_mut!().assign_internal(TableName::Meaning, key, value, Some(Scope::Local))
+  });
+  Some(meaning)
 }
 
 /// A shorthand for installing definitions
@@ -2421,6 +2456,17 @@ pub enum StubSite {
 /// State.pm:532-553). TeX leaves the name undefined after its Error (tex.web §370), so nothing is assigned, unlike
 /// Perl: the caller invokes the definition returned here. `site`: where `token` was met; see [`stubs_as_conditional`].
 pub fn generate_error_stub(token: &Token, site: StubSite) -> Result<Stored> {
+  // (no Error: the name has that meaning from here to the end of the group, and is read again with it)
+  if let Some(meaning) = take_refused_let(token) {
+    crate::binding::kernel_autoload::note_refused_let_read(*token);
+    return Ok(match site {
+      StubSite::ExpandedOnce => meaning,
+      _ => {
+        let again = Some(Tokens::new(vec![*token]).into());
+        Expandable::new(T_CS!("\\lx@read@again"), None, again, None)?.into()
+      },
+    });
+  }
   let cs = token.with_cs_name(ToString::to_string);
   // Perl `generateErrorStub` has no counter branch: an undefined `\c@<ctr>` read as a
   // control sequence is the error TeX raises too (`! Undefined control sequence.`). The leniency Perl has is in
@@ -6206,7 +6252,12 @@ pub fn lookup_conditional(token: &Token) -> Option<ConditionalType> {
 pub fn conditional_of(token: &Token) -> Option<Rc<Conditional>> {
   match lookup_meaning(token) {
     Some(Stored::Conditional(defn)) => Some(defn),
-    None | Some(Stored::None) => lookup_conditional(token).map(|_| false_switch()),
+    None | Some(Stored::None) => {
+      lookup_conditional(token).map(|_| match refused_let_value(token) {
+        Some(Stored::Conditional(switch)) => switch,
+        _ => false_switch(),
+      })
+    },
     _ => None,
   }
 }
@@ -8246,7 +8297,7 @@ pub fn defined_names_after_prefix(prefix: &str) -> Vec<String> {
 
 /// The meanings first made in the innermost group: the control sequences bound at the topmost frame and nowhere
 /// outside it (every binding they have is the frame's), with their current binding (a key bound there to nothing is
-/// left out). A `\let`'s target that only held its stand-in outside ([`refused_stand_in`]) is new too.
+/// left out).
 pub fn top_frame_new_meanings() -> Vec<(SymStr, Stored)> {
   let state = state!();
   let Some(frame) = state.undo.front() else {
@@ -8257,12 +8308,7 @@ pub fn top_frame_new_meanings() -> Vec<(SymStr, Stored)> {
     .iter()
     .filter_map(|(key, count)| {
       let values = state.meaning.get(key)?;
-      let stood_in = || {
-        frame.standings.get(key) == Some(&Some(crate::definition::origin::DefinitionOrigin::Stub))
-          && arena::get(arena::with(*key, |cs| s!("{cs}{REFUSED_STAND_IN}")))
-            .is_some_and(|mark| matches!(state.lookup_value_sym(mark), Some(Stored::Bool(true))))
-      };
-      if values.len() > *count && !stood_in() {
+      if values.len() > *count {
         return None;
       }
       values

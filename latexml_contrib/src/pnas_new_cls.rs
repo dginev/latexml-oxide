@@ -104,6 +104,8 @@ LoadDefinitions!({
   // enumitem, sidecap, float, stfloats, marginnote.
   // Most of those are noop-loaded by OmniBus already; bring in the
   // critical ones explicitly so author content (booktabs rules, etc.) works.
+  // pnas-new.cls:115 (1706.06282's copy) `\RequirePackage{colortbl}`, which loads array; not xcolor (above).
+  RequirePackage!("colortbl");
   RequirePackage!("booktabs");
   // pnas-new.cls:110-111 `\RequirePackage{algorithm}` `\RequirePackage[noend]{algpseudocode}` (2402.10236's copy):
   // `\State` was undefined in a paper relying on the class for it. The paper's copy decides; without one, none.

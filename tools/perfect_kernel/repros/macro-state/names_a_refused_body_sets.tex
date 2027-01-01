@@ -1,6 +1,6 @@
 % mechanism: the lock (LaTeXML's own, Perl State.pm:502-517) refuses a file's `\enumerate` and the paper's `\title`, so their bodies
 %   do not run. In TeX the names they set are undefined until then (latex.ltx:1296, 1729): they are the paper's to define, and
-%   `\@ifundefined` says so; one a body sets by `\let` has the meaning it would copy (tex.web §1221), a conditional stays one.
+%   `\@ifundefined` says so; one a body sets by `\let` has, where it is used, the meaning it would copy (tex.web §1221).
 % witness: 1106.2325 (lawmin.sty `\let\labelprimes@\b@selp`: 101 Errors and a Fatal)
 % oracle:  pdflatex 0 `!`: "Text My own words. n, p, q1, 3.0pt, x, r, env, s, box, z." and the lines below
 % engines: rust 0.8.0 and MAIN1788 12 Errors, `\Title` printed nothing without one; Perl prints "My own words"

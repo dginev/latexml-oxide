@@ -124,7 +124,7 @@ fn definable(token: &Token, compatibility: bool) -> bool {
     && (meaning.is_none()
       || (meaning == lookup_meaning(&TOKEN_RELAX))
       || compatibility
-      || refused_stand_in(token).is_some())
+      || refused_stand_in(token))
 }
 
 /// The links a redefinition's loop is looked for through (`compatibility_redefinition_loops`).

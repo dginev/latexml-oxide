@@ -1,6 +1,7 @@
 % mechanism: the stores a class's refused `\section`, `\cite`, `\label`, `\bibliography` would set answer the class's own reader as set
 %   in the document, where the command has been called, so that it raises no Error of its own (afthesis.cls:637, batch 54r);
 %   the limit of names_a_refused_body_sets.tex.
+%   Also where `\maketitle` clears a store, or the command does before it sets it, by `\let\st@x\relax`.
 % oracle:  pdflatex 0 `!`: "Read: title set, author set, section set, cite set, label set, bib set."
 % engines: rust MAIN1788 the same
 % expect:  green today, stays green
