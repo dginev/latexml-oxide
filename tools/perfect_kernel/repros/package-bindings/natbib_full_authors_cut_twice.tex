@@ -1,0 +1,30 @@
+% Several `{\'}` in one label's full-author part, which natbib prints only on demand: each `}` that cuts an accent's
+% argument is a new one, also in a macro (b), repeated by one (c), at the part's end (d), inside a macro cut itself (e).
+% witness: 1803.00599 ("D´Avanzo"), 2001.06400 ("¨Oberg"), 2609.36112 ("Eigm˘ller"), 2307.13887, 2306.10818
+% oracle:  pdflatex (TL 2025, -no-shell-escape, twice): 0 `!`; no citation prints a full-author part
+% engines: rust MAIN1751 14 Errors, "Luki´c Garcia"; 0.8.0 0 Errors, the accents kept; Perl 0
+% expect:  0 errors; one warning per cut; every accent kept where it stands
+% status:  RED (MAIN1751) -> GREEN (BIBCUT)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 13
+% row:     has `<tag role="fullauthors"><text font="bold" xml:id="bib.bib1.1">Luki´c Garc´ia</text>, <emph font="italic" xml:id="bib.bib1.2">Per´ez</emph></tag>`
+% row:     has `<tag role="fullauthors">Garc´ia, Luki´c and a much longer piece of text</tag>`
+% row:     has `<tag role="fullauthors">Luki´c and Luki´c</tag>`
+% row:     has `<tag role="fullauthors">D´Amm, Krajnovic´, Lande´ g</tag>`
+% row:     has `<tag role="fullauthors">Luki´c, Garc´ia</tag>`
+\documentclass{article}
+\usepackage{natbib}
+\newcommand\longname{Luki{\'}c and a much longer piece of text}
+\newcommand\twice[1]{#1 and #1}
+\protected\def\names#1{Luki{\'}c, Garc{\'}ia}
+\begin{document}
+See \citet{a}.
+\begin{thebibliography}{1}
+\bibitem[A(2001)\textbf{Luki{\'}c Garc{\'}ia}, \emph{Per{\'}ez}]{a} One.
+\bibitem[B(2002)Garc{\'}ia, \longname]{b} Two.
+\bibitem[C(2003)\twice{Luki{\'}c}]{c} Three.
+\bibitem[D(2004)D{\'}Amm, Krajnovic{\'}, Lande{\'} g]{d} Four.
+\bibitem[E(2005){\names}]{e} Five.
+\end{thebibliography}
+\end{document}

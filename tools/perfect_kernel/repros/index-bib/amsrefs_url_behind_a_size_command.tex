@@ -1,0 +1,45 @@
+% An address or DOI behind a font command: the value is read without running it, so a size command that names itself
+% (`\@currsize`) or a macro that defines or `\let`s its own name is no endless call; what follows it is the address.
+% witness: 2512.17680 (ifacconf.cls:162 `\small`, in a `.bib`: Fatal, no reference list), 2606.14559 (`\texttt`)
+% oracle:  pdflatex 0 `!`: a url is printed as it is spelled, `\small` included; amsrefs prints no doi here
+% engines: rust MAIN1751 Fatal:Timeout:PushbackLimit; 0.8.0 no Fatal for url, href="\smallhttps://a.org/b_c"; Fatal for doi
+% expect:  0 errors; the addresses
+% status:  RED (MAIN1751) -> GREEN (BIBCUT)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<bib-url href="https://a.org/b_c">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/old">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/once">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/peek">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/tt">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/blue">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/host">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://github.com/m-p/rrt">Link</bib-url>`
+% row:     count 1 `<bib-url href="\smallsee a.org">Link</bib-url>`
+% row:     count 1 `<bib-identifier href="https://dx.doi.org/10.1000/xyz" id="10.1000/xyz" scheme="doi">Document</bib-identifier>`
+\documentclass{amsart}
+\usepackage{url,xcolor,amsrefs}
+\makeatletter
+\def\small{\@setfontsize\small\@viiipt{9}\abovedisplayskip 4\p@ \@plus 1\p@ \@minus 1\p@
+  \belowdisplayskip \abovedisplayskip \def\@listi{\small\topsep 0.5\p@ \parsep\z@}}
+\def\oldsmall{\let\@currsize\oldsmall\fontsize{8}{9}\selectfont}
+\def\once{\gdef\once{\once}}
+\def\peek{\futurelet\next\peek}
+\makeatother
+\newcommand\host{https://a.org}
+\newcommand\github[2][https://github.com]{\url{#1/#2}}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{webpage}{title={Group}, url={\small{https://a.org/b_c}}}
+\bib{B}{webpage}{title={Command}, url={\small\url{https://a.org/b_c}}}
+\bib{C}{webpage}{title={Let}, url={\oldsmall{https://a.org/old}}}
+\bib{D}{webpage}{title={Def}, url={\once https://a.org/once}}
+\bib{E}{webpage}{title={Futurelet}, url={\peek https://a.org/peek}}
+\bib{F}{webpage}{title={Braces}, url={{\tt https://a.org/tt}}}
+\bib{G}{webpage}{title={Colour}, url={\textcolor{blue}{https://a.org/blue}}}
+\bib{H}{webpage}{title={Macro}, url={\host/host}}
+\bib{I}{webpage}{title={Optional}, url={\github{m-p/rrt}}}
+\bib{J}{webpage}{title={No address}, url={\small{see a.org}}}
+\bib{K}{article}{title={Identifier}, doi={\small 10.1000/xyz}}
+\end{biblist}\end{bibdiv}
+\end{document}

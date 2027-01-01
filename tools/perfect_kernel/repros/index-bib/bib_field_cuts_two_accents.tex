@@ -1,0 +1,27 @@
+% Two or more `{\'}` in one `.bib` field: each `}` that cuts an accent's argument is a new one, and every accent stays
+% where it stands (the second was taken for an endless loop and lost, with a Warning only).
+% witness: 2506.13460 ("M¨cke"), 1803.00599 ("D´Avanzo")
+% oracle:  pdflatex + bibtex: 18 `!`, two per cut (`Argument of \OT1\' has an extra }`); arXiv's build reads no `.bib`
+% engines: rust MAIN1751 0 Errors, "´a daspremont lande g", "Lukic"; 0.8.0 every accent kept
+% expect:  the `% html:` lines (the .bib is read in post, so the XML holds none of it): each entry's whole text;
+%          guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% status:  RED (MAIN1751) -> GREEN (BIBCUT)
+% html:     errors 0
+% html:     warnings 9
+% html:     item 1 `A. Able (2001) Th ´a d´aspremont lande´ g.`
+% html:     item 2 `C. Cole (2001) Third. Note: Luki´c and Garc´ia`
+% html:     item 3 `I. M¨uhl, J. Gu´, K. Luki´c, and L. Per´ez (2001) Names.`
+% html:     item 4 `Z. Zorn (2002) Second title.`
+\begin{filecontents*}[overwrite]{bibfieldcutstwoaccents.bib}
+@string{both = {Luki{\'}c and Garc{\'}ia}}
+@misc{one, author="Able, A.", title={Th {\'}a d{\'}Aspremont Lande{\'} g}, year=2001}
+@misc{onf, author={M{\"}uhl, I. and Gu{\'}, J. and Luki{\'}c, K. and Per{\'}ez, L.}, title={Names}, year=2001}
+@misc{ong, author="Cole, C.", title={Third}, note=both, year=2001}
+@misc{zlast, author="Zorn, Z.", title="Second title", year=2002}
+\end{filecontents*}
+\documentclass{article}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plain}
+\bibliography{bibfieldcutstwoaccents}
+\end{document}

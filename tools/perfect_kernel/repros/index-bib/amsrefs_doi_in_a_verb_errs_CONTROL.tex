@@ -1,0 +1,15 @@
+% An amsrefs `doi` holding a `\verb` keeps its Error: amsrefs reads the field as TeX, and pdflatex errs on it.
+% witness: synthetic
+% oracle:  pdflatex 5 `!`
+% engines: rust MAIN1751 1 Error; 0.8.0 1 Error
+% expect:  1 error
+% status:  GREEN on MAIN1751 and on BIBCUT
+% row:     errors 1
+% row:     count 1 `<bib-title>T</bib-title>`
+\documentclass{amsart}
+\usepackage{amsrefs}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{article}{author={A}, title={T}, doi={\verb+10.1/a_b+}}
+\end{biblist}\end{bibdiv}
+\end{document}

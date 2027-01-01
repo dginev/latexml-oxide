@@ -741,7 +741,7 @@ pub const BIB_FIELD_DATA: &str = "lx@bib@field@data";
 
 /// Whether `brace`, a `}` met by a macro's argument scan, ends the argument in a `.bib` field ([`BIB_FIELD_DATA`]): put
 /// back as tex.web §395 does, with a Warning and no `\par`. Taken as the argument (Perl's readArg, Gullet.pm:732) it was
-/// the field's own (2604.15902 `\killpunct}`; OXIDIZED_DESIGN_DIVERGENCES #1335). A call cut a second time at one place
+/// the field's own (2604.15902 `\killpunct}`; OXIDIZED_DESIGN_DIVERGENCES #1335). A call cut again at the same `}`
 /// makes no progress and is abandoned as in TeX ([`insert_par_at_extra_brace`]).
 #[cold]
 fn brace_ends_bib_argument(brace: Token) -> bool {
@@ -749,7 +749,7 @@ fn brace_ends_bib_argument(brace: Token) -> bool {
     return false;
   };
   let call = gullet!().warning_index;
-  if !crate::stomach::note_cut_bib_argument(call, get_locator()) {
+  if !crate::stomach::note_cut_bib_argument(call, input_mark()) {
     return false;
   }
   let cs = call.map(|cs| cs.to_string()).unwrap_or_default();

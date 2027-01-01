@@ -5670,6 +5670,7 @@ fn bib_field_extra_brace_is_a_warning_and_keeps_the_entry() {
 fn broken_bib_fields_stay_in_their_entries() {
   html_rows_hold(convert_and_post_logging, &[
     "bib_field_cuts_an_argument",
+    "bib_field_cuts_two_accents",
     "bib_field_cuts_an_optional_argument",
     "bib_field_braces_count_for_bibtex",
     "bib_field_leaves_a_group_open",
