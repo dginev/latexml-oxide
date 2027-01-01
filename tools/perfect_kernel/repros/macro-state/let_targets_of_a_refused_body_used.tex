@@ -1,0 +1,33 @@
+% mechanism: a name that the refused begin code of an open environment sets by `\let` has its source's meaning where it is used,
+%   as TeX's `\let` copies it when the command runs (tex.web §1221): macros with their arguments, registers, characters, fonts,
+%   conditionals, in `\edef`, after `\expandafter`, as a number or dimension, skipped.
+% shape of: 1106.2325 (its `\let\labelprimes@\b@selp`; the helper `\uMore` is its `\itemp@`, which TeX runs only at a `'`)
+% oracle:  pdflatex 0 `!`, the lines below; `\uChange` and `\uLate` copy what the source is when `\begin{enumerate}` runs
+% engines: rust MAIN1788 65 Errors, 0.8.0 38
+% expect:  errors 0
+% status:  GREEN (KNOWNCAUSEA)
+% row:     errors 0
+% row:     count 2 `<tag>1.</tag>`
+% row:     has `<p>A (ba), Z, new, rob, [dk], [jk], late, Z, xy, xy, xy, A.</p>`
+% row:     has `<p>B 7.0pt, 5, tk, B, 66, 0, 7.0pt, yes.</p>`
+% row:     has `<p>C <text font="bold">w</text>, v, <text font="italic">i</text>, z, <Math mode="inline" tex="\alpha" text="alpha"`
+% row:     has `<p>D (ba), rob, Z, 7.0pt, t, A, 7.0pt.</p>`
+% row:     has `: macro:-¿Z.</p>`
+% row:     has `<p>F 5, 3.0pt, big, 7, 14.0pt, v, n, k, d.</p>`
+\documentclass{article}
+\usepackage{let_targets_of_a_refused_body}
+\def\sChange{new}
+\begin{document}
+\begin{enumerate}
+\item A \uArg ab, \uZero, \uChange, \uRob, \uOpt{k}, \uOpt[j]{k}, \uLate, \uChain, x\uRelax y, x\uEmpty y, x\uIgn  y, \uCh.
+\item B \the\uDim, \the\uCnt, \the\uToks, \uChr, \number\uChr, \number\uNum, \uThe\uDim, \ifuT yes\else no\fi.
+\item C \uTb{w}, \uMb{v}, {\uIt i}, \uBg z\uEg, $\uAl$.
+\item D {\edef\y{\uArg ab, \uRob, \uZero\uEmpty, \the\uDim, \ifuT t\else f\fi, \uCh, \uThe\uDim}\y.}
+\item E {\expandafter\def\expandafter\y\expandafter{\uZero}\string\uZero: \meaning\y.}
+\end{enumerate}
+\begin{enumerate}
+\item F {\count0=\uCnt \number\count0}, {\uDim=3pt \the\uDim}, \ifnum\uCnt>4 big\else small\fi, {\advance\uCnt by 2 \the\uCnt},
+  {\dimen0=2\uDim \the\dimen0}, \romannumeral\uCnt, {\uToks={n}\the\uToks}, {\setbox0=\hbox\uBg k\uEg\box0}, \iffalse\ifuT a\else b\fi c\else d\fi.
+\item G \begin{tabular}{l}a\uCr b\end{tabular}
+\end{enumerate}
+\end{document}

@@ -1,0 +1,15 @@
+% witness: no paper (SIUNITSLOADS review)
+% oracle:  pdflatex 0 errors, "a1=red;" in red
+% engines: rust 0.8.0 and MAIN1805 1 error (`\textcolor` undefined)
+% expect:  hvfloat.sty:52 loads fbox, whose fbox.sty:20 loads xcolor
+% status:  RED (MAIN1805) -> GREEN (SIUNITSLOADS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text color="#FF0000" `
+% row:     has `>a1=red</text>;`
+\documentclass{article}
+\usepackage{hvfloat}
+\begin{document}
+\textcolor{red}{a1=red};
+\end{document}

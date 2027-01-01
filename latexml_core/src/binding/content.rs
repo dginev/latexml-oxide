@@ -734,11 +734,12 @@ fn input_definitions_impl(
   //
   // (`<file>_first_load_due`, a binding's own: the command that stands while only a part of the package is loaded,
   // caption's after subfig's `caption=false`. The next load is then TeX's first, and its handler runs without options too)
-  let apply_repeat_options = |fkey: &str| -> Result<()> {
-    // (`is_defined("")` is true: no mark, no first load due)
-    let due = lookup_string(&s!("{fkey}_first_load_due"));
-    let first_load_due = !due.is_empty() && is_defined(&due);
-    if !options.handleoptions || (options.options.is_empty() && !first_load_due) {
+  // (`passed`: what `\PassOptionsToPackage` gave since, where TeX reads it at this request, `passed_options_due`)
+  let apply_repeat_options = |fkey: &str, passed: Vec<String>| -> Result<()> {
+    let first_load_due = first_load_is_due(fkey);
+    if !options.handleoptions
+      || (options.options.is_empty() && passed.is_empty() && !first_load_due)
+    {
       return Ok(());
     }
     let mut prev: HashSet<String> =
@@ -776,7 +777,9 @@ fn input_definitions_impl(
     // A repeat load's options are compared and taken space-zapped, as latex.ltx's clash test reads them
     // (`\@if@pti@ns` :18431) and as a first load's `\ProcessOptions` reads `\opt@<file>` (:18517): `margin=1 in` is
     // the `margin=1in` of the first load (geometry loaded twice, 2605.07806).
-    let new_options: Vec<String> = options.options.iter().map(|opt| option_key(opt)).collect();
+    // (the passed ones first: latex.ltx:18514 `\@pass@ptions` appends the request's own to them)
+    let own_options = options.options.iter().map(|opt| option_key(opt));
+    let new_options: Vec<String> = passed.into_iter().chain(own_options).collect();
     if let Some(Stored::String(setter)) = lookup_value(&s!("{fkey}_keyval_setter")) {
       let new_options: Vec<&str> = new_options
         .iter()
@@ -798,8 +801,7 @@ fn input_definitions_impl(
       // the first load made while a stand-in binding loaded) makes the load the binding stands in for: TeX sees the
       // copy's only, so its options apply (a renamed elsarticle.cls copy's `\RequirePackage[square]{natbib}`,
       // 1811.10063).
-      let copys_own_load = !requested_by_copy.is_empty()
-        && lookup_string(&s!("{fkey}:loaded_by_stand_in")).eq_ignore_ascii_case(&requested_by_copy);
+      let copys_own_load = is_copys_own_load(fkey, &requested_by_copy);
       let clash = !new_options.is_empty()
         && lookup_bool(&s!("{fkey}_repeat_clash"))
         && !lookup_bool(&s!("{fkey}:requested_by_binding"))
@@ -864,15 +866,13 @@ fn input_definitions_impl(
       // classic `\ds@<opt>`, which `\ProcessOptions` clears and which is any package's name. Handlers that recover a
       // classic option (`<file>_repeat_only_after_unseen_load`, latexml.sty) apply only after a first load TeX never
       // saw, a binding's or a `--preload`'s; after the document's own its options stand (latex.ltx:18594, as Perl).
-      let package = fkey.rsplit_once('.').map_or(fkey, |(stem, _)| stem);
-      let own_handler = T_CS!(s!("\\lx@repeat@{package}@{opt}"));
       let own_handler_applies = !lookup_bool(&s!("{fkey}_repeat_only_after_unseen_load"))
         || lookup_bool(&s!("{fkey}:requested_by_binding"))
         || lookup_bool(&s!("{fkey}:loaded_by_preload"));
-      let handler = if own_handler_applies && lookup_definition(&own_handler)?.is_some() {
-        own_handler
-      } else {
-        T_CS!(s!("\\ds@{}", opt))
+      let own_handler = repeat_handler(fkey, opt)?.filter(|_| own_handler_applies);
+      let handler = match own_handler {
+        Some(handler) => handler,
+        None => T_CS!(s!("\\ds@{}", opt)),
       };
       // A handler `\ProcessOptions` consumed (`\relax`, or `\@empty` while it runs; latex.ltx:18568, :18594), or
       // none, applies nothing: the first load's options stand, as in LaTeX and Perl.
@@ -912,6 +912,15 @@ fn input_definitions_impl(
   // comments its load out leaves the binding's early load in place (2506.00573, 2506.01987, 2506.08967, 2506.17103,
   // 2506.18071, 2506.22567: the document's options apply).
   let apply_new_options_on_reload = |fkey: &str| -> Result<()> {
+    let passed = if options.handleoptions {
+      let passed = passed_options_due(fkey, is_copys_own_load(fkey, &requested_by_copy));
+      if requested_by_binding {
+        note_requesters(fkey);
+      }
+      passed
+    } else {
+      Vec::new()
+    };
     // (a package only our binding loaded so far, french's xspace: for TeX this request is the load, which empties
     // `\CurrentOption`; once, a later request is a repeat there too)
     let asked = s!("{fkey}:requested_by_document");
@@ -935,7 +944,7 @@ fn input_definitions_impl(
       && requested_by_documents_world
       && lookup_bool(&s!("{fkey}_repeat_only_after_unseen_load"))
       && (lookup_bool(&s!("{fkey}:requested_by_binding")) || lookup_bool(&unseen));
-    apply_repeat_options(fkey)?;
+    apply_repeat_options(fkey, passed)?;
     if first_seen_load {
       assign_value(&unseen, false, Some(Scope::Global));
     }
@@ -1152,6 +1161,9 @@ fn input_definitions_impl(
       requested_by_binding,
       Some(Scope::Global),
     );
+    if requested_by_binding {
+      note_requesters(&filename);
+    }
     // (and whether a `--preload` made it, before the main source: a load TeX never sees, `apply_repeat_options`)
     assign_value(
       &s!("{filename}:loaded_by_preload"),
@@ -3300,6 +3312,333 @@ pub fn standard_class_binding_assigned(key: SymStr) -> bool {
     })
 }
 
+/// Is TeX's first load of `file` still due, only a part of it loaded: does the command its binding names in
+/// `<file>_first_load_due` stand (caption's, after caption3 alone)?
+fn first_load_is_due(file: &str) -> bool {
+  // (`is_defined("")` is true: no mark, no first load due)
+  let due = lookup_string(&s!("{file}_first_load_due"));
+  !due.is_empty() && is_defined(&due)
+}
+
+/// Is a stand-in's copy `copy`'s request of `file` the load its binding made on the copy's behalf
+/// (`<file>:loaded_by_stand_in`)?
+fn is_copys_own_load(file: &str, copy: &str) -> bool {
+  !copy.is_empty() && lookup_string(&s!("{file}:loaded_by_stand_in")).eq_ignore_ascii_case(copy)
+}
+
+/// A binding's own handler of the option `option` of a repeat load of `file` (`\lx@repeat@xcolor@table`), if it has one.
+fn repeat_handler(file: &str, option: &str) -> Result<Option<Token>> {
+  let package = file.rsplit_once('.').map_or(file, |(stem, _)| stem);
+  let handler = T_CS!(s!("\\lx@repeat@{package}@{option}"));
+  Ok(lookup_definition(&handler)?.map(|_| handler))
+}
+
+/// The options passed to `file` since our load of it, where this request is TeX's first load, which reads `\opt@<file>`
+/// (latex.ltx:18509-18526): all where its first load is due, else those with a handler. TeX throws them away at a true
+/// repeat (:18752-18762): after the document's request, or where a file a binding stands for surely made the load.
+fn passed_options_due(file: &str, copys_own_load: bool) -> Vec<String> {
+  let key = s!("{file}_passed_after_load");
+  let passed = lookup_string(&key);
+  let mut passed: Vec<String> = passed.split(',').map(str::to_string).collect();
+  let first_load_due = first_load_is_due(file);
+  if !first_load_due {
+    passed.retain(|option| matches!(repeat_handler(file, option), Ok(Some(_))));
+  }
+  if passed.iter().all(String::is_empty) {
+    return Vec::new();
+  }
+  assign_value(&key, String::new(), Some(Scope::Global));
+  let ours = ["requested_by_binding", "loaded_by_preload"];
+  let unseen = first_load_due
+    || (ours.iter().any(|by| lookup_bool(&s!("{file}:{by}")))
+      && !lookup_bool(&s!("{file}:requested_by_document"))
+      && (copys_own_load
+        || !{
+          let mut seen = HashSet::default();
+          let requesters = lookup_string(&s!("{file}:requesters"));
+          requesters
+            .split(',')
+            .any(|requester| surely_loads(requester, file, &mut seen))
+        }));
+  if unseen { passed } else { Vec::new() }
+}
+
+/// Keep the files the bindings now loading stand for as requesters of `file` (`<file>:requesters`), which
+/// [`passed_options_due`] asks whether TeX made the load too.
+fn note_requesters(file: &str) {
+  let key = s!("{file}:requesters");
+  let known = lookup_string(&key);
+  let mut all: Vec<&str> = known.split(',').filter(|name| !name.is_empty()).collect();
+  let requests = BINDING_REQUESTS.with(|requests| requests.borrow().clone());
+  let requests: Vec<String> = requests
+    .iter()
+    .filter_map(|request| {
+      let (stem, ext) = request.rsplit_once('.')?;
+      let asked = stand_in_copy_request(stem);
+      Some(s!(
+        "{}.{ext}",
+        asked.strip_suffix(&s!(".{ext}")).unwrap_or(&asked)
+      ))
+    })
+    .collect();
+  for request in &requests {
+    if !all.contains(&request.as_str()) {
+      all.push(request);
+    }
+  }
+  assign_value(&key, all.join(","), Some(Scope::Global));
+}
+
+/// Does TeX load `package` wherever it reads `file`, whatever the options: a load outside every group and conditional of
+/// its code, or of a file so loaded (beamer.cls by pgfcore.sty:13)? Not aa.cls's `\ifaa@referee\RequirePackage{xcolor}`
+/// (2207.06442's copy:158).
+fn surely_loads(file: &str, package: &str, seen: &mut HashSet<String>) -> bool {
+  static LOAD_RE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"\\(RequirePackage|usepackage|LoadClass)(?:WithOptions)?\s*(?:\[[^\]]*\])?\s*\{([^\}]*)\}",
+    )
+    .unwrap()
+  });
+  if file.is_empty() || !seen.insert(file.to_string()) {
+    return false;
+  }
+  let text = match papers_copy_requested(file) {
+    Some(path) => source_text(&path),
+    None => super::own_file::tree_text(file),
+  };
+  let Some(text) = text else { return false };
+  let code = code_to_scan(&text);
+  let loads: Vec<(usize, String)> = LOAD_RE
+    .captures_iter(&code)
+    .flat_map(|load| {
+      let at = load.get(0).map_or(0, |load| load.start());
+      let ext = if &load[1] == "LoadClass" {
+        "cls"
+      } else {
+        "sty"
+      };
+      let names = load[2]
+        .split(',')
+        .map(|name| (at, s!("{}.{ext}", name.trim())));
+      names.collect::<Vec<_>>()
+    })
+    .collect();
+  let mut always_read = AlwaysRead::new(&code);
+  let (own, others): (Vec<_>, Vec<_>) = loads.iter().partition(|(_, load)| load == package);
+  own.iter().any(|(at, _)| always_read.holds(*at))
+    || others
+      .iter()
+      .any(|(at, load)| always_read.holds(*at) && surely_loads(load, package, seen))
+}
+
+/// The code of a class or package file's `text` whose loads are looked for by their spelling, without what TeX skips.
+fn code_to_scan(text: &str) -> String {
+  // Perl L2776: `s/%[^\n]*\n//gs` — drop comment AND its trailing newline,
+  // replacement is the empty string.
+  // A comment on a last line without its newline is one too (Perl's pattern keeps it): a `{filecontents}` copy is
+  // stored without that newline, so an edited-out `%\RequirePackage{algorithmic}` ending one was loaded (batch 67l,
+  // repro icml_style_copy_without_algorithmic.tex).
+  let without_comments = |text: &str| {
+    let mut code = String::with_capacity(text.len());
+    let mut rest = text;
+    while let Some((before, comment)) = rest.split_once('%') {
+      code.push_str(before);
+      rest = comment.split_once('\n').map_or("", |(_, next)| next);
+    }
+    code + rest
+  };
+  // `comment`-package block: `\begin{comment}…\end{comment}` is a verbatim-SKIP
+  // environment, so a `\usepackage`/`\RequirePackage` inside it is NEVER loaded
+  // by LaTeX. The dep-scan must not anticipate it. Same "more-robust than Perl"
+  // rationale as the macro-def-body skip below. Witness 1901.05713: thesis.sty
+  // has a commented-out `\usepackage{hyperref}` inside `\begin{comment}`, which
+  // the scan otherwise loaded — tripping cleveref's "must be loaded after
+  // hyperref" `\AtBeginDocument` order-check (hyperref appears loaded though the
+  // author commented it out). `comment` doesn't nest, so a non-greedy match to
+  // the first `\end{comment}` is correct.
+  static COMMENT_ENV_RE: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)\\begin\s*\{comment\}.*?\\end\s*\{comment\}").unwrap());
+  // BEYOND PERL (DIVERGENCES #333): a class written with CR-only line ends
+  // (2402.17342's sn-jnl.cls) is one line to the comment pattern, which
+  // needs `\n` — Perl's identical regex then strips no comment and loads every
+  // commented-out `\usepackage`. TeX ends a line at either (web2c), so read it
+  // as `\n`-ended first.
+  let text = if text.contains('\r') {
+    Cow::Owned(text.replace("\r\n", "\n").replace('\r', "\n"))
+  } else {
+    Cow::Borrowed(text)
+  };
+  let code = without_comments(&text);
+  without_iffalse(COMMENT_ENV_RE.replace_all(&code, ""))
+}
+
+/// What opens and closes groups and conditionals in the text of a file that is not run.
+#[derive(Clone, Copy, PartialEq)]
+enum Structure {
+  Group,
+  GroupEnd,
+  Conditional,
+  /// (a literal `\iffalse`)
+  Skipped,
+  Else,
+  Fi,
+}
+
+/// What a command begins with, in text that is read by its characters.
+const ESCAPE: char = '\\';
+
+fn in_name(c: char) -> bool { c.is_ascii_alphabetic() || c == '@' }
+
+/// Does `before` end in a command that takes the next one as a name: `\newif`, `\def`, `\string`, `\let`, `\let\a=`?
+fn makes_a_name(before: &str) -> bool {
+  fn last_command(text: &str) -> Option<(&str, &str)> {
+    let text = text.trim_end();
+    let (rest, name) = text.split_at(text.trim_end_matches(in_name).len());
+    Some((rest.strip_suffix(ESCAPE)?, name))
+  }
+  let before = before.trim_end();
+  match last_command(before.strip_suffix('=').unwrap_or(before)) {
+    Some((_, "newif" | "def" | "edef" | "gdef" | "xdef" | "string" | "let" | "endcsname")) => true,
+    Some((rest, _)) => last_command(rest).is_some_and(|(_, name)| name == "let"),
+    None => false,
+  }
+}
+
+/// The [`Structure`] of `code` from `from` on, each piece with where it starts and ends. No conditional: the name another
+/// command makes or copies (`\newif\ifx`, `\let\ifx\iffalse`), and a command with its branches in braces (`\ifthenelse{`).
+fn structure_of(code: &str, from: usize) -> impl Iterator<Item = (usize, usize, Structure)> {
+  let mut next = from;
+  std::iter::from_fn(move || {
+    loop {
+      let at = next + code[next..].find([ESCAPE, '{', '}'])?;
+      next = at + 1;
+      match &code[at..next] {
+        "{" => return Some((at, next, Structure::Group)),
+        "}" => return Some((at, next, Structure::GroupEnd)),
+        _ => {},
+      }
+      let rest = &code[next..];
+      let name = &rest[..rest.find(|c| !in_name(c)).unwrap_or(rest.len())];
+      // (a control symbol, `\{`: its one character)
+      next += if name.is_empty() {
+        rest.chars().next().map_or(0, char::len_utf8)
+      } else {
+        name.len()
+      };
+      let structure = match name {
+        "else" => Structure::Else,
+        "fi" => Structure::Fi,
+        _ if !name.starts_with("if") => continue,
+        _ => {
+          let skipped = name == "iffalse";
+          if makes_a_name(&code[..at]) || !skipped && code[next..].trim_start().starts_with('{') {
+            continue;
+          }
+          if skipped {
+            Structure::Skipped
+          } else {
+            Structure::Conditional
+          }
+        },
+      };
+      return Some((at, next, structure));
+    }
+  })
+}
+
+/// `code` without the branches of its literal `\iffalse`s, which TeX skips to their `\else` or `\fi` (tex.web §494, §500).
+/// A branch that is no whole one here (braces not balanced, no end) stays.
+fn without_iffalse(code: Cow<str>) -> String {
+  let Some(last) = code.rfind(r"\iffalse") else {
+    return code.into_owned();
+  };
+  let mut kept = String::with_capacity(code.len());
+  let mut copied = 0;
+  for (at, start, piece) in structure_of(&code, 0).take_while(|(at, ..)| *at <= last) {
+    if at < copied || piece != Structure::Skipped {
+      continue;
+    }
+    let (mut groups, mut conditionals) = (0i32, 0u32);
+    let end = structure_of(&code, start).find(|(_, _, piece)| {
+      match piece {
+        Structure::Group => groups += 1,
+        Structure::GroupEnd => groups -= 1,
+        Structure::Fi | Structure::Else if conditionals == 0 => return true,
+        Structure::Fi => conditionals -= 1,
+        Structure::Else => {},
+        Structure::Conditional | Structure::Skipped => conditionals += 1,
+      }
+      groups < 0
+    });
+    if let Some((end, ..)) = end
+      && groups == 0
+    {
+      kept.push_str(&code[copied..start]);
+      copied = end;
+    }
+  }
+  kept.push_str(&code[copied..]);
+  kept
+}
+
+/// Where TeX reads `code` ([`code_to_scan`]'s) whatever the options: outside every group and every conditional but an
+/// `\iffalse`'s own `\else`. One walk, as far as the last place asked for, notes where that ends and begins again.
+struct AlwaysRead<'a> {
+  pieces:  Box<dyn Iterator<Item = (usize, usize, Structure)> + 'a>,
+  open:    Vec<Structure>,
+  /// (in order: the first ends what the file's start begins)
+  changes: Vec<usize>,
+  walked:  usize,
+}
+
+impl<'a> AlwaysRead<'a> {
+  fn new(code: &'a str) -> Self {
+    AlwaysRead {
+      pieces:  Box::new(structure_of(code, 0)),
+      open:    Vec::new(),
+      changes: Vec::new(),
+      walked:  0,
+    }
+  }
+
+  /// Is the place `at` such a one?
+  fn holds(&mut self, at: usize) -> bool {
+    while self.walked < at {
+      let Some((place, _, piece)) = self.pieces.next() else {
+        self.walked = usize::MAX;
+        break;
+      };
+      self.walked = place;
+      let was_read = self.is_read();
+      self.pass(piece);
+      if self.is_read() != was_read {
+        self.changes.push(place);
+      }
+    }
+    self.changes.partition_point(|change| *change < at) % 2 == 0
+  }
+
+  fn is_read(&self) -> bool { self.open.iter().all(|piece| *piece == Structure::Else) }
+
+  /// (a `}` closes what was opened in its group)
+  fn pass(&mut self, piece: Structure) {
+    let open = &mut self.open;
+    match piece {
+      Structure::GroupEnd => while open.pop().is_some_and(|last| last != Structure::Group) {},
+      Structure::Fi if open.last().is_some_and(|last| *last != Structure::Group) => {
+        open.pop();
+      },
+      Structure::Fi => {},
+      Structure::Else if open.last() == Some(&Structure::Skipped) => {
+        open.pop();
+        open.push(Structure::Else);
+      },
+      Structure::Else => {},
+      Structure::Group | Structure::Conditional | Structure::Skipped => open.push(piece),
+    }
+  }
+}
+
 /// A compiled binding's load of `file` that the real file it stands for makes too (elsarticle.cls:1243, acmart.cls:300,
 /// jmlr.cls:150, jheppub.sty:37): the file's own, so a document's later repeat with other options is LaTeX's "Option
 /// clash" (`apply_repeat_options`). The binding records it only where the paper ships no copy of that file or one
@@ -3351,8 +3690,14 @@ pub(super) fn papers_copy_requested(file: &str) -> Option<String> {
   if crate::binding::author_files::is_a_paper_copy_read(file) {
     return papers_own_copy(file);
   }
+  // (by its exact name, as TeX opens a `.cls` or a `.sty`; without the type `find_file` tries `wlpeerj.cls.tex` first,
+  // a stray file of 2110.11418)
+  let ext = file.rsplit_once('.').map(|(_, ext)| ext);
   let options = FindFileOptions {
     forbid_ltxml: true,
+    ext_type: ext
+      .filter(|ext| !ext.contains(['/', '\\']))
+      .map(|ext| Cow::Owned(ext.to_string())),
     ..FindFileOptions::default()
   };
   find_file(file, Some(options)).filter(|path| shipped_with_paper(path))
@@ -5449,6 +5794,67 @@ mod bib_resource_scan_tests {
   }
 }
 
+#[cfg(test)]
+mod code_to_scan_tests {
+  use super::{AlwaysRead, code_to_scan};
+
+  /// What is left of a file's code for the scan, and whether TeX reads the `\X` in it whatever the options.
+  #[test]
+  fn skipped_branches_go_and_conditional_places_are_told() {
+    for (code, left, always) in [
+      (r"\iffalse\a\fi\X", r"\iffalse\fi\X", true),
+      (
+        r"\iffalse\a\ifx b c\else\fi\else\X\fi",
+        r"\iffalse\else\X\fi",
+        true,
+      ),
+      (
+        r"\ifa\iffalse\else\b\fi\X\fi",
+        r"\ifa\iffalse\else\b\fi\X\fi",
+        false,
+      ),
+      (
+        r"\let\ifa\iffalse \X \ifa\b\fi",
+        r"\let\ifa\iffalse \X \ifa\b\fi",
+        true,
+      ),
+      (r"\let\ifa=\iffalse \X", r"\let\ifa=\iffalse \X", true),
+      (r"\iffalse{\fi\X}", r"\iffalse{\fi\X}", false),
+      (r"\iffalse {\a}\X\fi\X", r"\iffalse\fi\X", true),
+      (r"{\iffalse}\X\fi", r"{\iffalse}\X\fi", true),
+      (
+        r"\newif\ifa\ifa\b\else\c\fi\X",
+        r"\newif\ifa\ifa\b\else\c\fi\X",
+        true,
+      ),
+      (
+        r"\expandafter\let\csname a\endcsname = \iffalse\X",
+        r"\expandafter\let\csname a\endcsname = \iffalse\X",
+        true,
+      ),
+      (r"\let\a b\ifa\X\fi", r"\let\a b\ifa\X\fi", false),
+      (r"\ifa\X\fi", r"\ifa\X\fi", false),
+      (
+        r"\ifthenelse{\a}{\b}{\c}\X",
+        r"\ifthenelse{\a}{\b}{\c}\X",
+        true,
+      ),
+      (r"\DeclareOption{a}{\X}", r"\DeclareOption{a}{\X}", false),
+      (r"{\ifa}\X", r"{\ifa}\X", true),
+      ("é\\iffalse é%\\fi\n\\fi\\X", r"é\iffalse\fi\X", true),
+    ] {
+      let scanned = code_to_scan(code);
+      assert_eq!(scanned, left, "{code}");
+      let place = scanned.find(r"\X").expect("the place asked for");
+      let mut always_read = AlwaysRead::new(&scanned);
+      assert_eq!(always_read.holds(place), always, "{code}");
+      // (the same after a later place was asked for, as the scan asks: `\RequirePackage`s, then `\usepackage`s)
+      always_read.holds(scanned.len());
+      assert_eq!(always_read.holds(place), always, "{code}");
+    }
+  }
+}
+
 fn maybe_require_dependencies(file: &str, ext_type: &str) {
   require_dependencies_except(file, ext_type, &[]);
 }
@@ -5507,23 +5913,6 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
   // after hyperref"), 1804.09301 (xcolor in false `\ifacl@hyperref`).
   let raw_loaded = lookup_bool(&s!("{file}.{ext_type}_raw_loaded"));
 
-  // Perl L2776: `s/%[^\n]*\n//gs` — drop comment AND its trailing newline,
-  // replacement is the empty string.
-  // A comment on a last line without its newline is one too (Perl's pattern keeps it): a `{filecontents}` copy is
-  // stored without that newline, so an edited-out `%\RequirePackage{algorithmic}` ending one was loaded (batch 67l,
-  // repro icml_style_copy_without_algorithmic.tex).
-  static COMMENT_RE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"%[^\n]*(?:\n|$)").unwrap());
-  // `comment`-package block: `\begin{comment}…\end{comment}` is a verbatim-SKIP
-  // environment, so a `\usepackage`/`\RequirePackage` inside it is NEVER loaded
-  // by LaTeX. The dep-scan must not anticipate it. Same "more-robust than Perl"
-  // rationale as the macro-def-body skip below. Witness 1901.05713: thesis.sty
-  // has a commented-out `\usepackage{hyperref}` inside `\begin{comment}`, which
-  // the scan otherwise loaded — tripping cleveref's "must be loaded after
-  // hyperref" `\AtBeginDocument` order-check (hyperref appears loaded though the
-  // author commented it out). `comment` doesn't nest, so a non-greedy match to
-  // the first `\end{comment}` is correct.
-  static COMMENT_ENV_RE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"(?s)\\begin\s*\{comment\}.*?\\end\s*\{comment\}").unwrap());
   // Perl L2777-2779 runs two separate substitutions, in this order:
   // first `\RequirePackage`, then `\usepackage`. Use two regexes so that
   // collected order matches Perl's call order to `$collect`.
@@ -5608,20 +5997,8 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
     }
   };
 
-  // BEYOND PERL (DIVERGENCES #333): a class written with CR-only line ends
-  // (2402.17342's sn-jnl.cls) is one line to the comment pattern below, which
-  // needs `\n` — Perl's identical regex then strips no comment and loads every
-  // commented-out `\usepackage`. TeX ends a line at either (web2c), so read it
-  // as `\n`-ended first.
-  let code = if code.contains('\r') {
-    code.replace("\r\n", "\n").replace('\r', "\n")
-  } else {
-    code
-  };
-  // Perl L2776: strip comments (replacement empty).
-  let code = COMMENT_RE.replace_all(&code, "");
-  // Strip `\begin{comment}…\end{comment}` blocks (see COMMENT_ENV_RE above).
-  let code = COMMENT_ENV_RE.replace_all(&code, "");
+  // Perl L2776: strip comments (replacement empty); `\begin{comment}` and `\iffalse` blocks go too.
+  let code = code_to_scan(&code);
 
   // DIVERGENCE FROM PERL (deliberate, more-robust): do NOT dep-load a
   // `\usepackage` / `\RequirePackage` that sits in a DEFERRED macro-definition
@@ -5768,9 +6145,12 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
   // Perl L2767-2774: shared `%dups` map, $collect closure splits on
   // `\s*,\s*` and only enrolls a package once, AND only if its
   // `.sty.ltxml_loaded` flag is unset.
+  // (and, beyond Perl, the options of a package loaded already, by a binding or by an earlier line, where TeX surely reads
+  // the line: a package that takes options at a repeat gets them, `repeat_handler`)
   let mut packages: Vec<(String, Option<String>)> = Vec::new();
+  let mut repeats: Vec<(String, String, usize)> = Vec::new();
   let mut dups: rustc_hash::FxHashSet<String> = rustc_hash::FxHashSet::default();
-  let mut collect = |pkg_csv: &str, raw_options: Option<&str>| {
+  let mut collect = |pkg_csv: &str, raw_options: Option<&str>, at: usize| {
     for p in OPT_SPLIT.split(pkg_csv) {
       if p.is_empty() || !keep(p) {
         continue;
@@ -5785,23 +6165,27 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
       if !dups.contains(p) && !lookup_bool(&s!("{p}.sty.ltxml_loaded")) {
         packages.push((p.to_string(), raw_options.map(|s| s.to_string())));
         dups.insert(p.to_string());
+      } else if let Some(options) = raw_options {
+        repeats.push((p.to_string(), options.to_string(), at));
       }
     }
   };
 
   // Perl L2777: `\RequirePackage` first.
   for cap in REQ_RE.captures_iter(&code) {
-    if !top_level(&cap) {
+    if !OPT_SPLIT.split(&cap[2]).any(keep) || !top_level(&cap) {
       continue;
     }
-    collect(&cap[2], cap.get(1).map(|m| m.as_str()));
+    let at = cap.get(0).map_or(0, |load| load.start());
+    collect(&cap[2], cap.get(1).map(|m| m.as_str()), at);
   }
   // Perl L2778-2779: `\usepackage` second.
   for cap in USE_RE.captures_iter(&code) {
-    if !top_level(&cap) {
+    if !OPT_SPLIT.split(&cap[2]).any(keep) || !top_level(&cap) {
       continue;
     }
-    collect(&cap[2], cap.get(1).map(|m| m.as_str()));
+    let at = cap.get(0).map_or(0, |load| load.start());
+    collect(&cap[2], cap.get(1).map(|m| m.as_str()), at);
   }
 
   // Perl L2767/L2781-2782: `@classes` is class-only, NO dup-check.
@@ -5893,6 +6277,18 @@ fn require_dependencies_filtered(file: &str, ext_type: &str, keep: &dyn Fn(&str)
     {
       let _ = require_package(&pkg, RequireOptions {
         options: scanned_options(&raw_opts),
+        ..RequireOptions::default()
+      });
+    }
+  }
+  // (the handlers are asked for first, now that the packages above have theirs; most files are never walked)
+  let mut always_read = AlwaysRead::new(&code);
+  for (pkg, raw_opts, at) in repeats {
+    let mut options = scanned_options(&Some(raw_opts));
+    options.retain(|option| matches!(repeat_handler(&s!("{pkg}.sty"), option), Ok(Some(_))));
+    if !options.is_empty() && always_read.holds(at) {
+      let _ = require_package(&pkg, RequireOptions {
+        options,
         ..RequireOptions::default()
       });
     }

@@ -1,0 +1,21 @@
+% witness: 1605.07639 (`\pgfmathsetmacro{\s}{… ? : "dashed"}`, 24 errors)
+% oracle:  pdflatex 0 errors, "[] [b] [c] [] [] [] [f] [] [4] [5] [] [2.0] [h]" (pgfmathparser.code.tex:915-916: an operand is what stands
+%          between the operators, nothing too); the picture's first and third lines dashed
+% engines: rust 0.8.0 0 errors, MAIN1799 11, "[0.0]" for most
+% expect:  0 errors; as pdflatex
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     has `[] [b] [c] [] [] [] [f] [] [4] [5] [] [2.0] [h]`
+% row:     count 2 `stroke-dasharray`
+\documentclass{article}
+\usepackage{tikz}
+\begin{document}
+\def\T#1{\pgfmathparse{#1}[\pgfmathresult]}
+\T{1 ? : "a"} \T{0 ? : "b"} \T{1 ? "c" : } \T{0 ? "d" : } \T{1 ? :} \T{(1 ? : "e")}
+\T{1>2 ? : 1>0 ? "f" : "g"} \T{1 ? : 3} \T{0 ? : 4} \T{1 ? 5 : } \T{0 ? 5 : } \T{max(1 ? 2 : 3, 1)}
+\T{1 ? (0 ? : "h") : "i"}
+
+\begin{tikzpicture}
+\foreach \i in {0,1,2}{\pgfmathsetmacro{\s}{\i==1 ? : "dashed"}\draw[\s] (0,\i)--(1,\i);}
+\end{tikzpicture}
+\end{document}

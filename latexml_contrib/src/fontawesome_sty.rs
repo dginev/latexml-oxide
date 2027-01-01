@@ -38,7 +38,8 @@ LoadDefinitions!({
       let classes = if is_icon_name { s!("fa fa-{name}") } else { s!("fa") };
       Ok(fa_icon_properties(name, &classes))
     });
-  DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; });
+  // (global, as its hook: a standalone sub-document loads the package in a group, 2608.10837)
+  DefPrimitive!("\\lx@fontawesome@warn@unmapped", { fa_warn_unmapped()?; }, scope => Some(Scope::Global));
   after_end_document_hooks(TokenizeInternal!(r"\lx@fontawesome@warn@unmapped"))?;
 
   // Perl L19-27: \faIconFromMacro{name} — lowercase + kebab-ify the CamelCase

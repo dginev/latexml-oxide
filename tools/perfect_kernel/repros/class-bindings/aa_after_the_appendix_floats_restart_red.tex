@@ -1,0 +1,17 @@
+% mechanism: aa.cls's `{appendix}` environment ends with `\setcounter{table}{0}`, `\setcounter{figure}{0}` and the
+%   document's own number forms back (v7.0 :1049-1059), so a float after it is "Table 1". The binding's `\appendix`
+%   command, which the environment runs, has no end (aa_cls.rs). Row AAAPPENDIXEND
+% witness: synthetic (the context matrix of AATABLES: an `\onltab{\value{table}}` in the appendix reads its number there)
+% oracle:  pdflatex (TL 2025, -no-shell-escape) with 1312.4534's aa.cls v7.0: 0 `!`, "Table A.1. In", "Table 1. Out"
+% engines: rust MAIN1801, AATABLES and 0.8.0 "Table 2" for Out
+% expect:  0 errors; Out is Table 1
+% status:  RED (MAIN1801, AATABLES)
+\documentclass{aa}
+\begin{document}
+\begin{table}\caption{Body}\end{table}
+\begin{appendix}
+\section{App}
+\begin{table}\caption{In}\end{table}
+\end{appendix}
+\begin{table}\caption{Out}\end{table}
+\end{document}

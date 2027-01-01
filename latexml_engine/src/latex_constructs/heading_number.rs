@@ -208,6 +208,7 @@ struct Step {
   /// By `\refstepcounter`, whose number a `\label` names.
   labels:  bool,
   always:  bool,
+  by_one:  bool,
   /// The step again, without the label's part.
   again:   Vec<Token>,
 }
@@ -230,6 +231,7 @@ impl Titled {
     let mut left = Left::default();
     read.enter(&mut left, definition, 0)?;
     let (mut steps, mut opened, mut branched) = (Vec::new(), false, false);
+    let mut conditionals = 0usize;
     for _ in 0..TOKENS {
       let Some((t, depth)) = left.next_command() else {
         read.by_hand = numbered_by_hand(heading, steps).filter(|_| !opened);
@@ -255,7 +257,7 @@ impl Titled {
       } else if is("\\secdef") || is("\\@dblarg") {
         return None;
       } else if is("\\refstepcounter") || is("\\stepcounter") {
-        let mut step = Step::new(left.name()?, None, !branched);
+        let mut step = Step::new(left.name()?, None, !branched && conditionals == 0);
         step.labels = is("\\refstepcounter");
         steps.push(step);
       } else if is("\\addtocounter") {
@@ -263,14 +265,18 @@ impl Titled {
         if by.unlist_ref().contains(&unknown()) {
           return None;
         }
-        steps.push(Step::new(counter, Some(by), !branched));
+        steps.push(Step::new(counter, Some(by), !branched && conditionals == 0));
       } else if is("\\advance") {
         // (`\c@<name>`, the register of LaTeX's counter <name>, latex.ltx `\@definecounter`)
         let (register, _) = left.0.pop()?;
         if let Some(counter) =
           register.with_cs_name(|cs| cs.strip_prefix("\\c@").map(str::to_string))
         {
-          steps.push(Step::new(counter, Some(left.amount()?), !branched));
+          steps.push(Step::new(
+            counter,
+            Some(left.amount()?),
+            !branched && conditionals == 0,
+          ));
         }
       } else if is("\\csname") {
         let command = left.named_command()?;
@@ -279,9 +285,16 @@ impl Titled {
         // (the two tokens it compares, tex.web §507, do not run)
         left.0.pop()?;
         left.0.pop()?;
-        branched = true;
+        conditionals += 1;
+      } else if is("\\fi") {
+        conditionals = conditionals.saturating_sub(1);
+      } else if is("\\else") || is("\\or") {
+        // (conditionals of their own in our table, tex_logic.rs, but the same test goes on)
+      } else if is("\\expandafter") {
+        // (a choice may go on behind the `\fi`)
+        branched |= conditionals > 0;
       } else if lookup_conditional(&t).is_some() {
-        branched = true;
+        conditionals += 1;
       } else if is("\\ifthenelse") {
         // (ifthen.sty: its test, then two branches)
         left.argument()?;
@@ -374,6 +387,10 @@ fn unknown() -> Token { T_OTHER!("#") }
 impl Step {
   /// `\stepcounter{<counter>}`, or `\addtocounter{<counter>}{<by>}`.
   fn new(counter: String, by: Option<Tokens>, always: bool) -> Self {
+    let by_one = by.as_ref().is_none_or(|by| match by.unlist_ref()[..] {
+      [by] => by.defined_as(&T_OTHER!("1")) || by.defined_as(&T_CS!("\\@ne")),
+      _ => false,
+    });
     let command = if by.is_some() {
       "\\addtocounter"
     } else {
@@ -389,14 +406,30 @@ impl Step {
       counter,
       labels: false,
       always,
+      by_one,
       again,
     }
   }
 }
 
+/// Of the steps that may not run, only the last of a kind stands: TeX makes the one of the branch it takes, whatever
+/// command chooses among them.
+fn one_of_each_choice(steps: Vec<Step>) -> Vec<Step> {
+  let mut made: Vec<Step> = Vec::new();
+  for step in steps {
+    made.retain(|earlier| {
+      let by_one = earlier.by_one && step.by_one && earlier.counter == step.counter;
+      earlier.always || step.always || !by_one && earlier.again != step.again
+    });
+    made.push(step);
+  }
+  made
+}
+
 /// The heading of `unit` whose definition takes these `steps`: a `\label` names the last `\refstepcounter`'s number
 /// (latex.ltx:14956-14967); without one, the heading has its own counter's, or the first. The others are stepped beside it.
-fn numbered_by_hand((unit, numbers): (&str, bool), mut steps: Vec<Step>) -> Option<ByHand> {
+fn numbered_by_hand((unit, numbers): (&str, bool), steps: Vec<Step>) -> Option<ByHand> {
+  let mut steps = one_of_each_choice(steps);
   let at = steps
     .iter()
     .rposition(|step| step.labels)

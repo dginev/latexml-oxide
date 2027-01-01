@@ -3,6 +3,8 @@ use crate::prelude::*;
 #[rustfmt::skip]
 LoadDefinitions!({
   // Perl: crop.sty.ltxml
+  // crop.sty:40-41 (where color.sty exists, as our binding of it does): `\textcolor` after `\usepackage{crop}`.
+  RequirePackage!("color");
   def_primitive_noop("\\crop []")?;
   def_primitive_noop("\\cropdef [] DefToken DefToken DefToken DefToken {}")?;
   // crop.sty:27-34 the stock size `\stockwidth`/`\stockheight` (the paper's, unless a class set them) and

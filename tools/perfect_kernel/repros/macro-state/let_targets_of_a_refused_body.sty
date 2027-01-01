@@ -1,0 +1,14 @@
+\ProvidesPackage{let_targets_of_a_refused_body}
+\let\@olde\enumerate
+\def\sArg#1#2{(#2#1)}\def\sZero{Z}\def\sChange{old}\DeclareRobustCommand\sRob{rob}\newcommand\sOpt[2][d]{[#1#2]}
+\newdimen\sDim \sDim=7pt \newcount\sCnt \sCnt=5 \newtoks\sToks \sToks={tk}\chardef\sChr=66
+\def\enumerate{\let\uArg\sArg\let\uZero=\sZero\global\let\uChange\sChange\let\uRob\sRob\let\uOpt\sOpt
+  \let\uDim\sDim\let\uCnt\sCnt\let\uToks\sToks\let\uChr\sChr\let\uNum\z@
+  \let\uRelax\relax\let\uEmpty\@empty\let\uIgn\ignorespaces\let\uCh=A\let\uBg\bgroup\let\uEg\egroup
+  \let\ifuT\iftrue\let\uIt\itshape\let\uAl\alpha\let\uThe\the\let\uLate\sLate\let\uChain\uZero
+  \let\uCr\\\let\uTb\textbf\let\uMb\mbox
+  \def\uBase{}\let\uPrimes\uBase\@ifnextchar'{\uMore}{\@olde}}
+\def\uMore#1{\edef\uPrimes{\uPrimes'}\@ifnextchar'{\uMore}{\@olde}}
+\def\theenumi{\arabic{enumi}\uPrimes}
+\def\sLate{late}
+\def\maketitle{\begin{center}\@title\end{center}\global\let\dEmpty\@empty\global\let\dRelax\relax\let\dMac\sZero\let\dPrim\hbox}

@@ -1,12 +1,13 @@
 % mechanism: a definition of a locked heading that takes no title, in the forms the reader does not follow, or whose text and
 %          other steps are not taken over
 % witness: none known (ka, kb, kf); 0904.4611, 1606.06219 (text); 1405.4412, 2202.05969 (`\setcounter{equation}{0}`)
-% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.2, kc 1.3 "Definition 1.3.", kd 1.4, ke 5, kf 1.5
+% oracle:  pdflatex (TL 2025) 0 `!`: ka 1.1, kb 1.2, kc 1.3 "Definition 1.3.", kd 1.4, ke 5, kf 1.5, kg 1.5.0.1
 % engines: 0.8.0 = every reference but ke empty, ke 1; rust HEADNOARG = ka, kb, kf keep the keys as text (4 Errors), kc and
-%          kd right, "Definition" missing, ke 1
+%          kd right, "Definition" missing, ke 1; MAIN1796 = kg empty
 % expect:  as TeX
 % status:  RED: ka, kb row HEADNOARGPEEK (an optional argument read by hand, `\@ifnextchar[`), kf row HEADNOARGIDIOM
-%          (`\expandafter\@gobble\else`), kc and ke row LOCKEDSECTREDEF
+%          (`\expandafter\@gobble\else`), kc and ke row LOCKEDSECTREDEF, kg row HEADBRANCHDEPTH
+%          (below `secnumdepth`, stepped in both branches)
 % preload: ar5iv.sty
 \documentclass{article}
 \makeatletter
@@ -31,6 +32,10 @@
 }
 {\renewcommand\subsection{\ifx\relax\undefined\expandafter\@gobble\else\expandafter\@firstofone\fi{\par\refstepcounter{subsection}\textbf{\thesubsection} }}%
 \subsection\label{kf} Epsilon. kf=\ref{kf};
+
+}
+{\renewcommand\paragraph[1][]{\par\ifx\relax#1\relax\refstepcounter{paragraph}\textbf{N}\else\refstepcounter{paragraph}\textbf{#1}\fi\ }%
+\paragraph\label{kg} Zeta. kg=\ref{kg};
 
 }
 \end{document}

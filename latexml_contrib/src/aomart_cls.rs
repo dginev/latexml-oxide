@@ -14,6 +14,8 @@ LoadDefinitions!({
   // document loads xcolor itself; color/definecolor stay via hyperref->color.
   // See ifacconf_cls.rs and SYNC_STATUS (eager-xcolor cluster).
   RequirePackage!("hyperref");
+  // amsart.cls:224 `\newdimen\linespacing`, set to the class's line, 14pt (aomart.cls:143; 1110.5175)
+  DefRegister!("\\linespacing" => Dimension::from_str("14pt")?);
   RequirePackage!("fancyhdr");
 
   // Author metadata (aomart.cls L222+) — preserve as ltx:note

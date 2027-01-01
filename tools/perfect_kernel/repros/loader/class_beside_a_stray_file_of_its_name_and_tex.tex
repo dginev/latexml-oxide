@@ -1,0 +1,25 @@
+% witness: 2110.11418 (wlpeerj.cls and a stray wlpeerj.cls.tex; 66 errors)
+% oracle:  pdflatex 0 errors, the word red: TeX opens `wlpeerj.cls` by its exact name
+% engines: rust MAIN1794 and 0.8.0 2 errors (`\definecolor`, `\textcolor` undefined: the stray file read for the class)
+% expect:  0 errors, 0 warnings; the colours and words of the rows below
+% status:  RED (MAIN1794) -> GREEN (OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">Text <text color="#FF0000" xml:id="p1.1.1">red</text>.</p>`
+\begin{filecontents*}[overwrite]{wlpeerj.cls}
+\ProvidesClass{wlpeerj}
+\LoadClass{article}
+\RequirePackage{xcolor}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{wlpeerj.cls.tex}
+\documentclass{article}
+\begin{document}
+Stray.
+\end{document}
+\end{filecontents*}
+\documentclass{wlpeerj}
+\definecolor{mine}{rgb}{1,0,0}
+\begin{document}
+Text \textcolor{mine}{red}.
+\end{document}

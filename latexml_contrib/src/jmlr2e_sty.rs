@@ -23,6 +23,12 @@ LoadDefinitions!({
   // `\relax` (40 of the 43 `undefined:{proof}` jmlr2e papers; 1302.6584, 1310.4849, 1404.0099). The proof is
   // jmlr2e's own (`claim_borrowed_meanings`), as the real file defines it.
   require_package_borrowed("amsthm")?;
+  // :383-387 `{\par\noindent{\bf Proof\ }}`: that word, whatever `\proofname` is, and no optional argument (2309.01460,
+  // 1912.04738). `\@gobbletwo` takes the `\@addpunct{.}` of amsthm's head.
+  DefMacro!(
+    "\\proof",
+    r"\@proof[{\normalfont\bfseries Proof}\@gobbletwo]"
+  );
   claim_borrowed_meanings(&["\\proof", "\\endproof", "\\begin{proof}", "\\end{proof}"]);
   // jmlr2e.sty L57-63 pulls in epsfig, amssymb, graphicx, hyperref.
   // Mirror that so user code that calls \hypersetup / \href / \blacklozenge

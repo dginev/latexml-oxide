@@ -1,0 +1,24 @@
+% witness: a braced delimiter that holds a `\substack` (`\Biggr{|_{\substack{a\\ b}}}`), colortbl loaded
+% oracle:  pdflatex 0 errors; x=y| with a over b, the sum over c and d; g over h on yellow; the frames red, the rule under p and
+%          the array blue, the one round z red again
+% engines: rust MAIN1772 = 10 errors, the colour's name "red" printed after g h; two in one `align`, no page; 0.8.0 = 20 errors
+% expect:  0 errors; as pdflatex
+% status:  RED (MAIN1772) -> GREEN (SELFALIGN); still wrong, with or without colortbl: a and b, g and h in one row (DELIMSUBSTACKROWS)
+% row:     errors 0
+% row:     lacks `{red}`
+% row:     has `<XMArray class="ltx_scriptstyle_array" rowsep="0pt" xml:id="S0.Ex1.m3.4"> <XMRow> <XMCell align="center"> <XMTok font="italic" fontsize="70%" role="UNKNOWN">c</XMTok> </XMCell> </XMRow> <XMRow> <XMCell align="center"> <XMTok font="italic" fontsize="70%" role="UNKNOWN">d</XMTok> </XMCell> </XMRow> </XMArray>`
+% row:     has `<tr backgroundcolor="#FFFF00"> <td align="center" border="l r t" cssstyle="border-top-color:#FF0000;border-left-color:#FF0000;border-right-color:#FF0000"><Math backgroundcolor="#FFFF00" mode="inline" tex="y\Biggr|_{\begin{subarray}{c}g\\&#10;h\end{subarray}}"`
+% row:     has `<td align="center" border="r t" cssstyle="border-top-color:#FF0000;border-right-color:#FF0000"><tabular vattach="middle"> <tr> <td align="center" border="l r t" cssstyle="border-top-color:#FF0000;border-left-color:#FF0000;border-right-color:#FF0000">1</td> </tr> <tr> <td align="center" border="l r" cssstyle="border-left-color:#FF0000;border-right-color:#FF0000">2</td> </tr> </tabular></td> </tr>`
+% row:     has `<td align="center" border="b r t" cssstyle="border-top-color:#FF0000;border-bottom-color:#0000FF;border-right-color:#FF0000"><Math mode="inline" tex="\begin{array}[]{|c|}q\\&#10;r\\&#10;\end{array}" text="Array[[q], [r]]" xml:id="p1.m2"> <XMath> <XMArray role="ARRAY" vattach="middle"> <XMRow> <XMCell align="center" border="l r" cssstyle="border-left-color:#0000FF;border-right-color:#0000FF"> <XMTok font="italic" role="UNKNOWN">q</XMTok> </XMCell> </XMRow> <XMRow> <XMCell align="center" border="l r" cssstyle="border-left-color:#0000FF;border-right-color:#0000FF"> <XMTok font="italic" role="UNKNOWN">r</XMTok> </XMCell> </XMRow> </XMArray> </XMath> </Math></td> </tr> </tbody>`
+% row:     has `<tabular vattach="middle"> <tbody> <tr> <td align="center" border="b l r" cssstyle="border-bottom-color:#FF0000;border-left-color:#FF0000;border-right-color:#FF0000">z</td> </tr> </tbody> </tabular>`
+\documentclass{article}
+\usepackage{amsmath,colortbl}
+\begin{document}
+\begin{align*}x&=y\Biggr{|_{\substack{a\\ b}}}+\sum_{\substack{c\\ d}}e\end{align*}
+\arrayrulecolor{red}
+\begin{tabular}{|c|c|}\hline
+\rowcolor{yellow}$y\Biggr{|_{\substack{g\\ h}}}$ & \begin{tabular}{|c|}\hline 1\\ 2\\ \end{tabular}\\ \hline
+\arrayrulecolor{blue}p & $\begin{array}{|c|}q\\ r\\ \end{array}$\\ \hline
+\end{tabular}
+\begin{tabular}{|c|}z\\ \hline\end{tabular}
+\end{document}
