@@ -1,0 +1,1 @@
+  - **A LaTeX 2.09 paper keeps its formulas after `{\Bbb} C`**, `{\bold}` or `{\frak}` (a regression): an alphabet used before and written alone reads nothing.

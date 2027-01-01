@@ -3059,8 +3059,11 @@ fn read_call_arguments(parameters: &Parameters) -> Result<Option<Vec<Token>>> {
   }
   let mut read = Vec::new();
   for parameter in parameters {
-    let undelimited =
-      !parameter.optional && with(parameter.name, |name| BRACED_ARGUMENT_TYPES.contains(&name));
+    // (`ObsoleteAlphabet`: amsfonts' `\Bbb`)
+    let undelimited = !parameter.optional
+      && with(parameter.name, |name| {
+        BRACED_ARGUMENT_TYPES.contains(&name) || name == "ObsoleteAlphabet"
+      });
     if undelimited && next_ends_the_list()? {
       unread_vec(read);
       return Ok(None);
@@ -3078,6 +3081,22 @@ fn read_call_arguments(parameters: &Parameters) -> Result<Option<Vec<Token>>> {
 /// of the input (an argument digested on its own, `\frac{\hat\nv}{2}`) stands for its closing `}`, which a call reads
 /// on, as at a `}`. The spaces before it are read and put back with it, so nothing is consumed.
 fn next_ends_the_list() -> Result<bool> {
+  Ok(match peek_past_spaces()? {
+    Some(token) => ends_the_list(&token),
+    None => at_end_of_all_input(),
+  })
+}
+
+/// Whether nothing is left for an alphabet to take: the next non-space token closes the group or the formula or
+/// [`ends_the_list`], or this token list (an argument digested on its own, `\frac{\Bbb}{2}`) has ended.
+pub fn next_ends_the_formula() -> Result<bool> {
+  Ok(peek_past_spaces()?.is_none_or(|token| {
+    matches!(token.get_catcode(), Catcode::END | Catcode::MATH) || ends_the_list(&token)
+  }))
+}
+
+/// The next non-space token, left unread with the spaces before it.
+fn peek_past_spaces() -> Result<Option<Token>> {
   let mut spaces = Vec::new();
   let next = loop {
     match peek_token()? {
@@ -3089,10 +3108,7 @@ fn next_ends_the_list() -> Result<bool> {
     }
   };
   unread_vec(spaces);
-  Ok(match next {
-    Some(token) => ends_the_list(&token),
-    None => at_end_of_all_input(),
-  })
+  Ok(next)
 }
 
 /// Whether `token` ends or structures the list being built, so no argument is taken from it: by meaning, a column

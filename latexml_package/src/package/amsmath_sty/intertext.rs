@@ -1,9 +1,6 @@
-//! Text between the rows of a display: amsmath's `\intertext`, mathtools' `\shortintertext` and a `\noalign`.
-//! amsmath.sty:1187-1198 sets `\noalign{\vbox{\noindent\ignorespaces#1\par}}`, a box of paragraphs that starts inside
-//! one; tex.web §785 and §1133 make a row of a `\noalign`'s vertical material. An `ltx:equationgroup` takes `ltx:p`
-//! alone between its equations, so paragraphs stand there as they are, and anything else in a box in one `ltx:p`.
-//! Perl builds one `ltx:p`, which its first paragraph end closes, and keeps the first child of the row
-//! (amsmath.sty.ltxml:102-103, :412-416, :472-476; KNOWN_PERL_ERRORS 1763). Witnesses 1510.04871, 1402.0606.
+//! Text between a display's rows: `\intertext` (amsmath.sty:1187-1198, a `\vbox` of paragraphs), `\shortintertext`, a
+//! `\noalign` (tex.web §785, §1133). An `ltx:equationgroup` takes only `ltx:p` there, so paragraphs stand as they are,
+//! anything else in a box in one `ltx:p` (Perl: KNOWN_PERL_ERRORS 1763). Witnesses 1510.04871, 1402.0606.
 use libxml::tree::NodeType;
 
 use crate::prelude::*;

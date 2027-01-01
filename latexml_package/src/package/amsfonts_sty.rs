@@ -56,12 +56,20 @@ LoadDefinitions!({
     amsmath_sty::define_amsfonts_macro_accent("widetilde")?;
   }
   // amsfonts.sty:111-116: the obsolete alphabet names, and its internal `\dabar@`; fdsymbol.sty has none of them.
-  DefMacro!("\\Bbb{}", "\\mathbb{#1}");
+  // All three robust, and a name in use once reads nothing at a group's end where alphabets are switches.
+  DefParameterType!(ObsoleteAlphabet, sub[_inner, name] { read_obsolete_alphabet_argument(name)? },
+  reversion => sub[arg, _inner, _extra] {
+    let mut braced = vec![T_BEGIN!()];
+    braced.extend(arg);
+    braced.push(T_END!());
+    Ok(Tokens::new(braced))
+  });
+  DefMacro!("\\Bbb ObsoleteAlphabet:Bbb", "\\mathbb{#1}", robust => true);
   // amsfonts.sty:115-116 `\DeclareRobustCommand{\bold}[1]{{\@subst@obsolete{amsfonts}\bold\mathbf{#1}}}`: bold, not
   // blackboard (Perl amsfonts.sty.ltxml:23 maps it to `\mathbb`, KNOWN_PERL_ERRORS #639), and the paper's
   // `\renewcommand{\mathbb}{\bold}` looped through it (1611.03179). Guard `perfect_kernel_batch66d::amsfonts_bold_is_mathbf`.
-  DefMacro!("\\bold{}", "\\mathbf{#1}");
-  DefMacro!("\\frak{}", "\\mathfrak{#1}");
+  DefMacro!("\\bold ObsoleteAlphabet:bold", "\\mathbf{#1}", robust => true);
+  DefMacro!("\\frak ObsoleteAlphabet:frak", "\\mathfrak{#1}", robust => true);
   // Real amsfonts.sty: \DeclareMathSymbol{\dabar@}{\mathord}{AMSa}{"39} — the
   // dash piece the real package composes into \dashrightarrow. Perl's binding
   // omits it (KNOWN_PERL_ERRORS "missing \dabar@"): author copies of the
@@ -75,6 +83,28 @@ LoadDefinitions!({
   DefMath!("\\dabar@", "\u{254C}"); // ╌ (dash piece of the dashed arrows)
   define_symbols()?;
 });
+
+/// The argument of `\Bbb`, `\bold` or `\frak` (`name`). amsfonts' `\@subst@obsolete` makes the name its alphabet
+/// (`\gdef\Bbb{\mathbb}`) at the first use, and where `\math@bgroup` is empty (latex209.def:269-270, oldlfont.sty) an
+/// alphabet is a switch: `{\Bbb}` then reads nothing. Witnesses math0010021, 0706.1901, math9802004.
+fn read_obsolete_alphabet_argument(name: &[Tokens]) -> Result<ArgWrap> {
+  let (begin, empty) = (T_CS!("\\math@bgroup"), T_CS!("\\@empty"));
+  if lookup_meaning(&empty).is_some() && x_equals(&begin, &empty) {
+    let used = s!(
+      "obsolete_alphabet_used:{}",
+      name.first().map(ToString::to_string).unwrap_or_default()
+    );
+    if !amsmath_sty::next_ends_the_formula()? {
+      assign_value(&used, true, Some(Scope::Global));
+    } else if lookup_bool(&used) {
+      return Ok(ArgWrap::Tokens(Tokens!()));
+    }
+  }
+  Ok(ArgWrap::Tokens(read_required_arg(
+    ExpansionLevel::Off,
+    "{}",
+  )?))
+}
 
 /// amsfonts.sty's math alphabets and symbols, which fdsymbol.sty declares too (fdsymbol_sty.rs).
 pub fn define_symbols() -> Result<()> {
