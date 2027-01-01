@@ -1225,14 +1225,15 @@ pub fn label_stepped_counter(ctype: &str, ctr: &str, raw: bool) -> Result<HashMa
   let (refnum, tags) = if raw || in_math {
     let hold = crate::util::logger::DiagnosticsHold::begin();
     let label = digest_label();
-    if hold.errors_raised() == 0 || label.is_err() {
+    // (a run that met a limit is never taken back: its Fatal is the document's, and a second run would loop again)
+    if hold.errors_raised() == 0 || label.is_err() || hold.fatal_raised() {
       hold.commit();
       label?
     } else {
       hold.discard();
       let hold = crate::util::logger::DiagnosticsHold::begin();
       let label = with_math_label(&ctr, the_ctr_cs, digest_label);
-      if hold.errors_raised() == 0 || label.is_err() || in_math {
+      if hold.errors_raised() == 0 || label.is_err() || hold.fatal_raised() || in_math {
         hold.commit();
         label?
       } else {

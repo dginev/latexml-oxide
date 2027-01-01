@@ -1,0 +1,23 @@
+% preload: [rawclasses]latexml.sty
+% witness: synthetic (neighbour of astro-ph0203021)
+% oracle:  pdflatex "TeX capacity exceeded, sorry [grouping levels=255]", no PDF; the real \maketitle never runs this code
+% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document
+% expect:  the loop is of a run the document never makes: no diagnostic, the title, the author and the text
+% status:  RED (MAIN1755) -> GREEN (GROUPDEPTHLIMIT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>X</title>`
+% row:     has `<personname>A</personname>`
+% row:     has `<p>Text</p>`
+\begin{filecontents*}[overwrite]{titlegroups.cls}
+\LoadClass{article}
+\def\loopy{\begingroup\loopy}
+\def\@maketitle{\newpage\ifx\@title\@empty\else\loopy\fi\par}
+\end{filecontents*}
+\documentclass{titlegroups}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

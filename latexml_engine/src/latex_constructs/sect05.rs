@@ -6303,7 +6303,7 @@ fn speculative_run_read(
     // one whose run could not be undone. Any other ends only this run, which the document never makes: a value only
     // the sentinels give may raise it (a letter where the class's code expects a number). It is discarded with the
     // run's diagnostics, and the run printed nothing — no store counts as printed by it. A runaway limit (the
-    // pushback, a recursion) is the run's own, as the real `\maketitle` never runs this
+    // pushback, a recursion, the open groups) is the run's own, as the real `\maketitle` never runs this
     // code: VisionStyle.cls's title page loops on `\title{X \small Y}`, in pdflatex too (astro-ph0203021; user ruling
     // 2026-10-19).
     if !undone || (resource_fatal_latched() && !resource_fatal_before && !unlatch_runaway_fatal()) {
@@ -6440,10 +6440,10 @@ fn run_title_page_deposit(
 
 /// Where a title-page run Perl never makes began (a locked class command's run, replay or deposit: the `\maketitle`
 /// deposits, a refused class command's replay, a class `\title` in `{titlepage}`, a storing class command after the
-/// seal) — to drop a runaway limit of its own (the pushback, a recursion), caught by a binding or not, with the run, as
-/// the title-page check drops its own (`speculative_run_read`; user rulings 2026-10-19, 2026-12-18): the document goes
-/// on. [`sealed_class_run`] is not one: with no hold or journal its output and assignments are the document's whatever
-/// it does, and so is its runaway.
+/// seal) — to drop a runaway limit of its own (the pushback, a recursion, the open groups), caught by a binding or not,
+/// with the run, as the title-page check drops its own (`speculative_run_read`; user rulings 2026-10-19, 2026-12-18):
+/// the document goes on. [`sealed_class_run`] is not one: with no hold or journal its output and assignments are the
+/// document's whatever it does, and so is its runaway.
 struct TitleRunStart {
   resource_fatal_before: bool,
   depth:                 usize,

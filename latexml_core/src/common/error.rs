@@ -549,10 +549,10 @@ pub fn too_many_errors_spent() -> bool { TOO_MANY_ERRORS_SPENT.get() }
 
 /// The whole diagnostic tally of this thread: the [`REPORT`] plus the gates
 /// that live beside it — the consecutive-error runaway tracker, the
-/// too-many-errors latch and the Fatal-line dedupe. A discarded speculative
-/// scope (`logger::DiagnosticsHold`) restores all of them together, so the
-/// errors it dropped can neither count nor trip a cap that would then mute the
-/// document's own errors.
+/// too-many-errors latch, the Fatal-line dedupe and the resource-Fatal latch. A
+/// discarded speculative scope (`logger::DiagnosticsHold`) restores all of them
+/// together, so the errors it dropped can neither count nor trip a cap that would
+/// then mute the document's own errors.
 #[derive(Clone, Default)]
 pub struct DiagnosticGates {
   /// The report counters at the snapshot.
@@ -563,6 +563,7 @@ pub struct DiagnosticGates {
   too_many_spent:   bool,
   fatals_logged:    FxHashSet<String>,
   fatal_mute:       Option<String>,
+  resource_fatal:   bool,
   /// The Errors dropped after a Fatal so far: a speculative run still sees its own as failures.
   pub muted_errors: usize,
 }
@@ -577,6 +578,7 @@ pub fn save_diagnostic_gates() -> DiagnosticGates {
     too_many_spent:  TOO_MANY_ERRORS_SPENT.get(),
     fatals_logged:   FATALS_LOGGED.with(|c| c.borrow().clone()),
     fatal_mute:      FATAL_MUTE.with(|m| m.borrow().clone()),
+    resource_fatal:  resource_fatal_latched(),
     muted_errors:    MUTED_ERRORS.get(),
   }
 }
@@ -590,6 +592,10 @@ pub fn restore_diagnostic_gates(gates: DiagnosticGates) {
   TOO_MANY_ERRORS_SPENT.set(gates.too_many_spent);
   FATALS_LOGGED.with(|c| *c.borrow_mut() = gates.fatals_logged);
   FATAL_MUTE.with(|m| *m.borrow_mut() = gates.fatal_mute);
+  // (a runaway limit the scope latched is the scope's, however it ended; a limit of the conversion stays latched)
+  if !gates.resource_fatal {
+    unlatch_runaway();
+  }
   MUTED_ERRORS.set(gates.muted_errors);
 }
 #[macro_export]
@@ -861,6 +867,7 @@ pub fn resource_fatal_copy(e: &Error) -> Option<Error> {
     C::PushbackLimit => C::PushbackLimit,
     C::Recursion => C::Recursion,
     C::IfLimit => C::IfLimit,
+    C::GroupLimit => C::GroupLimit,
     C::MemoryBudget => C::MemoryBudget,
     C::TimeBudget => C::TimeBudget,
     C::Convert => C::Convert,
@@ -893,21 +900,26 @@ pub fn record_last_fatal(e: &Error) {
   RESOURCE_FATAL_SEEN.with(|c| c.set(true));
 }
 
-/// Unlatch the latched resource fatal when it is a runaway limit of the expansion in progress — the pushback, a
-/// recursion — for a run the document never makes, discarded with it (`title_page_probe_run`). A limit of the
-/// conversion stays latched as the document's: its deadline, its memory budget, its token budget, its conditional
-/// ids. (The token count itself does not carry past the failed run: `reading_from_mouth`'s error path resets the
-/// gullet's `progress`, gullet.rs.) Whether it was one.
+/// Unlatch the latched resource Fatal, its stash too, when it is a runaway limit of the expansion in progress (the
+/// pushback, a recursion, the open groups), for a run the document never makes, discarded with it. A limit of the
+/// conversion (its deadline, its memory, token or conditional budget) stays the document's. Whether it was a runaway.
 pub fn unlatch_runaway_fatal() -> bool {
+  let runaway = unlatch_runaway();
+  if runaway {
+    crate::stomach::set_aside_stashed_fatal();
+  }
+  runaway
+}
+
+/// [`unlatch_runaway_fatal`], the stash left as it is (a discarded hold puts the enclosing scope's back itself).
+fn unlatch_runaway() -> bool {
   use ErrorCategory as C;
   let runaway = LAST_RESOURCE_FATAL.with(|c| {
-    matches!(c.borrow().as_ref(), Some(e) if matches!(e.category, C::PushbackLimit | C::Recursion))
+    matches!(c.borrow().as_ref(), Some(e) if matches!(e.category, C::PushbackLimit | C::Recursion | C::GroupLimit))
   });
   if runaway {
     LAST_RESOURCE_FATAL.with(|c| *c.borrow_mut() = None);
     RESOURCE_FATAL_SEEN.with(|c| c.set(false));
-    // (and its stash: the run's own, not the document's)
-    crate::stomach::set_aside_stashed_fatal();
   }
   runaway
 }
@@ -1634,6 +1646,8 @@ pub enum ErrorCategory {
   TokenLimit,
   PushbackLimit,
   IfLimit,
+  /// More groups open than `state::GROUP_DEPTH_LIMIT`.
+  GroupLimit,
   MemoryBudget,
   /// Math parsing stopped so that the document is written before the time limit (`stomach::time_budget`).
   TimeBudget,
@@ -1720,6 +1734,7 @@ impl fmt::Display for ErrorCategory {
       TokenLimit => write!(f, "token_limit"),
       PushbackLimit => write!(f, "pushback_limit"),
       IfLimit => write!(f, "if_limit"),
+      GroupLimit => write!(f, "group_limit"),
       MemoryBudget => write!(f, "memory_budget"),
       TimeBudget => write!(f, "time_budget"),
       ReadBudget => write!(f, "read_budget"),
@@ -2289,6 +2304,34 @@ mod tests {
     hold.discard();
     initialize_report();
     assert!(error_counted(), "cleared per conversion");
+    initialize_report();
+  }
+
+  /// A discarded scope puts the resource-Fatal latch back as it found it: its own runaway limit (here the open groups)
+  /// mutes nothing after it; one latched before it, and a limit of the conversion (the memory budget), stay.
+  #[test]
+  fn a_discarded_scope_restores_the_resource_fatal_latch() {
+    use crate::util::logger::DiagnosticsHold;
+    fn groups() -> Result<()> {
+      Fatal!(Timeout, GroupLimit, "synthetic");
+    }
+    fn memory() -> Result<()> {
+      Fatal!(Timeout, MemoryBudget, "synthetic");
+    }
+    let latched_after = |before: &[fn() -> Result<()>], inside: fn() -> Result<()>| {
+      initialize_report();
+      for raise in before {
+        let _ = raise();
+      }
+      let hold = DiagnosticsHold::begin();
+      let _ = inside();
+      assert!(resource_fatal_latched());
+      hold.discard();
+      resource_fatal_latched()
+    };
+    assert!(!latched_after(&[], groups), "the scope's own runaway");
+    assert!(latched_after(&[groups], groups), "latched before the scope");
+    assert!(latched_after(&[], memory), "the conversion's memory budget");
     initialize_report();
   }
 

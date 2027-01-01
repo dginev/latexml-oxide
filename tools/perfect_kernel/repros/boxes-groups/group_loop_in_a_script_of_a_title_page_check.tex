@@ -1,0 +1,25 @@
+% preload: [rawclasses]latexml.sty
+% witness: synthetic
+% oracle:  pdflatex 0 errors, 1 page: the title is X, so the loop is never run
+% engines: rust MAIN1755 the whole document, 1 Warning (check_budget); GROUPDEPTHLIMIT r0 2 Fatals, no text
+% expect:  the loop is of a run the document never makes (our title-page check's, with a title of its own): the whole document, no Fatal
+% status:  RED (MAIN1755, its Warning) -> RED (GROUPDEPTHLIMIT r0, the document's text or its Error lost) -> GREEN (GROUPDEPTHLIMIT r1)
+% row:     errors 0
+% row:     fatals 0
+% row:     warnings 0
+% row:     has `<title>X</title>`
+% row:     has `<personname>A</personname>`
+% row:     has `<p>Text</p>`
+\begin{filecontents*}[overwrite]{titlescript.cls}
+\LoadClass{article}
+\def\loopy{\begingroup\relax\relax\relax\loopy}
+\def\known{X}
+\def\@maketitle{\@title\par\@author\par\ifx\@title\known\else$a^\loopy$\fi\par}
+\end{filecontents*}
+\documentclass{titlescript}
+\begin{document}
+\title{X}
+\author{A}
+\maketitle
+Text
+\end{document}

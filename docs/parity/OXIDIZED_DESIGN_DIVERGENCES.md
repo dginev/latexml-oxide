@@ -20660,7 +20660,7 @@ conversion from a binding's top level, a body, a hook or a binding another bindi
 after.` with a body `Fatal()` keeps `<p>Before </p>`, "Conversion failed: 1 fatal error"). A Fatal the script catches with
 `try`/`catch` was printed at its raise; the script and the conversion go on, and a later error stays its own counted
 `Error:script:` line (the user's ruling that every Error is emitted and counted, 2026-11-11); no ignore flag outlives it.
-A resource Fatal (`Timeout:{TokenLimit,PushbackLimit,Recursion,IfLimit,MemoryBudget,Convert}`) is the exception: the
+A resource Fatal (`Timeout:{TokenLimit,PushbackLimit,Recursion,IfLimit,GroupLimit,MemoryBudget,Convert}`) is the exception: the
 script goes on, the reading does not — the next step that reads the input raises it again, as Perl's `Fatal` yanks the input at
 the raise even inside an `eval` (Error.pm:286, :313; DG 2026-12-18, #251's backstop; repros
 `rhai-bindings/caught_loop_fatal_in_a_script_stops_reading.tex`, `…_caught_again_in_a_script_stops_reading.tex`). DG 2026-11-14 confirmed both halves: a Rhai Fatal stops

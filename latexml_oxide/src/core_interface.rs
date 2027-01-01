@@ -3033,6 +3033,7 @@ mod tests {
           ErrorCategory::PushbackLimit => Fatal!(Timeout, PushbackLimit, "pushback limit"),
           ErrorCategory::Recursion => Fatal!(Timeout, Recursion, "cycle"),
           ErrorCategory::IfLimit => Fatal!(Timeout, IfLimit, "if limit"),
+          ErrorCategory::GroupLimit => Fatal!(Timeout, GroupLimit, "group limit"),
           ErrorCategory::MemoryBudget => Fatal!(Timeout, MemoryBudget, "fuse"),
           _ => Fatal!(Timeout, Convert, "deadline"),
         }
@@ -3046,6 +3047,7 @@ mod tests {
       (ErrorCategory::PushbackLimit, false),
       (ErrorCategory::Recursion, false),
       (ErrorCategory::IfLimit, false),
+      (ErrorCategory::GroupLimit, false),
       (ErrorCategory::MemoryBudget, true),
       (ErrorCategory::Convert, true),
     ];

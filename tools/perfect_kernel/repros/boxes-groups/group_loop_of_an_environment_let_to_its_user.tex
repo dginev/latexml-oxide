@@ -1,0 +1,19 @@
+% witness: synthetic (the package-free form of 2102.08340)
+% oracle:  pdflatex "TeX capacity exceeded, sorry [grouping levels=255]", no PDF
+% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document
+% expect:  Fatal:Timeout:GroupLimit at the 10,001st open group, what was read before it kept
+% status:  RED (MAIN1755) -> GREEN (GROUPDEPTHLIMIT)
+% row:     errors 0
+% row:     fatals 1
+% row:     count 1 `Before.`
+% row:     lacks `After.`
+\documentclass{article}
+\newenvironment{foo}{\begin{itemize}}{\end{itemize}}
+\let\itemize\foo \let\enditemize\endfoo
+\begin{document}
+Before.
+
+\begin{itemize}\item x\end{itemize}
+
+After.
+\end{document}

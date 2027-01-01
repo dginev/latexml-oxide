@@ -88,11 +88,15 @@ pub fn stash_fatal(fatal: Error) {
 /// read whole (the `\aftergroup` tokens a speculative run's unwinding digests, astro-ph0203021).
 pub fn fatal_stashed() -> bool { FATAL_STASHED.with(Cell::get) }
 
-/// Whether a token list, file or group read since [`fatal_stashed`] was `stashed_before` ends here; a stashed Fatal of
-/// another kind than a resource Fatal is raised ([`check_timeout`]), as at the next token.
+/// Whether a token list, file or group read since [`fatal_stashed`] was `stashed_before` ends here: where the Fatal was
+/// stashed, or at once while more groups are open than allowed (a constructor's next argument, `\frac{\x}{\x}`, which
+/// Perl's emptied input never gives). A stashed Fatal that is no resource Fatal is raised ([`check_timeout`]).
 pub fn stashed_while_read(stashed_before: bool) -> Result<bool> {
-  if stashed_before || !fatal_stashed() {
+  if !fatal_stashed() {
     return Ok(false);
+  }
+  if stashed_before {
+    return Ok(get_frame_depth() > GROUP_DEPTH_LIMIT);
   }
   check_timeout()?;
   Ok(true)
@@ -580,7 +584,7 @@ pub fn check_timeout_now() -> Result<()> { check_timeout_on(true, false) }
 
 /// [`check_timeout`] at a step that reads the input (`digest_body`'s): it also raises a resource Fatal its raise
 /// stashed (`error::record_last_fatal`), which a binding caught, as Perl's `Fatal` emptied the input it would read.
-fn check_timeout_reading() -> Result<()> { check_timeout_on(false, true) }
+pub fn check_timeout_reading() -> Result<()> { check_timeout_on(false, true) }
 
 fn check_timeout_on(exact: bool, reading: bool) -> Result<()> {
   if let Some(fatal) = take_stashed_fatal() {
@@ -3324,6 +3328,8 @@ pub fn digest_speculatively<T>(
   let result = gullet::reading_from_mouth(Mouth::default(), || -> Result<Digested> {
     bgroup();
     let digested = digest(tokens)?;
+    // (a Fatal stashed while they were read ended them, `fatal_stashed`: the run's)
+    check_timeout_reading()?;
     egroup()?;
     Ok(digested)
   });
@@ -3370,19 +3376,20 @@ fn pop_frames_to(depth: usize) -> Result<()> {
   })
 }
 
-/// [`digest`], unless the run never ends (a runaway Fatal: pushback, recursion): then `None`, the frames and boxes it left
-/// open dropped and its diagnostics discarded. A run that ends is an ordinary one: its assignments stay, which its boxes
+/// [`digest`], unless the run never ends (a runaway Fatal: pushback, recursion, open groups): then `None`, the frames and
+/// boxes it left open dropped and its diagnostics discarded. A run that ends is an ordinary one: its assignments stay, which its boxes
 /// may name by number when the document is built (a formula's `\lx@xmref`, an `\index` entry), and a journal is free for
 /// the runs inside it (a sub-caption's tags), unlike [`digest_speculatively`]'s.
 pub fn digest_if_it_ends(tokens: Tokens) -> Result<Option<Digested>> {
   let resource_fatal_before = resource_fatal_latched();
   run_unless(
-    || digest(tokens),
+    // (a Fatal stashed while they were read ended them, `fatal_stashed`: the run's)
+    || digest(tokens).and_then(|digested| check_timeout_reading().map(|()| digested)),
     |result, _| {
       let runaway = result.as_ref().is_err_and(|err| {
         matches!(
           err.category,
-          ErrorCategory::PushbackLimit | ErrorCategory::Recursion
+          ErrorCategory::PushbackLimit | ErrorCategory::Recursion | ErrorCategory::GroupLimit
         )
       });
       if runaway && !resource_fatal_before {

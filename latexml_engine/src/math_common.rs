@@ -809,6 +809,8 @@ LoadDefinitions!({
     // anything after becomes trailing content.
     let mut stuff: Vec<Digested> = Vec::new();
     while let Some(tok) = read_x_token(None, false, None)? {
+      // (a resource Fatal stashed while the operand was read is raised, where Perl's `Fatal` emptied the input)
+      check_timeout_reading()?;
       stuff = invoke_token(&tok)?;
       if !stuff.is_empty() {
         break;

@@ -1934,6 +1934,8 @@ pub fn digest_alignment_column(alignment: &RefCell<Alignment>, lastwascr: bool) 
     unread(to_unread);
     let cell_level = get_boxing_level();
     while let Some(token) = read_x_token(Some(true), false, Some(false))? {
+      // (Perl's `Fatal` empties the input, Error.pm:313 `hardYankProcessing`, so its loop ends; ours raises the stashed one)
+      check_timeout_reading()?;
       if align_error(&token)? {
         continue;
       }
