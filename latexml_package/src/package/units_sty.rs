@@ -36,9 +36,27 @@ LoadDefinitions!({
   // units.sty:41-73, its own test for an empty value: Perl's `\ifx.#1.` ate a value's leading point (`\unit[.5]{K}`) and
   // left its `\else` to a `\unit` nested in the value (1103.6221; KNOWN_PERL_ERRORS #1615).
   RawTeX!(r"\def\lx@units@value#1{\begingroup\def\0{#1}\expandafter\endgroup\ifx\0\@empty\else#1\ltx@units@spacing\fi}
-\DeclareRobustCommand*{\unit}[2][]{\lx@units@value{#1}\lx@units@assertunits{\ifmmode\mathrm{#2}\else#2\fi}}
+\DeclareRobustCommand*{\unit}[2][]{\lx@units@value{#1}\ifmmode\lx@units@assertunits{\mathrm{#2}}\else\lx@units@text{#2}\fi}
 \DeclareRobustCommand*{\unitfrac}[3][]{\lx@units@value{#1}\lx@units@assertunits{\ifmmode\nicefrac[\mathrm]{#2}{#3}\else\nicefrac{#2}{#3}\fi}}");
 
+  // In text the unit stands bare (units.sty:51): a formula it leaves open, `\unit[6]{keV$_{ee}}$`, goes on after it
+  // (1602.08884), while our constructor's argument would end it.
+  DefMacro!("\\lx@units@text{}", sub[(unit)] {
+    let mut level = 0i32;
+    let mut open = false;
+    for token in unit.unlist_ref() {
+      match token.get_catcode() {
+        Catcode::BEGIN => level += 1,
+        Catcode::END => level -= 1,
+        Catcode::MATH if level == 0 => open = !open,
+        _ => {},
+      }
+    }
+    if open {
+      return Ok(unit);
+    }
+    Ok(Tokens!(T_CS!("\\lx@units@assertunits"), T_BEGIN!(), unit, T_END!()))
+  });
   DefConstructor!("\\lx@units@assertunits {}",
     "#1",
     after_construct => sub[document] {

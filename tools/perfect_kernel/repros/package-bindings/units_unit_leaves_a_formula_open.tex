@@ -1,0 +1,16 @@
+% mechanism: `\unit`'s argument stands bare in text, so a formula it leaves open goes on after it
+% witness: 1602.08884 (9 Errors, the text after the unit in math letters)
+% oracle:  units.sty:51 `\ifthenelse{\boolean{mmode}}{\mathrm{#2}}{#2}`: no group. pdflatex 0 `!`: "Peak at 6 keVee is due.
+%          Next x1, 7 eVee, 3 µm and 5 kgK end."
+% engines: Perl 0 Errors; our argument ended the formula since PR 1746 ("Missing $ inserted", then the closing `$` opened one)
+% expect:  the words after each unit are text, and a whole formula in a unit stays a unit
+% status:  GREEN (SANDSINGLES)
+% row: errors 0
+% row: has `is due. Next`
+% row: has `end.</p>`
+% row: lacks `<XMTok role="UNKNOWN"`
+\documentclass{article}
+\usepackage[tight]{units}
+\begin{document}
+Peak at \unit[6]{keV$_{ee}}$ is due. Next $x_1$, \unit[7]{eV$_{ee}$}, \unit[3]{$\mu$m} and $\unit[5]{kgK}$ end.
+\end{document}
