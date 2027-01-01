@@ -1323,6 +1323,8 @@ mod perfect_kernel_batchstreamloopfatal;
 mod perfect_kernel_batchstrmwarn;
 /// SUBFILEGROUP: `\subfile` loads its file in subfiles.sty's `\begingroup … \endgroup` (OD #1288).
 mod perfect_kernel_batchsubfilegroup;
+/// SVGNEST: a picture nested sixty deep in the labels of pictures builds its page.
+mod perfect_kernel_batchsvgnest;
 /// SVGPXEM: a top-level pgf or xy-pic `svg:svg` is sized in root em, its baseline shift too (OD #1300).
 mod perfect_kernel_batchsvgpxem;
 /// SVGSIZE: a PDF drawn as an SVG has TeX's size, 96 px to the inch, and each page its own box.

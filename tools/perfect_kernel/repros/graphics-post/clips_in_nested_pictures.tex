@@ -1,0 +1,23 @@
+% mechanism: the ids of clip paths (`\psclip`) in pictures nested in the labels of a picture: each picture is made SVG once,
+%          those of a label after all the outer ones, so the ids run without a gap in that order
+% witness: synthetic (review of SVGNEST's plan); math0508349 (`\psclip`)
+% oracle:  latex 0 errors (pstricks needs dvips): one, two, three in the first drawing, four in the second
+% engines: rust MAIN1790 = the ids 1, 7, 8, 2, 6: copies of a nested picture that were thrown away took numbers too
+% expect:  five clip paths with the ids 1 to 5, in the order 1 4 5 2 3, each named by the one group after it
+% status:  GREEN (`perfect_kernel_batchsvgnest::each_clip_has_an_id_of_its_own`)
+% preload: ar5iv.sty
+% requires: pstricks.sty
+% row:     errors 0
+% row:     warnings 0
+\documentclass{article}
+\usepackage{pstricks}
+\newcommand\C[1]{\begin{pspicture}(2,2)\psclip{\pscircle(1,1){1}}\psframe(0,0)(2,2)\endpsclip\rput(1,1){#1}\end{pspicture}}
+\begin{document}
+\begin{pspicture}(6,4)
+\rput(1,1){\C{one}}
+\rput(3,3){\fbox{\C{two}}}
+\rput(5,1){\fbox{x \fbox{\C{three}}}}
+\psclip{\pscircle(1,1){1}}\psframe(0,0)(2,2)\endpsclip
+\end{pspicture}
+\C{four}
+\end{document}
