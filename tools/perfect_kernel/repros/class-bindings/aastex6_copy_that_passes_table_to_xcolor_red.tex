@@ -1,0 +1,16 @@
+% witness: row PASSEDINCOPY (hostile probe p8_passed_in_copy); no paper
+% oracle:  pdflatex 0 errors, the cell Aa red
+% engines: rust 1 error (`\cellcolor` undefined): the binding reads the copy's loads, not the options it passes; 0.8.0 0
+% expect:  0 errors; the cell red
+% status:  RED (MAIN1794, OPTIONSPASSED); no row lines until it is cured
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite]{aastex631.cls}
+\ProvidesClass{aastex631}
+\LoadClass{article}
+\PassOptionsToPackage{table}{xcolor}
+\RequirePackage{xcolor}
+\end{filecontents*}
+\documentclass{aastex631}
+\begin{document}
+\begin{tabular}{ll}\cellcolor{red}Aa & Bb\end{tabular}
+\end{document}

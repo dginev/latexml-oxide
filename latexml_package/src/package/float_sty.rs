@@ -1,7 +1,7 @@
 use latexml_core::{common::cleaners::class_token, document::Document};
 
 use super::wrapfig_sty;
-use crate::prelude::*;
+use crate::{engine::latex_constructs_rust_only::defined_name, prelude::*};
 
 LoadDefinitions!({
   // float.sty:24-27: the float type counter, which `\newfloat` doubles for each type (`\ftype@<type>`, :60-61); a
@@ -17,7 +17,7 @@ LoadDefinitions!({
   // not restyled here. Perl's float.sty.ltxml:27 makes it a no-op, so a ruled float keeps the global caption format
   // (KNOWN_PERL_ERRORS #1139; 2106.08363, 2109.00138, 2008.11837).
   DefPrimitive!("\\restylefloat OptionalMatch:* {}", sub[(star, ftype)] {
-    record_float_style(&ftype.to_string(), &current_float_style(), star.is_none())?;
+    record_float_style(&defined_name(ftype)?.to_string(), &current_float_style(), star.is_none())?;
   });
   // \floatplacement{style}{placement} — ignore
   def_macro_noop("\\floatplacement{}{}")?;
@@ -64,9 +64,9 @@ LoadDefinitions!({
   // Perl: DefPrimitive('\newfloat{}{}{}[]', sub { ... })
   // Creates a new float environment with counter, title format, etc.
   DefPrimitive!("\\lx@float@newfloat{}{}{}[]", sub[(ftype, _placement, auxext, within)] {
-    let ftype = ftype.to_string();
+    let ftype = defined_name(ftype)?.to_string();
     let auxext = auxext.to_string();
-    let within = within.map(|t| t.to_string()).unwrap_or_default();
+    let within = within.map(defined_name).transpose()?.map(|t| t.to_string()).unwrap_or_default();
 
     // Default the float's caption name to its type if not already set (real
     // float.sty L59: `\@ifundefined{fname@#1}{\floatname{#1}{#1}}`). We keep

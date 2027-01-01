@@ -1,0 +1,28 @@
+% mechanism: `\extrarowheight` is array's register (array.sty:248, Perl array.sty.ltxml:18); our kernel had it too, so longfigure.sty:115
+%   (`\ifx\extrarowheight\@undefined`) took array to be loaded and used its internals.
+% witness: 1909.00739 (81 Errors), 2407.06769 (31), 1702.02265 (2, an arydshln copy)
+% oracle:  pdflatex 0 `!`: "Asked: free, free." and both figure rows
+% engines: rust MAIN1788 9 Errors (`\col@sep`, `\@classz`, `\@acol` undefined, printed as text) and "free, taken"; Perl free
+% expect:  errors 0
+% status:  GREEN (KNOWNCAUSEA)
+% requires: longfigure.sty supertabular.sty
+% row:     errors 0
+% row:     has `<p>Asked: free, free.</p>`
+% row:     lacks `@classz`
+% row:     has `Figure 1: First caption.</p>`
+% row:     has `framed="rectangle">B</text>`
+\documentclass{article}
+\usepackage{longtable,supertabular,hhline,longfigure}
+\makeatletter
+\edef\asked{\@ifundefined{extrarowheight}{free}{taken}, \ifx\extrarowheight\@undefined free\else taken\fi}
+\begin{document}
+Asked: \asked.
+\begin{longtable}{ll}a&b\\c&d\end{longtable}
+\begin{tabular}{ll}\hhline{==}e&f\\\hhline{--}\end{tabular}
+\begin{longfigure}{c}
+\caption{First caption.}\\
+\fbox{A}\\
+\fbox{B}\\
+\end{longfigure}
+After.
+\end{document}

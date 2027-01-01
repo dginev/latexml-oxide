@@ -60,6 +60,11 @@ pub fn is_addition(cs: &Token) -> bool {
     return false;
   }
   let name = cs.with_cs_name(|name| name.trim_start_matches('\\').to_string());
+  // (a file's load record, which a binding writes where TeX's `\ProvidesPackage` does: a `.bbl` asks
+  // `\@ifundefined{ver@biblatex.sty}`, 2205.04544)
+  if name.starts_with("ver@") || name.starts_with("opt@") {
+    return false;
+  }
   // (LaTeX has the plain name too, its definition refused by our lock when the dump was made: `\TeX`)
   if layer == DefinitionOrigin::Plain && is_format_name(&T_CS!(s!("\\lx@dropped@{name}"))) {
     return false;

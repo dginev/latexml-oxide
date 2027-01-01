@@ -104,13 +104,29 @@ pub fn set_refused_environment_hook(hook: RefusedEnvironmentHook) { let _ = ENV_
 /// Ask the registered [`RefusedEnvironmentHook`] about an undefined `token`, at the same two call sites as
 /// [`try_autoload`] (after it): `true` ⇒ `token` now has a meaning, retry it.
 pub fn try_refused_environment_definition(token: &Token) -> bool {
-  match ENV_HOOK.get() {
-    Some(hook) => hook(token),
-    None => false,
+  let Some(hook) = ENV_HOOK.get() else {
+    return false;
+  };
+  REFUSED_LET_READ.with(|read| read.set(None));
+  let made = hook(token);
+  // (law.sty:314's `\edef\labelprimes@{\labelprimes@'}` continues the value the refused body's `\let` gives, and runs
+  // only at an `\item'`: that value stands, 1106.2325)
+  if made && REFUSED_LET_READ.with(std::cell::Cell::get) == Some(*token) {
+    crate::state::take_refused_let(token);
   }
+  made
+}
+
+/// A use of the undefined `token` was given what a refused body's `\let` would (`state::generate_error_stub`).
+pub(crate) fn note_refused_let_read(token: Token) {
+  REFUSED_LET_READ.with(|read| read.set(Some(token)));
 }
 
 thread_local! {
+  /// The last token [`note_refused_let_read`] noted since [`try_refused_environment_definition`] asked its hook,
+  /// which clears it first.
+  // tl: guard
+  static REFUSED_LET_READ: std::cell::Cell<Option<Token>> = const { std::cell::Cell::new(None) };
   /// Has a stand-in been named on this thread ([`name_undefined_fallback`])? Until one is, [`undefined_fallback`]
   /// answers at once, without spelling a key for every undefined control sequence (expl3-code.tex's load meets
   /// thousands).
