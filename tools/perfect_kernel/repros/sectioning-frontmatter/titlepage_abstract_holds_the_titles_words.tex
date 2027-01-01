@@ -1,0 +1,16 @@
+% mechanism: the title is hidden beside a `<titlepage>` that prints it; the test reads the page's words with those of the
+%   abstract, and "We compute quark masses here." holds the title's
+% witness: synthetic (TITLECENTER's review)
+% status:  RED (row TITLEPAGEPRINTHIDDEN): the page lacks the title "Quark masses"; 0.8.0 alike
+\documentclass{article}
+\def\title #1 {\begin{center}{\bf #1}\end{center}}
+\def\author #1 {\begin{center}{\large #1}\end{center}}
+\begin{document}
+\begin{center}\titlepage
+\title{Quark masses}
+
+Ann Able, Acme University
+\begin{abstract}We compute quark masses here.\end{abstract}
+\end{center}
+Body text.
+\end{document}

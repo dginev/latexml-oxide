@@ -154,10 +154,9 @@ fn lift_titlepage_out(document: &mut Document, mut page: Node) -> Result<()> {
   Ok(())
 }
 
-/// Can [`demote_titlepage`] take this page apart: is each child one `ltx:para` holds once normalized (a `center`'s
-/// `logical-block` or a `para` becomes a `block`, #244's demotion, when no float is inside: stanli's cover holds
-/// `\begin{figure}`s in its `center`), or one the body holds as is (`document.body.class`: the float, the undemotable
-/// `logical-block`)? One holding anything else (front matter) is left as Perl leaves it.
+/// Can [`demote_titlepage`] take this page apart: is each child one `ltx:para` holds once normalized (#244's demotion to a
+/// `block`, when no float is inside: stanli's cover has `\begin{figure}`s in its `center`), or one the body holds as is
+/// (`document.body.class`)? One holding anything else (front matter) is left as Perl leaves it.
 fn is_demotable(titlepage: &Node) -> bool {
   titlepage_children(titlepage).iter().all(|c| {
     para_holds_demoted(c)

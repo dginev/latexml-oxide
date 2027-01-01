@@ -6820,7 +6820,8 @@ after a page break or stranded after the body. **TeX.** article.cls:236-252 `\@m
 - *Title-page layout*: an abstract-only fallback wraps the layout as `<titlepage>` (formerly #246); a `{titlepage}` built
   after body content is a layout paragraph, or unwrapped around the floats it holds (`field_ink.rs:22
   demote_stranded_titlepage`; formerly #257; #1146), and so is one begun in a box (`{center}`, a minipage, a quote:
-  `construct_titlepage`), save one holding an abstract, which is lifted out as a `<titlepage>`; a hand-typeset
+  `construct_titlepage`), save one holding an abstract, which is lifted out as a
+  `<titlepage>` unless a heading or running text stands before it in the box; a hand-typeset
   title duplicating `\title{}` is dropped (`titlepage_layout.rs`; formerly #146); one promoted to `<title>` stays displayed,
   the author block after it a continued `<titlepage>`, and a second print of it after the abstract is kept.
 - *Field ink*: `field_ink.rs:824 lift_marked_field_ink`, `:940 settle_field_marks` (formerly #715).
