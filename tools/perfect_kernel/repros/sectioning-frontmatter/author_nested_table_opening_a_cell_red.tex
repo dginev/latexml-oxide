@@ -1,0 +1,13 @@
+% mechanism: a table that opens the first cell of the author table, a mark in its name: the name is written from inside the
+%   inner `\begin{tabular}{c}`, without its `\begin`
+% witness: synthetic
+% oracle:  pdflatex 0 errors, "Ann Able" over "Univ A"
+% engines: MAIN1755 and 0.8.0 right; MAIN1756 to MAIN1803 the name "tabularcAnn Able"
+% expect:  the name "Ann Able"
+% status:  RED (row TABULARJUNK)
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}{c}\begin{tabular}{c}Ann Able$^1$ \\ Univ A\end{tabular} \\ $^1$Town\end{tabular}}
+\begin{document}
+\maketitle
+\end{document}
