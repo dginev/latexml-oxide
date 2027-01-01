@@ -13572,8 +13572,9 @@ Perl aa_support.sty.ltxml `DefMacro('\longtab{}','')` (the old `\longtab{N}{body
 `\Newassociation{longtab}{Longtab}{\jobname}` (answers.sty) also makes `{longtab}` an environment, so
 `\begin{longtab}\begin{longtable}…` hands the inner `\begin` to `\longtab` as its argument. Trigger:
 `class-bindings/aa_longtab_environment.tex`. Rust (65b): in the environment (`\@currenvir` = `longtab`, set by
-`\begin` before `\longtab` runs) it expands to nothing, otherwise it gobbles one argument. Witness 1611.08428
-(71 errors → 0, the table's 236 rows recovered).
+`\begin` before `\longtab` runs) it expands to nothing. Witness 1611.08428 (71 errors → 0, the table's 236 rows recovered).
+Perl also drops the N of `\longtab{N}{body}`, the table's number in aa.cls v6.1 and v7.0 (:956-965): `\longtab{5}{…}` is
+"Table 1" there, "Table 5" in pdflatex and in Rust (1312.4534; `class-bindings/aa_long_tables_take_their_number`).
 
 ## 605. deluxetable's `\tablewidth` is an assignment, so it opens a cell at a `tabular` row start
 

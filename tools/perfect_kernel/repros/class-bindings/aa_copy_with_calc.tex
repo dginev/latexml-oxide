@@ -1,0 +1,19 @@
+% mechanism: the twin of `aa_copy_without_calc`: a copy of v8 or later loads calc, so its sizes may be sums
+% witness: synthetic; 2601.10831's copy (:152)
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`, "Calc: loaded. 85.35825pt"
+% engines: rust MAIN1801 and 0.8.0 as pdflatex
+% expect:  0 errors, 0 warnings
+% status:  GREEN control (MAIN1801, AATABLES)
+% row:     errors 0
+% row:     has `<p>Calc: loaded. 85.35825pt</p>`
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}[2016/01/05 v9.1]
+\LoadClass[twocolumn]{article}
+\RequirePackage{calc}
+\end{filecontents*}
+\documentclass{aa}
+\newlength\gap
+\begin{document}
+\setlength\gap{2cm+1cm}%
+Calc: \makeatletter\@ifpackageloaded{calc}{loaded}{absent}\makeatother. \the\gap
+\end{document}
