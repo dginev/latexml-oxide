@@ -1,7 +1,7 @@
 % mechanism: a text before each line of a picture nests the next one in it (row PICNEST), 60 pictures deep; a level cost
 %          25 of the 1,000 units libxslt allows the page's transformation (Perl sets the limit, Post/XSLT.pm:48)
 % witness: nucl-th0412041, 1907.00817, 1807.08463 (no page since pull request 1335)
-% oracle:  pdflatex 0 errors: t0 to t59 on one line, 60 lines of the drawing
+% oracle:  latex 0 errors (pstricks needs dvips): t0 to t59 on one line, 60 lines of the drawing
 % engines: rust MAIN1790 = `Fatal:post:convert`, no page; 0.8.0 = a page with one svg, its nested lines inside `svg:text`,
 %          where no browser draws them
 % expect:  0 errors, a page with t0 to t59 once each, 61 svg, every line a path

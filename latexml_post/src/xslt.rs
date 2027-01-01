@@ -1066,9 +1066,9 @@ impl Processor for XSLT {
     // tree to build a SEPARATE result tree (`xsltApplyStylesheetUser` does not
     // free its source), the moved clone's Drop just decrements the count, and
     // `doc`'s own handle (dropped at function end) performs the single real
-    // free. We never read `doc`'s tree again after this point — only its
-    // string metadata below — so libxslt mutating the shared source while
-    // applying is harmless. This mirrors Perl, which passes
+    // free. After this point we read only `doc`'s string metadata, and on a
+    // failure its depth (`element_depth`, read-only nodes), so libxslt mutating
+    // the shared source while applying is harmless. This mirrors Perl, which passes
     // `$doc->getDocument` straight to `transform` with no pre-copy
     // (LaTeXML::Post::XSLT.pm L79).
     let transform_doc = doc.get_document().clone();

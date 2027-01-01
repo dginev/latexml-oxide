@@ -1,7 +1,7 @@
 % mechanism: the element each picture of a page stands in, and each picture in a picture: a stylesheet template asks the
 %          parent of an svg (`LaTeXML-picture-xhtml.xsl` `picture_line`), the SVG stage draws a label's picture after it
 % witness: synthetic (SVGNEST); 1505.04110, 1501.05169, 1502.03948 (pictures in pictures)
-% oracle:  pdflatex 0 errors: each label a1-e8 printed once beside its dot, y1y2y3 on one line
+% oracle:  latex 0 errors (pstricks needs dvips): each label a1-e8 printed once beside its dot, y1y2y3 on one line
 % engines: rust MAIN1790 = the same page, 40 svg; 0.8.0 = 32 svg, e2, e3, e6, e7 and the lines after y1 to y3 in none
 % expect:  every label once, its picture's svg in the element the guard names
 % status:  CONTROL (`perfect_kernel_batchsvgnest::a_picture_in_every_place`)
