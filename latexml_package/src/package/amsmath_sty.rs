@@ -3151,7 +3151,7 @@ fn next_ends_the_list() -> Result<bool> {
 
 /// Whether nothing is left for an alphabet to take: the next non-space token closes the group or the formula or
 /// [`ends_the_list`], or this token list (an argument digested on its own, `\frac{\Bbb}{2}`) has ended.
-pub fn next_ends_the_formula() -> Result<bool> {
+pub(crate) fn next_ends_the_formula() -> Result<bool> {
   Ok(peek_past_spaces()?.is_none_or(|token| {
     matches!(token.get_catcode(), Catcode::END | Catcode::MATH) || ends_the_list(&token)
   }))
