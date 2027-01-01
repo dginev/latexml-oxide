@@ -1,0 +1,18 @@
+% mechanism: what is set before the decimal marker of an unparsed `S` cell ends there, with siunitx's box of the integer part (siunitx.sty
+%   3.4.14:6080-6102, siunitx-v2.sty:6738-6765). Ours sets the cell as one formula and gives only `\\` back: a colour or a key goes on
+% witness: none (synthetic, from the review of batch SCELLDIRECT)
+% oracle:  pdflatex TL 2025, 0 errors: Ka 8.5; Kb 4.5, only the "4" red; Kc 2.5
+% engines: rust MAIN1770: Ka 8,5 (8.5 under `[=v2]`), Kb all red; 0.8.0: Ka 8.5, Kb all red
+% status:  RED (row SIINTEGERPART)
+\documentclass{article}
+\usepackage{xcolor,siunitx}
+\begin{document}
+\sisetup{parse-numbers=false}
+\begin{tabular}{l S}
+Ka & \sisetup{output-decimal-marker={,}}8.5 \\
+Kb & \color{red}4.5 \\
+Kc & 2.5 \\
+\end{tabular}
+
+Last.
+\end{document}

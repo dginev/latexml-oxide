@@ -1,0 +1,39 @@
+% mechanism: siunitx version 2 also sets an unparsed cell's digits before the decimal marker in a box of their own, its `>{…}` with them
+%   (siunitx-v2.sty:5638-5657, :6738-6765), so `>{\centering}S` may be the last column too: `\\` is the row's end again after the marker
+% witness: 2110.03080, 2203.16677 (`\centering` in parsed cells); 2602.13723 (unparsed cells)
+% oracle:  pdflatex TL 2025, 0 errors: Aa 1.5; Ab 2.5; Ac 3.5; Ad 4.5; Ae 5.5; Ba 1.25; Bb 2.25; Ca 1.35; Cb 2.35; Da 1.45; Db 2.45; Ea 1.65; Eb Ec
+% engines: rust SCELLDIRECTr0: 8 errors, rows merged; MAIN1770: 8 errors; 0.8.0: 11 errors
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<tr>`
+% row:     count 22 `<td `
+% row:     has `<tr> <td align="left" thead="column row">Aa</td> <td align="left" thead="column"><Math mode="inline" tex="\centering 1.5\@add@centering" text="1.5" xml:id="p1.m1">`
+% row:     has `<tr> <td align="left" border="t" thead="row">Ab</td> <td align="left" border="t"><Math mode="inline" tex="\raggedleft 2.5\@add@raggedleft" text="2.5" xml:id="p1.m2">`
+% row:     has `<tr> <td align="left" thead="row">Ac</td> <td align="left"><Math mode="inline" tex="\raggedright 3.5\@add@raggedright" text="3.5" xml:id="p1.m3">`
+% row:     has `<tr> <td align="left" thead="row">Ad</td> <td align="left"><Math mode="inline" tex="4.5" text="4.5" xml:id="p1.m4">`
+% row:     has `<tr> <td align="left" thead="row">Ae</td> <td align="left"><Math mode="inline" tex="5.5" text="5.5" xml:id="p1.m5">`
+% row:     has `<tr> <td align="left" thead="row">Ba</td> <td align="left"><Math mode="inline" tex="\centering 1.25\@add@centering" text="1.25" xml:id="p1.m6">`
+% row:     has `<tr> <td align="left" thead="row">Bb</td> <td align="left"><Math mode="inline" tex="\centering 2.25\@add@centering" text="2.25" xml:id="p1.m7">`
+% row:     has `<tr> <td align="left">Da</td> <td align="left"><Math mode="inline" tex="\raggedleft 1.45\@add@raggedleft" text="1.45" xml:id="S0.T1.m1">`
+% row:     has `<tr> <td align="left">Db</td> <td align="left"><Math mode="inline" tex="\raggedleft 2.45\@add@raggedleft" text="2.45" xml:id="S0.T1.m2">`
+% row:     has `<tr> <td align="left">Ea</td> <td align="left"><Math mode="inline" tex="\centering 1.65\@add@centering" text="1.65" xml:id="p2.m1">`
+% row:     has `text="Array[[[Ca], 1.35], [[Cb], 2.35]]"`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage{array,longtable}
+\usepackage{siunitx}[=v2]
+\begin{document}\sisetup{parse-numbers=false}
+\begin{tabular}{l S}
+Aa & \centering 1.5 \\ \hline
+Ab & \raggedleft 2,5 \\
+Ac & \raggedright 3.5 \\
+Ad & \def\\{x}4.5 \\
+Ae & 5.5
+\end{tabular}
+\begin{tabular}{l >{\centering}S} Ba & 1.25 \\ Bb & 2.25 \\ \end{tabular}
+$\begin{array}{l S} \mbox{Ca} & \centering 1.35 \\ \mbox{Cb} & 2.35 \\ \end{array}$
+\begin{longtable}{l >{\raggedleft}S} Da & 1.45 \\ Db & 2.45 \\ \end{longtable}
+\begin{tabular}{l l} Ea & \tablenum{\centering 1.65} \\ Eb & Ec \\ \end{tabular}
+Text after.
+\end{document}

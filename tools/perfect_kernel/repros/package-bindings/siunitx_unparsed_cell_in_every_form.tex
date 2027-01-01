@@ -1,0 +1,71 @@
+% mechanism: an `S` cell under `parse-numbers = false` runs as it comes, after the column's `>{…}` and before its `<{…}`, in each table and
+%   wherever the key is set; one that begins with `{` or `\bgroup` is text; a parsed column beside it, and a table in the cell, keep theirs
+% witness: 2602.13723 (the key in the preamble, `\makecell` heads)
+% oracle:  pdflatex TL 2025, 0 errors: 1.11k 1.12; Tak Tb; Expk Exp; Bgk; n(3)k n(4); Ma/mb k, Mc/md; Na n(5); n(6) 1.13 k, 1.14;
+%          2.11 2.12^a 2.13; 2.14 2.15 2.16; 217; n(7) Ua; n(8) Ub; n(9) u; Mg/mh Uc; 2.18
+% engines: rust MAIN1770: Fatal PushbackLimit; 0.8.0: 13 errors
+% requires: siunitx.sty+layer
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="1.11k" text="1.11 * k"`
+% row:     has `tex="1.12" text="1.12"`
+% row:     has `>Tak</text></td>`
+% row:     has `>Tb</td>`
+% row:     has `>Expk</text></td>`
+% row:     has `>Exp</td>`
+% row:     has `>Bgk</text></td>`
+% row:     has `tex="n(3)k" text="n@(3) * k"`
+% row:     has `>n(4)</td>`
+% row:     has `>Ma</td>`
+% row:     has `>md</td>`
+% row:     has `>Na</td>`
+% row:     has `tex="n(5)" text="n@(5)"`
+% row:     has `tex="n(6)" text="n@(6)"`
+% row:     has `tex="1.13" text="1.13"`
+% row:     has `tex="1.14" text="1.14"`
+% row:     has `tex="\pagecolor{red}2.11" text="2.11"`
+% row:     has `tex="2.12{\textsuperscript{a}}" text="2.12 * [a]"`
+% row:     has `tex="2.13" text="2.13"`
+% row:     has `>2.14</td>`
+% row:     has `>2.15</text></td>`
+% row:     has `tex="2.16" text="2.16"`
+% row:     has `tex="217" text="217"`
+% row:     has `tex="n(7)" text="n@(7)"`
+% row:     has `>Ua</td>`
+% row:     has `tex="n(8)" text="n@(8)"`
+% row:     has `text="Array[[n@(9), u]]"`
+% row:     has `text="Array[[M * g], [m * h]]"`
+% row:     has `>Uc</td>`
+% row:     has `tex="2.18" text="2.18"`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{makecell,multirow,threeparttable,tabularx,longtable,siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\newcommand\mytext{{Exp}}
+\begin{document}
+\mystar{0}.
+\begin{tabular}{l >{\bfseries}S[parse-numbers=false]<{k} S}
+a & 1.11 & 1.12 \\
+b & {Ta} & {Tb} \\
+c & \mytext & \mytext \\
+d & \bgroup Bg\egroup & \\
+e & \mystar{3} & {\mystar{4}} \\
+f & {\makecell{Ma \\ mb}} & {\makecell{Mc \\ md}} \\
+g & \multicolumn{1}{c}{Na} & \multicolumn{1}{S[parse-numbers=false]}{\mystar{5}} \\
+h & {\begin{tabular}{S[parse-numbers=false] S} \mystar{6} & 1.13 \end{tabular}} & 1.14
+\end{tabular}
+{\sisetup{parse-numbers=false}
+\begin{threeparttable}\begin{tabular}{S S S[parse-numbers=true]}
+\cellcolor{red} 2.11 & 2.12\tnote{a} & 2.13 \\
+$2.14$ & \multirow{2}{*}{2.15} & 2.16 \\
+\num{217} & & \\
+\end{tabular}\end{threeparttable}
+\begin{tabular*}{5cm}{S l} \mystar{7} & Ua \end{tabular*}
+\begin{tabularx}{5cm}{S X} \mystar{8} & Ub \end{tabularx}
+$\begin{array}{S l} \mystar{9} & u \end{array}$
+\begin{longtable}{S l} \makecell{Mg \\ mh} & Uc \end{longtable}}
+\begin{tabular}{S} 2.18 \\ \end{tabular}
+Text after.
+\end{document}

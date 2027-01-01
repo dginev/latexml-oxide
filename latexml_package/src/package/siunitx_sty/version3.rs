@@ -8,7 +8,9 @@ use rustc_hash::FxHashSet;
 
 use super::{
   number_font,
-  version2::{SIX_LOAD_COMPAT1, add_si_column, read_si_cell},
+  version2::{
+    SIX_LOAD_COMPAT1, add_si_column, define_unparsed_cell, no_cell_formula, read_si_cell,
+  },
 };
 use crate::prelude::*;
 
@@ -222,12 +224,21 @@ LoadDefinitions!({
     declare_old_units()?;
   }
 
-  // An S cell is read by Perl's reader (`read_si_cell`), its number set by siunitx.
-  DefPrimitive!("\\lx@si@column@end", {});
+  // An S cell is read by Perl's reader (`read_si_cell`), its number set by siunitx; with `parse-numbers` off it is not
+  // read (`\siunitx_cell_begin:w`).
+  define_unparsed_cell()?;
   DefPrimitive!("\\lx@si@column@prefix", {});
-  DefMacro!("\\lx@si@column@prep []", "\\lx@six@column@keys{#1}");
+  DefMacro!("\\lx@si@column@prep []", sub[args] {
+    no_cell_formula();
+    let keys = args.into_iter().next().and_then(ArgWrap::owned_tokens);
+    Ok(with_argument("\\lx@six@column@keys", keys.unwrap_or_default()))
+  });
   DefMacro!("\\lx@SI@column@parse", sub[_args] {
-    Ok(with_argument("\\lx@six@number@cell", read_si_cell()?))
+    Ok(if x_equals(&T_CS!("\\l_siunitx_number_parse_bool"), &T_CS!("\\c_true_bool")) {
+      with_argument("\\lx@six@number@cell", read_si_cell()?)
+    } else {
+      Tokens!(T_CS!("\\lx@si@unparsed@cell"))
+    })
   });
   DefMacro!("\\lx@six@read@unit@cell", sub[_args] {
     Ok(with_argument("\\lx@six@unit@cell", read_si_cell()?))

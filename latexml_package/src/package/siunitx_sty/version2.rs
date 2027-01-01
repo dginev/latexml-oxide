@@ -1925,13 +1925,7 @@ fn six_format_list(bracketed: bool, items: Vec<Tokens>) -> Tokens {
 /// ran the `\\` inside the cell: the row ended before the cell's content, "Missing { inserted" in every row (2504.01955;
 /// pdflatex 0 errors; KNOWN_PERL_ERRORS #1155), and `\centering`'s `\\` opened every cell with a line break.
 pub(super) fn read_si_cell() -> Result<Tokens> {
-  let mut prefix = Vec::new();
-  // the marker is the template's own token, pushed back with the column's: looked at in place, as the alignment's
-  // count must not be touched before the cell is read
-  if peek_upcoming_tokens(0, 0, 1).next() == Some(T_CS!("\\lx@si@column@prefix")) {
-    read_token()?;
-    prefix = read_until_token(T_CS!("\\ignorespaces"))?.unlist();
-  }
+  let mut prefix = read_si_prefix()?;
   let (cell, stop) = with_unexpandable_protect(|| {
     with_let(&T_CS!("\\end"), &T_CS!("\\end "), || {
       read_x_until_any(&[T_CS!("\\lx@si@column@end"), T_CS!("\\relax")])
@@ -1945,6 +1939,101 @@ pub(super) fn read_si_cell() -> Result<Tokens> {
   }
   prefix.extend(cell.unlist());
   Ok(Tokens::new(prefix))
+}
+
+/// The column's `>{…}` tokens, where `add_si_column` marked that it has some, as given: unexpanded.
+fn read_si_prefix() -> Result<Vec<Token>> {
+  // the marker is the template's own token, pushed back with the column's: looked at in place, as the alignment's
+  // count must not be touched before the cell is read
+  if peek_upcoming_tokens(0, 0, 1).next() != Some(T_CS!("\\lx@si@column@prefix")) {
+    return Ok(Vec::new());
+  }
+  read_token()?;
+  Ok(read_until_token(T_CS!("\\ignorespaces"))?.unlist())
+}
+
+/// The state that `\lx@si@column@end` closes the cell's formula; every column's start clears it, for a table in a cell.
+const CELL_FORMULA: &str = "lx@si@cell@formula";
+
+pub(super) fn no_cell_formula() { assign_value(CELL_FORMULA, false, None); }
+
+/// Version 2: the state that holds the `[…]` of the column being read.
+const COLUMN_KEYS: &str = "SIX_column_keys";
+
+/// Version 2: the state that the input's decimal markers are active in the formula of an unparsed cell.
+const MARKERS_ACTIVE: &str = "SIX_markers_active";
+
+/// The group depth of an unparsed cell's formula.
+const FORMULA_DEPTH: &str = "lx@si@cell@formula@depth";
+
+fn input_decimal_markers() -> Vec<char> {
+  let markers = six_get_tokens_sym(six_pin!("input-decimal-markers"));
+  let characters = markers
+    .unlist_ref()
+    .iter()
+    .filter(|token| token.get_catcode() != Catcode::CS);
+  characters
+    .filter_map(|token| token.to_string().chars().next())
+    .collect()
+}
+
+fn marker_code_key(marker: char) -> String { s!("SIX_marker_mathcode:{marker}") }
+
+/// A cell under `parse-numbers = false`. siunitx reads none (siunitx.sty `\__siunitx_table_direct_begin:w`): after the `>{…}`
+/// it opens a formula, in which the cell runs as it comes (`\makecell`, 2602.13723; an `\edef`, 2510.20784), and a cell that
+/// begins with `{` is text. `\lx@si@unparsed@markers` is the version's own: its decimal markers there.
+pub(super) fn define_unparsed_cell() -> Result<()> {
+  DefMacro!("\\lx@si@unparsed@cell", sub[_args] {
+    let mut cell = read_si_prefix()?;
+    cell.push(T_CS!("\\lx@si@unparsed@begin"));
+    Ok(Tokens::new(cell))
+  });
+  // (read and put back: the read ends the template, where the alignment's count starts at 0, tex.web §324; in
+  // `peek_token`'s scope that start is lost)
+  DefMacro!("\\lx@si@unparsed@begin", sub[_args] {
+    no_cell_formula();
+    let next = read_non_space()?;
+    if let Some(token) = next {
+      unread_one(token);
+    }
+    Ok(if next.is_some_and(|token| token.defined_as(&T_BEGIN!())) {
+      Tokens!()
+    } else {
+      Tokens!(
+        T_CS!("\\lx@si@unparsed@markers"),
+        T_CS!("\\lx@si@unparsed@math"),
+        T_CS!("\\lx@si@integer@begin")
+      )
+    })
+  });
+  DefPrimitive!("\\lx@si@unparsed@math", {
+    if lookup_bool_sym(pin!("IN_MATH")) {
+      invoke_token(&T_CS!("\\lx@math@in@hbox"))
+    } else {
+      assign_value(CELL_FORMULA, true, None);
+      invoke_token(&T_CS!("\\lx@begin@inline@math"))
+    }
+  });
+  // siunitx's first marker closes the box of the integer part, and the group with it: the `\\` that a `\centering` there set is
+  // gone before the row ends (siunitx.sty `\__siunitx_table_direct_marker_switch:`). Ours is one formula and gives `\\` back.
+  DefPrimitive!("\\lx@si@integer@begin", {
+    let_i(&T_CS!("\\lx@si@row@end"), &T_CS!("\\\\"), None);
+    assign_value(FORMULA_DEPTH, get_frame_depth() as i64, None);
+  });
+  DefPrimitive!("\\lx@si@integer@end", {
+    if get_frame_depth() as i64 == lookup_int(FORMULA_DEPTH) {
+      let_i(&T_CS!("\\\\"), &T_CS!("\\lx@si@row@end"), None);
+    }
+  });
+  // (a primitive: `read_si_cell` stops at it)
+  DefPrimitive!("\\lx@si@column@end", {
+    if lookup_bool(CELL_FORMULA) {
+      invoke_token(&T_CS!("\\lx@end@inline@math"))
+    } else {
+      Ok(Vec::new())
+    }
+  });
+  Ok(())
 }
 
 /// Perl siunitx.sty.ltxml L1379-1399 `DefColumnType('S'|'s' Optional, …)`: add
@@ -3981,7 +4070,20 @@ LoadDefinitions!({
     Ok(result)
   });
 
-  Let!("\\tablenum", "\\num");
+  // (with `parse-numbers = false` a cell that runs as it comes: siunitx-v2.sty `\tablenum`)
+  DefMacro!("\\tablenum OptionalKeyVals:SIX {}", sub[(kv, number)] {
+    six_begin_processing(kv.as_ref());
+    let parsed = six_get_bool_sym(six_pin!("parse-numbers"));
+    six_end_processing();
+    let options = kv.map(|kv| kv.revert()).transpose()?;
+    let options = options.map_or_else(Tokens::default, |keys| Tokens!(T_OTHER!("["), keys, T_OTHER!("]")));
+    Ok(if parsed {
+      Tokens!(T_CS!("\\num"), options, T_BEGIN!(), number, T_END!())
+    } else {
+      Tokens!(T_CS!("\\leavevmode"), T_BEGIN!(), T_CS!("\\lx@si@column@prep"), options, T_CS!("\\lx@SI@column@parse"), number,
+        T_CS!("\\lx@si@column@end"), T_END!())
+    })
+  });
 
   // siunitx v3 \qty[options]{number}{units} — v3 spelling of v2 \SI.
   // Witness 2406.20067, 2407.03167.
@@ -4025,12 +4127,39 @@ LoadDefinitions!({
   // column letter (driver: 1904.04279 with `S[round-precision=1]`).
   // Perl L1401-1407: cell-prep (begin SI processing for this column's [kv])
   // and the empty end-delimiter.
+  // (an unparsed cell, for which siunitx-v2 enables no unit macro, is set with the column's keys: they are kept)
   DefMacro!("\\lx@si@column@prep OptionalKeyVals:SIX", sub[(kv)] {
+    no_cell_formula();
     six_begin_processing(kv.as_ref());
+    assign_value(COLUMN_KEYS, kv.map_or(Stored::None, |kv| Stored::KeyVals(Rc::new(kv))), None);
     six_enable_unit_macros(true);
     Ok(Tokens!())
   });
-  DefPrimitive!("\\lx@si@column@end", {});
+  define_unparsed_cell()?;
+  // siunitx-v2.sty `\__siunitx_table_print_S_direct_centered:`: the input's markers are active in the cell's formula, and
+  // the first one there prints the output's.
+  DefPrimitive!("\\lx@si@unparsed@markers", {
+    // (a cell in this formula finds them active, and keeps the codes saved)
+    if !lookup_bool(MARKERS_ACTIVE) {
+      assign_value(MARKERS_ACTIVE, true, None);
+      for marker in input_decimal_markers() {
+        let code = lookup_mathcode(&marker.to_string()).unwrap_or_default();
+        assign_value(&marker_code_key(marker), i64::from(code), None);
+        let_i(&T_ACTIVE!(marker), &T_CS!("\\lx@si@first@marker"), None);
+        assign_mathcode(marker, 0x8000u16, None);
+      }
+    }
+  });
+  DefMacro!("\\lx@si@first@marker", sub[_args] {
+    assign_value(MARKERS_ACTIVE, false, None);
+    for marker in input_decimal_markers() {
+      assign_mathcode(marker, lookup_int(&marker_code_key(marker)) as u16, None);
+    }
+    let kind = make_kv_content(&[("role", Tokenize!("PERIOD")), ("name", Tokenize!("decimal-marker"))]);
+    let mut printed = vec![T_CS!("\\lx@si@integer@end")];
+    printed.extend(i_wrap(kind, six_get_tokens_sym(six_pin!("output-decimal-marker"))).unlist());
+    Ok(Tokens::new(printed))
+  });
   // marks a column's `>{…}` prefix for `read_si_cell`, which takes it away; a no-op wherever else it is met
   DefPrimitive!("\\lx@si@column@prefix", {});
   // Perl L1414-1451 `\lx@SI@column@parse` (the `S`, number column): read the
@@ -4047,23 +4176,35 @@ LoadDefinitions!({
   // column under scrartcl; KPE #178).
   DefMacro!("\\lx@SI@column@parse", sub[_args] {
     use latexml_core::token::Catcode;
+    if !six_get_bool_sym(six_pin!("parse-numbers")) {
+      let keys = lookup_value(COLUMN_KEYS);
+      six_end_processing();
+      if let Some(Stored::KeyVals(keys)) = keys {
+        six_setup(&keys);
+      }
+      // Version 2 looks first and has the `>{…}` in the formula too (siunitx-v2.sty `\__siunitx_table_collect_begin:Nw`);
+      // a tree's version 3 that this binding stands for does not.
+      let mut cell = vec![T_CS!("\\lx@si@unparsed@cell")];
+      if lookup_bool("lx@six@v2") {
+        cell = vec![T_CS!("\\lx@si@unparsed@begin")];
+        cell.extend(read_si_prefix()?);
+      }
+      return Ok(Tokens::new(cell));
+    }
     // The prep's unit macros made `\pm` the picometre abbreviation (siunitx.sty:8279 `\pm` = `\pico\metre`, a unit
     // only inside a unit argument): the number's protected tokens are themselves again, so `1.2 \pm 0.3` and `\pm 0.5`
     // parse as in `\num` (pdflatex "1.2(3)", "±0.5"; Perl's and ours printed "p m"/nothing, KPE #1326).
     six_protect_input_tokens();
     let mut tokens: Vec<Token> = read_si_cell()?.unlist();
-    let doparse = six_get_bool_sym(six_pin!("parse-numbers"));
     let mut color = six_get_tokens_sym(six_pin!("color"));
     let mut pre: Vec<Token> = Vec::new();
     let color_cs = T_CS!("\\color");
     loop {
       match tokens.first().map(|t| t.get_catcode()) {
-        // SPACE, or (parsing AND a leading CS that is NOT an
-        // input-comparator/protect-token/symbol) → peel into `pre`. A control sequence's catcode is CS (Perl's
-        // `CC_CS`), not ESCAPE: a cell's leading `\centering`/`\bfseries` is peeled, its number parsed.
+        // SPACE, or a leading CS that is NOT an input-comparator/protect-token/symbol → peel into `pre`. A control
+        // sequence's catcode is CS (Perl's `CC_CS`), not ESCAPE: a cell's leading `\centering`/`\bfseries` is peeled, its number parsed.
         Some(Catcode::SPACE) => { pre.push(tokens.remove(0)); },
-        Some(Catcode::CS) if doparse
-          && !six_token_matches_keys(&tokens[0], &[
+        Some(Catcode::CS) if !six_token_matches_keys(&tokens[0], &[
             six_pin!("input-comparators"),
             six_pin!("input-protect-tokens"),
             six_pin!("input-symbols")]) => {
@@ -4086,16 +4227,10 @@ LoadDefinitions!({
         _ => break,
       }
     }
-    let (result, mut post): (Tokens, Vec<Token>) = if doparse {
-      let mut toks = six_apply_mathligatures(tokens);
-      let parsed = six_postprocess(six_match_number(&mut toks));
-      let res = match parsed {
-        Some(num) => six_font_number(six_format_number(&SixParseResult::Parsed(num), 0)),
-        None => Tokens!(),
-      };
-      (res, toks)
-    } else {
-      (Tokens::new(tokens), Vec::new())
+    let mut post = six_apply_mathligatures(tokens);
+    let result = match six_postprocess(six_match_number(&mut post)) {
+      Some(num) => six_font_number(six_format_number(&SixParseResult::Parsed(num), 0)),
+      None => Tokens!(),
     };
     // Perl L1445-1447: color wraps the result (pre … {\color{c} result } … post).
     if !color.is_empty() {

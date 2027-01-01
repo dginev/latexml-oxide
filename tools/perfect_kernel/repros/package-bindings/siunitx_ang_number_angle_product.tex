@@ -1,0 +1,13 @@
+% mechanism: `number-angle-product` stands between the number and the unit of an angle (siunitx.sty 3.4.14:3356-3372, the deprecated name of
+%   the angle units' `quantity-product`); ours prints nothing for it in `\ang`
+% witness: none (synthetic)
+% oracle:  pdflatex TL 2025, 0 errors: 1.5q°; 1q°2q′3q″.
+% engines: rust MAIN1770: 1.5°; 1°2′3″.; 0.8.0: the same; 0 errors
+% status:  RED (row SIANGPRODUCT)
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+\ang[number-angle-product={q}]{1.5}; \ang[number-angle-product={q}]{1;2;3}.
+
+Last.
+\end{document}
