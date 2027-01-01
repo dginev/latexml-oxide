@@ -1,7 +1,8 @@
 % witness: 2003.05642, 1810.07972 (`\tag` in `{displaymath}`: the tag on no page, the reference the section's number)
 % oracle:  latex.ltx:15734 `\def\displaymath{\[}`, and amsmath.sty:2950 makes `\[` its `{equation*}`, which takes a
-%          `\tag`. pdflatex (TL 2025) 0 `!`: "(TAGA)", "(TAGB)", "TAGC", "(TAGD)", numbers 1 and 2;
-%          "See TAGA TAGB TAGD 1 2 1." (`\ref{s}`, a display without a tag, is the section's 1)
+%          `\tag`. pdflatex (TL 2025) 0 `!`: "(TAGA)", "(TAGB)", "TAGC", "(TAGD)", numbers 1 to 4;
+%          "See TAGA TAGB TAGD 1 2 1 3 4." (`\ref{s}`, a display without a tag, is the section's 1). In an `\intertext` it
+%          takes the next row's number (amsmath.sty:2943 `\@eqnswfalse`), as `\[ \]` does: z has none, w is 4
 % expect:  the tag and its reference as in `\[ \]`; a display without a tag as before; the numbers around it kept
 % status:  RED (MAIN080, MAIN1769: no tag, KNOWN_PERL_ERRORS 1754) -> GREEN (DISPLAYNOTES)
 % preload: ar5iv.sty
@@ -16,6 +17,8 @@
 % row:     has `<equation labels="LABEL:s" xml:id="S1.Ex6"> <Math mode="display" tex="s=1"`
 % row:     has `<equation xml:id="S1.Ex7"> <Math mode="display" tex="t=1"`
 % row:     has `<equation labels="LABEL:m" xml:id="S1.E2"> <tags> <tag>(2)</tag> <tag role="refnum">2</tag> </tags>`
+% row:     has `<equation labels="LABEL:x" xml:id="S1.E3"> <tags> <tag>(3)</tag>`
+% row:     has `<equation labels="LABEL:w" xml:id="S1.E4"> <tags> <tag>(4)</tag>`
 \documentclass{article}
 \usepackage{amsmath}
 \begin{document}
@@ -28,5 +31,6 @@
 \begin{displaymath} s = 1 \label{s} \end{displaymath}
 \begin{displaymath} t = 1 \nonumber \end{displaymath}
 \begin{equation} m = 1 \label{m} \end{equation}
-See \ref{a} \ref{b} \ref{d} \ref{n} \ref{m} \ref{s}.
+\begin{align} x &= 1 \label{x}\\ \intertext{Text \begin{displaymath} y = 1 \end{displaymath} more} z &= 1\\ w &= 1 \label{w} \end{align}
+See \ref{a} \ref{b} \ref{d} \ref{n} \ref{m} \ref{s} \ref{x} \ref{w}.
 \end{document}

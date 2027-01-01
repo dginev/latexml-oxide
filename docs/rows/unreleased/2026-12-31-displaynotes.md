@@ -16,6 +16,8 @@ v0.8.2:
   - QEDEMPHEQ — [binding] `\qedhere` in `{empheq}`: in `{empheq}{align}` our number stays beside the QED, where TeX
     replaces it (`\@currenvir` is `empheq` there), and the page shows a QED where TeX loses it (also in `{split}`).
     57 cells; 10 papers load empheq and use `\qedhere`, none found wrong; 1
+  - INTERTEXTLABELERR — [xref] a labelled `{equation*}` in an `\intertext`, a labelled row after it and a labelled `{align}` after
+    that: a false "Multiple \label's" Error, pdflatex none; with `{displaymath}` there too now. No paper seen; 1
 
 LONG_TAIL:
 
@@ -27,5 +29,6 @@ LONG_TAIL:
 
 - Notes of a display: LaTeXML floats a note out of the formula to its equation (OXIDIZED_DESIGN_DIVERGENCES 272), so a group
   can hold one beside its rows; the page prints it by the row before it, else by the group's first (`f:note-row`).
-- A first `key()` in a stylesheet builds every key of the sheet (+1.8 % instructions on a page of displays), so
-  `f:row-notes` calls it only where a group holds a note.
+- A first `key()` in a stylesheet builds every key of the sheet. Any note on a page already does (`LaTeXML-meta-xhtml.xsl:106`:
+  +2.6 % instructions on a page of 3,000 displays, before the batch too), so `f:row-notes` spares only the pages without one.
+  Without a key the cost is the same, and quadratic in the notes.

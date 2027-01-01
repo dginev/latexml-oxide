@@ -470,7 +470,8 @@
   <xsl:key name="row-notes" match="ltx:equationgroup/ltx:note" use="generate-id(f:note-row(.))"/>
   <xsl:variable name="group-notes" select="//ltx:note[parent::ltx:equationgroup]"/>
 
-  <!-- (latexml-oxide) The notes a row shows. The first key() builds every key of the sheets, so only where there are any. -->
+  <!-- (latexml-oxide) The notes a row shows. The first key() builds every key of the sheets, as any note on the page does;
+       a page without one is spared that. -->
   <func:function name="f:row-notes">
     <xsl:param name="row"/>
     <xsl:choose>
