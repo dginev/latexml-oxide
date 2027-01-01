@@ -74,11 +74,20 @@ pub fn keep_style(style: &str, scope: Option<Scope>) {
 /// both in the group of its declaration (`in_theorem_style`), so nothing a style sets reaches the next theorem. A
 /// `\thmhead` the style sets is the head of its theorems alone (0904.3938).
 fn begin_theorem_style() -> Result<()> {
-  let name = tokens_of("\\thm@style").to_string();
+  // (amsthm.sty:85, :106, :126 `\csname th@\the\thm@style\endcsname`: expanded here, at the declaration;
+  // 2507.04035)
+  unread_one(T_CS!("\\endcsname"));
+  unread(tokens_of("\\thm@style"));
+  let name = read_cs_name()?.with_str(|name| name.strip_prefix('\\').unwrap_or(name).to_string());
   let style = kept_style(&name);
   // (as it stands now, for this declaration: changed in a group or put back, it is the next one's no more)
   if !is_theorem(&s!("th@{name}")) {
     keep_style(&name, None);
+  }
+  // (`\csname` makes an unknown style `\relax`, over `\@thm`'s `\normalfont`, :131; only `\theoremstyle` warns, :60)
+  if !has_meaning(&style) {
+    let_i(&style, &T_CS!("\\relax"), None);
+    set_tokens("\\thm@bodyfont", Tokens!(T_CS!("\\normalfont")))?;
   }
   let (thmhead, outer) = (T_CS!("\\thmhead"), T_CS!("\\lx@amsthm@outer@thmhead"));
   let_i(&outer, &thmhead, None);

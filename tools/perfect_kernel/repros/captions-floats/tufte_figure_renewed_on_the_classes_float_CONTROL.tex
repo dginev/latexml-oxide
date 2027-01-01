@@ -1,0 +1,19 @@
+% CONTROL. A document that writes the class's `{figure}` again on `{@tufte@float}`: ours stays (the definition lock, a
+% mechanism of LaTeXML's own), and its caption is the class's.
+% oracle:  pdflatex 0 `!`: "Figure 1: Long cap", "Table 1: Tcap"; "See 1, 1."
+% engines: rust MAIN1763 = as TeX
+% status:  GREEN (MAIN1763) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<toccaption><tag close=" ">1</tag>Short</toccaption>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Long cap</caption>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Tcap</caption>`
+% row:     lacks `<float`
+\documentclass{tufte-handout}
+\makeatletter\renewenvironment{figure}[1][htbp]{\begin{@tufte@float}[#1]{figure}{}}{\end{@tufte@float}}\makeatother
+\begin{document}
+\begin{figure}Fa\caption[Short]{Long cap}\label{a}\end{figure}
+\begin{table}T\caption{Tcap}\label{t}\end{table}
+See \ref{a}, \ref{t}.
+\end{document}

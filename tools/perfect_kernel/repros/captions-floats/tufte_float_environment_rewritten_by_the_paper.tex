@@ -1,0 +1,29 @@
+% A paper that writes `{@tufte@float}` itself, with a caption command of its own before the float opens: LaTeX's `\@float`
+% does not touch `\caption`, so the paper's stands. The `\caption` LaTeXML gives a float (`\lx@tufte@begin@float`) is for
+% the environments its kernel begins, `{figure}` here.
+% oracle:  pdflatex 0 `!`: "Figure 1: One", "Figure 2: Two"; "See 1, 2."
+% engines: rust MAIN1763, BINDGAPSr2 = 0 Errors, no caption, no label, "Figure 1: Two"; 0.8.0 = as TeX
+% status:  RED (MAIN1763, BINDGAPSr2) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<figure `
+% row:     count 1 `<float `
+% row:     has `labels="LABEL:a" placement="htbp" xml:id="S0.F1"`
+% row:     has `Fa</p> <toccaption><tag close=" ">1</tag>Sh</toccaption> <caption><tag close=": ">Figure 1</tag>One</caption>`
+% row:     has `labels="LABEL:b" xml:id="S0.F2"`
+% row:     has `Fb</p> <toccaption><tag close=" ">2</tag>Two</toccaption> <caption><tag close=": ">Figure 2</tag>Two</caption>`
+\documentclass{tufte-handout}
+\makeatletter
+\newcommand\tc@cap[2][]{\gdef\@tufte@stored@shortcaption{#1}\gdef\@tufte@stored@caption{#2}}
+\renewenvironment{@tufte@float}[3][htbp]{\global\let\@tufte@orig@caption\caption\global\let\@tufte@orig@label\label
+ \let\caption\tc@cap\let\label\@tufte@label\@tufte@orig@float{#2}[#1]}%
+ {\ifx\@tufte@stored@caption\@empty\else\@tufte@orig@caption[\@tufte@stored@shortcaption]{\@tufte@stored@caption}\fi
+  \ifx\@tufte@stored@label\@empty\else\@tufte@orig@label{\@tufte@stored@label}\fi\@tufte@orig@endfloat\gdef\@tufte@stored@caption{}\gdef\@tufte@stored@label{}}
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\makeatother
+\begin{document}
+\begin{widefig}Fa\caption[Sh]{One}\label{a}\end{widefig}
+\begin{figure}Fb\caption{Two}\label{b}\end{figure}
+See \ref{a}, \ref{b}.
+\end{document}

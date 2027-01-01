@@ -42,13 +42,24 @@ fn join_the_kernel() -> Result<()> {
   DefMacro!("\\footnote", r"\optparams{\@tufte@sidenote}{[][0pt]}", protected => true, locked => true);
 
   // Captions: `\caption[<short>][<offset>]{…}` (:1207-1247) as a float begins, the offset dropped, an empty short
-  // title none. `\@tufte@orig@caption` is the class's name for LaTeX's, which documents take back (2406.08929).
-  RawTeX!(r"\long\def\@tufte@caption[#1][#2]#3{\ifx\lx@tufte@caption#1\lx@tufte@caption
-    \@tufte@orig@caption{#3}\else\@tufte@orig@caption[{#1}]{#3}\fi}
-\def\lx@tufte@caption{\@ifstar{\@tufte@orig@caption*}{\optparams{\@tufte@caption}{[][0pt]}}}
-\def\lx@tufte@begin@float{\ifx\caption\lx@tufte@caption\else
+  // title none. `\@tufte@orig@caption` is the class's name for LaTeX's, which documents take back (2406.08929); ours
+  // is another, as a float of the class in this one gives that name our `\caption`.
+  RawTeX!(r"\long\def\lx@tufte@set@caption[#1][#2]#3{\ifx\lx@tufte@caption#1\lx@tufte@caption
+    \lx@tufte@latex@caption{#3}\else\lx@tufte@latex@caption[{#1}]{#3}\fi}
+\def\lx@tufte@caption{\@ifstar{\lx@tufte@latex@caption*}{\optparams{\lx@tufte@set@caption}{[][0pt]}}}
+\def\lx@tufte@begin@figure{\ifx\caption\lx@tufte@caption\else\let\lx@tufte@latex@caption\caption
   \global\let\@tufte@orig@caption\caption\global\let\@tufte@orig@label\label\let\caption\lx@tufte@caption\fi}
 \g@addto@macro\lx@floatbox@reset{\lx@tufte@begin@float}");
+  // That `\caption` is LaTeXML's own, for the environments our kernel begins. A float opened by `\@float` keeps the
+  // `\caption` in force, as do the floats in it (the `\let` ends with its group): the class's `{@tufte@float}` stores
+  // the caption for the float's end (:1247, :1267; 1802.01772).
+  DefMacro!("\\lx@tufte@begin@float", sub[_args] {
+    Ok(if opened_by_latex_float() {
+      Tokens!(T_CS!("\\let"), T_CS!("\\lx@tufte@begin@float"), T_CS!("\\relax"))
+    } else {
+      Tokens!(T_CS!("\\lx@tufte@begin@figure"))
+    })
+  });
   define_margin_floats("\\@tufte@caption@font")?;
 
   // The title: what the class's `\title` and `\author` store beside the title (:577-606), by the replay of the
@@ -71,4 +82,17 @@ fn join_the_kernel() -> Result<()> {
     declare_title_footnote_counting(false)?;
   }
   Ok(())
+}
+
+/// Is the float that begins one of LaTeX's `\@float` or `\@dblfloat` (latex.ltx:17413-17421, which leave `\caption`
+/// alone), by the command or as `\begin{@float}`? Its frame says which environment began it.
+fn opened_by_latex_float() -> bool {
+  let bare_end = is_value_bound("lx@env@bare@end", Some(0))
+    .then(|| lookup_token("lx@env@bare@end"))
+    .flatten();
+  let begun =
+    is_value_bound("current_environment", Some(0)).then(|| lookup_string("current_environment"));
+  ["@float", "@dblfloat"]
+    .iter()
+    .any(|name| bare_end == Some(environment_end(name)) || begun.as_deref() == Some(*name))
 }

@@ -1,0 +1,31 @@
+% A float a document builds on tufte's own `{@tufte@float}`: the class stores the caption and the label and sets them at
+% the float's end (tufte-common.def:1207-1217, :1264-1272), so label and number are of one float, not of a box in it.
+% witness: 1802.01772 (its algorithms: the page was empty)
+% oracle:  pdflatex 0 `!`: "Body words." beside "Algorithm 1: Alpha caption"; "See 1."
+% engines: rust MAIN1763 = Fatal PushbackLimit; 0.8.0 = as TeX
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% requires: mdframed.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 1 `<float`
+% row:     count 1 `labels="LABEL:s"`
+% row:     has `labels="LABEL:s" placement="htbp"`
+% row:     has `<tag role="refnum">1</tag>`
+% row:     has `<caption><tag close=" ">Algorithm 1</tag>Alpha caption</caption>`
+% row:     count 1 `Body words.`
+\documentclass{tufte-handout}
+\usepackage{mdframed}
+\makeatletter
+\newcounter{algorithm}\def\fps@algorithm{tbp}\def\ftype@algorithm{4}\def\ext@algorithm{loa}\def\fnum@algorithm{Algorithm~\thealgorithm}
+\newenvironment{algorithm}[1][htbp]{\begin{@tufte@float}[#1]{algorithm}{}\begin{mdframed}}{\end{mdframed}\end{@tufte@float}}
+\makeatother
+\begin{document}
+\section{Sec}
+\begin{algorithm}
+\caption{Alpha caption}
+Body words.
+\label{s}
+\end{algorithm}
+See \ref{s}.
+\end{document}

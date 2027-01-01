@@ -1,0 +1,17 @@
+% `\thm@style{nosuch}`: `\csname` makes the style `\relax` (amsthm.sty:106), which leaves `\@thm`'s `\normalfont` (:131) and
+% says nothing; the warning is `\theoremstyle`'s alone (:59-62; amsthm_style_names_CONTROL).
+% oracle:  pdflatex 0 `!`, no warning: "Lemma 1." bold, its body upright
+% engines: rust MAIN1763 = 1 error (undefined), the body italic; 0.8.0 = 0 errors, italic
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="bold">Lemma 1</text>`
+% row:     has `>Lembody</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\thm@style{nosuch}\newtheorem{lemma}{Lemma}
+\makeatother
+\begin{document}
+\begin{lemma}Lembody\end{lemma}
+\end{document}

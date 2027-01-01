@@ -1,0 +1,26 @@
+% An own full-width figure on `{@tufte@float}` counts with the class's figures, also under a `\caption` the document wraps
+% or gives back to LaTeX's (`\@tufte@orig@caption`, tufte-common.def:1245): a float after it has the class's caption again.
+% oracle:  pdflatex 0 `!`: "Figure 1: Pre Wide", "Figure 2: Pre Plain", "Figure 3: Trad", "Figure 4: Pre Last"; "See 1, 2, 4."
+% engines: rust MAIN1763 = Fatal PushbackLimit; 0.8.0 = as TeX
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<caption><tag close=": ">Figure 1</tag>Pre Wide</caption>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>Pre Plain</caption>`
+% row:     has `<caption><tag close=": ">Figure 3</tag>Trad</caption>`
+% row:     has `<caption><tag close=": ">Figure 4</tag>Pre Last</caption>`
+% row:     count 3 `LABEL:`
+\documentclass{tufte-handout}
+\makeatletter
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\newcommand\tradcaption{\let\caption\@tufte@orig@caption}
+\makeatother
+\let\oldcap\caption
+\renewcommand\caption[2][]{\oldcap[#1]{Pre #2}}
+\begin{document}
+\begin{widefig}W\caption{Wide}\label{a}\end{widefig}
+\begin{figure}F\caption{Plain}\label{b}\end{figure}
+\begin{widefig}\let\caption\oldcap T\caption{Trad}\end{widefig}
+\begin{figure}L\caption{Last}\label{d}\end{figure}
+\end{document}

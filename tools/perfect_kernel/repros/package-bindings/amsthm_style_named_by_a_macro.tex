@@ -1,0 +1,38 @@
+% `\thm@style{\macro}`: amsthm reads the name in `\csname th@\the\thm@style\endcsname` as the theorem is declared
+% (amsthm.sty:85, :106, :126), so the macro's value then counts, not at `\thm@style` nor at the theorem.
+% oracle:  pdflatex 0 `!`, fonts by pdffonts: "Aa 1." bold, body upright; "Bb 1." italic, upright; "Cc 1." bold, slanted;
+%          "Dd." bold, italic; "Ee 1." bold, upright
+% engines: rust MAIN1763 = 1 error, all five bold with an italic body; 0.8.0 = 0 errors, the same wrong fonts
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="bold">Aa 1</text>`
+% row:     has `>Abody</p>`
+% row:     has `<text font="italic">Bb 1</text>`
+% row:     has `>Bbody</p>`
+% row:     has `<text font="bold">Cc 1</text>`
+% row:     has `<text font="slanted">Cbody</text>`
+% row:     has `<text font="bold">Dd</text>`
+% row:     has `<text font="italic">Dbody</text>`
+% row:     has `<text font="bold">Ee 1</text>`
+% row:     has `>Ebody</p>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\def\th@boxed{\normalfont\slshape}
+\newif\ifup\uptrue
+\thm@style{\ifup definition\else\cur\fi}
+\newtheorem{taa}{Aa}
+\upfalse\def\cur{remark}\newtheorem{tbb}{Bb}
+\def\cur{boxed}\newtheorem{tcc}{Cc}
+\def\cur{plain}\newtheorem*{tdd}{Dd}
+{\def\cur{definition}\newtheorem{tee}{Ee}}
+\def\cur{remark}
+\makeatother
+\begin{document}
+\begin{taa}Abody\end{taa}
+\begin{tbb}Bbody\end{tbb}
+\begin{tcc}Cbody\end{tcc}
+\begin{tdd}Dbody\end{tdd}
+\begin{tee}Ebody\end{tee}
+\end{document}

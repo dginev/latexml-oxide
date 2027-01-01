@@ -21,7 +21,9 @@ LoadDefinitions!({
 \def\thanksmarkseries#1{\def\lx@titling@series{\gdef\lx@title@thefootnote{\@nameuse{#1}{footnote}}}%
 \@ifundefined{lx@title@thefootnote}{}{\def\lx@title@thefootnote{\@nameuse{#1}{footnote}}}}");
   // (its default series on a title page, :98-99; off one, :100-101's `fnsymbol` is the class's own title marks)
-  if if_condition(&T_CS!("\\if@titlepage")).ok().flatten().unwrap_or(false) {
+  // memoir has no `\if@titlepage` and its own `fnsymbol` (memoir.cls:2501): no title page (1701.06334, 2507.03464)
+  if is_defined("\\if@titlepage")
+    && if_condition(&T_CS!("\\if@titlepage")).ok().flatten().unwrap_or(false) {
     RawTeX!(r"\thanksmarkseries{arabic}");
   }
   AddToMacro!(
