@@ -130,8 +130,9 @@ fn copies_another(cs: &Token, ours: &[Token], itself: &Token) -> bool {
     && native::command_meant(cs).is_some_and(|(command, _)| {
       // (the command's own text is read whoever wrote it; one that names `\X` too changes it first and ends,
       // `\let\itemize\enumerate\begin{itemize}`)
-      let meets = |to: &Token| runs(cs, |defn| defn.cs == command || from_file(defn), |t| t == to);
-      !ours.contains(&command) && (!meets(itself) || meets(cs))
+      let through = |defn: &Expandable| defn.cs == command || from_file(defn);
+      !ours.contains(&command)
+        && (!runs(cs, through, |t| t == itself) || runs(cs, through, |t| t == cs))
     })
 }
 
