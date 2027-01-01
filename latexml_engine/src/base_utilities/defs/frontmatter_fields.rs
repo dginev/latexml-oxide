@@ -25,9 +25,24 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   //======================================================================
   // Some shorthands?
 
+  // The classes set the title, subtitle and date in a `center`, where `\\` is LaTeX's again (article.cls:240-251,
+  // llncs.cls:1019-1027, latex.ltx:15407-15410): a field is queued with that where the document made `\\` another
+  // command (2502.19049's `\def\\#1{\backslash{#1}}`). Perl runs the document's.
+  DefMacro!("\\lx@with@latex@cr{}{}", sub[(content, setter)] {
+    // (a field of spaces stays void: `\lx@add@frontmatter`)
+    let void = content.unlist_ref().iter().all(is_space_or_implicit_space);
+    let mut call = setter.unlist();
+    call.push(T_BEGIN!());
+    if !void && !x_equals(&T_CS!("\\\\"), &T_CS!("\\@normalcr")) {
+      call.extend([T_CS!("\\let"), T_CS!("\\\\"), T_CS!("\\@normalcr")]);
+    }
+    call.extend(content.unlist());
+    call.push(T_END!());
+    Ok(Tokens::new(call))
+  });
   DefMacro!(
     "\\lx@add@title[]{}",
-    "\\lx@clear@frontmatter{ltx:title}\\lx@add@frontmatter{ltx:title}[#1]{#2}"
+    "\\lx@with@latex@cr{#2}{\\lx@clear@frontmatter{ltx:title}\\lx@add@frontmatter{ltx:title}[#1]}"
   );
   DefMacro!(
     "\\lx@add@toctitle[]{}",
@@ -35,7 +50,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
   );
   DefMacro!(
     "\\lx@add@subtitle[]{}",
-    "\\lx@clear@frontmatter{ltx:subtitle}\\lx@add@frontmatter{ltx:subtitle}[#1]{#2}"
+    "\\lx@with@latex@cr{#2}{\\lx@clear@frontmatter{ltx:subtitle}\\lx@add@frontmatter{ltx:subtitle}[#1]}"
   );
 
   // careful: the "name", #2, can contain much more than just the name!
@@ -113,7 +128,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
 
   DefMacro!(
     "\\lx@add@date[]{}",
-    "\\lx@clear@frontmatter{ltx:date}[role=created,#1]\\lx@add@frontmatter{ltx:date}[role=created,#1]{#2}"
+    "\\lx@with@latex@cr{#2}{\\lx@clear@frontmatter{ltx:date}[role=created,#1]\\lx@add@frontmatter{ltx:date}[role=created,#1]}"
   ); // no duplicates w/same role
   DefMacro!("\\lx@copyright@holder", "");
   DefMacro!("\\lx@copyright@date", "");

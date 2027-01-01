@@ -202,7 +202,8 @@ pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \prg_new_protected_conditional:Npnn \lxs_if_split:n #1 { TF }
   {
     \seq_set_split:NnV \l_lxs_in_seq {#1} \l_lxs_in_tl
-    \bool_set:Nn \l_lxs_split_bool { ! \l_lxs_item_bool && \int_compare_p:nNn { \seq_count:N \l_lxs_in_seq } > 1 }
+    \bool_set:Nn \l_lxs_split_bool 
+      { \bool_lazy_and_p:nn { ! \l_lxs_item_bool } { \int_compare_p:nNn { \seq_count:N \l_lxs_in_seq } > 1 } }
     \bool_if:NT \l_lxs_split_bool
       { \seq_map_inline:Nn \l_lxs_in_seq { \lxs_if_reads:nF {##1} { \seq_map_break:n { \bool_set_false:N \l_lxs_split_bool } } } }
     \bool_if:NTF \l_lxs_split_bool { \prg_return_true: } { \prg_return_false: }

@@ -1,0 +1,17 @@
+% oracle:  pdflatex 4 errors, 2 at i and 2 at un: an equation* steps no counter, so its \label names the item (latex.ltx
+%          \@currentlabel) and \Cref prints the item's format
+% engines: rust MAIN1772 and KNOWNCAUSEB = 4 Errors (looking at the label's own node alone would lose the two of un)
+% status:  CONTROL
+% row:     errors 4
+% row:     warnings 0
+% row:     has `i=<ref labelref="LABEL:i" show="crefformatcap|creftypecap~creflabel"/>; q=<ref labelref="LABEL:q"`
+\documentclass{article}
+\usepackage{amsmath,cleveref}
+\crefformat{enumi}{#2\textup{(#1)}#3}
+\begin{document}
+\begin{enumerate}
+\item\label{i} One \begin{equation}\label{q}x=y\end{equation}
+\item Two \begin{equation*}x\label{un}\end{equation*}
+\end{enumerate}
+i=\Cref{i}; q=\Cref{q}; un=\Cref{un};
+\end{document}

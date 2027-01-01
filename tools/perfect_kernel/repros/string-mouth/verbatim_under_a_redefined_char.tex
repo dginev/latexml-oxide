@@ -1,0 +1,14 @@
+% mechanism: `after_digest_verbatim` (latex_constructs/mod.rs) typesets an active quote and backquote for every verbatim; \do@noligs uses
+%          \char, which the document made a word. TeX runs it only for a quote that is printed
+% witness: 2102.10481
+% oracle:  pdflatex 0 errors
+% engines: rust KNOWNCAUSEB = 4 Errors, the text right; 0.8.0 0; Perl 0
+% status:  RED (row VERBCHAR)
+\documentclass{article}
+\def\char{{\rm char\,}}
+\begin{document}
+\begin{verbatim}
+http://x.org/abc
+\end{verbatim}
+After \verb|abc|.
+\end{document}

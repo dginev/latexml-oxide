@@ -1,0 +1,15 @@
+% mechanism: as title_and_date_break_at_latexs_cr; the field is queued at \title with LaTeX's `\\` only if the document's is another
+%          by then, and read at \maketitle. To hold here the reset belongs where the field is digested (`digest_frontmatter_item`)
+% witness: none (synthetic)
+% oracle:  pdflatex 0 errors: "TitA TitB", "DaA DaB", "Text [XTeB]."
+% engines: rust KNOWNCAUSEB = "TitA [XTitB]", "DaA [XDaB]"; 0.8.0 the same
+% status:  RED (row TITLECRLATE)
+\documentclass{article}
+\title{TitA \\ {TitB}}
+\author{AuA}
+\date{DaA \\ {DaB}}
+\def\\#1{[X#1]}
+\begin{document}
+\maketitle
+Text \\{TeB}.
+\end{document}

@@ -2465,6 +2465,8 @@ fn record_bibliography_normalfont() -> Result<()> {
 /// Every label counts, however it was set (`\lx@label`, longtable's `labels=`, a panel merge), as the node closes.
 /// The held diagnostics are raised if a reference shows the role (logger.rs `replay_shown_deferred`). Witness
 /// biblatex-gost-examples.
+/// A role held with another's name (cleveref's document formats, `refnum`) is the nearest numbered node's: the format of
+/// an item is not that of an equation in it (2412.10241), but is an `equation*`'s, whose label names the item.
 fn tie_held_tags(node: &Node, labels: &str) {
   let mut roles = held_tag_roles(with_mapping_keys("type_tag_deferred", |keys| keys));
   // A node's element children, walked lazily (an ancestor may be wide: the document root).
@@ -2488,15 +2490,21 @@ fn tie_held_tags(node: &Node, labels: &str) {
   if roles.is_empty() {
     return;
   }
+  let own_tag = |owner: &Node, role: &str| {
+    elements(owner)
+      .filter(|child| child.get_name() == "tags")
+      .find_map(|tags| {
+        elements(&tags).find(|tag| tag.get_attribute("role").as_deref() == Some(role))
+      })
+  };
   for role in &roles {
+    let bound = with_mapping("type_tag_deferred", role, |held| match held {
+      Some(Stored::String(bound)) => Some(to_string(*bound)),
+      _ => None,
+    });
     let mut cursor = Some(node.clone());
     while let Some(current) = cursor {
-      let tag = elements(&current)
-        .filter(|child| child.get_name() == "tags")
-        .find_map(|tags| {
-          elements(&tags).find(|tag| tag.get_attribute("role").as_deref() == Some(role))
-        });
-      if let Some(tag) = tag {
+      if let Some(tag) = own_tag(&current, role) {
         if let Some(id) = tag
           .get_attribute("_deferred")
           .and_then(|id| id.parse().ok())
@@ -2505,6 +2513,12 @@ fn tie_held_tags(node: &Node, labels: &str) {
             util::logger::defer_to_label(label, role, id);
           }
         }
+        break;
+      }
+      if bound
+        .as_deref()
+        .is_some_and(|bound| own_tag(&current, bound).is_some())
+      {
         break;
       }
       cursor = current.get_parent();

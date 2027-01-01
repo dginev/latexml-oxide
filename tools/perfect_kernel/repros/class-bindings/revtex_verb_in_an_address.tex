@@ -1,0 +1,17 @@
+% mechanism: REVTeX's own \url and \href read the address with `\` a character (revtex4-1.cls:1959-1968 \@sanitize@url), so \verb there
+%          is its characters; ours ran it
+% witness: 1004.0115, 1605.00413, 1803.07933, 1803.09977
+% oracle:  pdflatex 0 errors, "A http://x.org/a_b?c=\verb+_+id" (C prints its backslashes; ours are the characters they stand for)
+% engines: rust MAIN1772 and KNOWNCAUSEB = 3 Errors "\verb illegal in argument", `\@internal@text@verb` in the page and its links; 0.8.0 0
+% expect:  0 errors; `href="http://x.org/a_b?c=\verb+_+id"`, `href="\verb+http://x.org/c+"`, `href="\verb+(http://gap.org)+"`; C, D, E as today
+% status:  RED (row REVTEXVERB)
+\documentclass[aps,prd]{revtex4-1}
+\begin{document}
+A \url{http://x.org/a_b?c=\verb+_+id};
+B \href{\verb+http://x.org/c+}{J. X};
+C \url{http://x.org/d\_e\#f\%20g\&h};
+D \href{http://x.org/~u}{U};
+E \url{http://x.org/p%20q#r&s^t};
+F text \verb+a_b+ here.
+\begin{thebibliography}{1}\bibitem{a} \href {\verb+(http://gap.org)+} {\emph {t}}.\end{thebibliography}
+\end{document}

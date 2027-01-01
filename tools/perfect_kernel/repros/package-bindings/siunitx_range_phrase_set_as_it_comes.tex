@@ -1,0 +1,28 @@
+% mechanism: siunitx sets `range-open-phrase` as it comes (siunitx.sty:4670-4678); ours expanded it first, and a star macro there
+%          expands without end. The default phrase (:5046-5062) prints nothing and leaves no empty text (A)
+% witness: none (synthetic, a sibling of 2602.13723's cells)
+% oracle:  pdflatex 0 errors: A 1 to 2. B n(5) 1 to 2, n(5) 1 m to 2 m, n(5) 1 to 2. C from 1 to 2. D s(b) 1 to 2. E 1 n(6) 2. F n(9) 1 to 2
+% engines: rust MAIN1772 = 56 Errors, a Fatal with the star macro in the preamble's \sisetup; 0.8.0 0 Errors, the phrase lost
+% status:  RED (MAIN1772) -> GREEN (KNOWNCAUSEB)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A <Math mode="inline" tex="1\text{ to }2" text="range@(1, 2)"`
+% row:     count 2 `tex="\text{n(5) }1\text{ to }2" text="range@(1, 2)"`
+% row:     has `tex="\text{n(5) }1\text{\,}\mathrm{m}\text{ to }2\text{\,}\mathrm{m}"`
+% row:     has `tex="\text{from }1\text{ to }2"`
+% row:     has `tex="\text{{s(b)} }1\text{ to }2"`
+% row:     has `tex="1\text{ n(6) }2"`
+% row:     has `tex="\text{n(9) }1\text{ to }2"`
+\documentclass{article}
+\usepackage{siunitx}
+\makeatletter\newcommand\mystar{\@ifstar{\mys}{\myn}}\newcommand\mys[1]{s(#1)}\newcommand\myn[1]{n(#1)}\makeatother
+\begin{document}
+A \numrange{1}{2}.
+B {\sisetup{range-open-phrase={\mystar{5} }}\numrange{1}{2}, \qtyrange{1}{2}{\m}, $\numrange{1}{2}$}.
+C {\sisetup{range-open-phrase={from }}\numrange{1}{2}}.
+D {\sisetup{range-open-phrase={\textbf{\mystar*{b}} }}\numrange{1}{2}}.
+E {\sisetup{range-phrase={ \mystar{6} }}\numrange{1}{2}}.
+
+F {\sisetup{range-open-phrase={\mystar{9} }}\begin{tabular}{l}\numrange{1}{2}\end{tabular}}
+\end{document}
