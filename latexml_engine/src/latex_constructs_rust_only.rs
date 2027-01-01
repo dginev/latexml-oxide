@@ -142,9 +142,12 @@ fn argument_group_end(text: &[Token], at: usize) -> Option<usize> {
   tokens_group_end(text, past_spaces(text, at))
 }
 
+/// Whether `token` begins an option, as `\@ifnextchar[` tells it, by meaning (latex.ltx:1249-1260).
+fn opens_an_option(token: &Token) -> bool { token.defined_as(&T_OTHER!("[")) }
+
 /// Whether the `[` of an option stands at `at`, past spaces, and no `]` closes it.
 fn option_is_open(text: &[Token], at: usize) -> bool {
-  text.get(past_spaces(text, at)) == Some(&T_OTHER!("[")) && bracket_end(text, at) == at
+  text.get(past_spaces(text, at)).is_some_and(opens_an_option) && bracket_end(text, at) == at
 }
 
 /// Whether a command of these `parameters` looks for a star or an option first ([`ShortCommand::peeks`]).
@@ -288,7 +291,7 @@ fn commands_with_an_open_option(copy: &[Token]) -> Result<Vec<ShortCommand>> {
     }
     let start = at;
     at += 1;
-    if !copy[start].is_active_or_cs() || !copy[at..].contains(&T_OTHER!("[")) {
+    if !copy[start].is_active_or_cs() || !copy[at..].iter().any(opens_an_option) {
       continue;
     }
     let Some(defn) = lookup_aliased_definition(&copy[start])? else {
