@@ -1,0 +1,41 @@
+% mechanism: a line end is an ordinary space to TeX (tex.web §348), in the name of an environment too; our space token holds the
+%   character read, so `\end{Proof<line end>of it}` named another environment than `\begin{Proof of it}`, and a `\begin` so written none.
+% witness: math0009087 (`\end{Proof<line end>of the Theorem}`)
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1770 8 errors; 0.8.0 takes the `\end`, not the `\begin`
+% status:  RED (MAIN1770) -> GREEN (KERNGAPS)
+% row:     errors 0
+% row:     has `>1[Proof. A. ] B.<`
+% row:     has `>2[Proof. A. ] B.<`
+% row:     has `>3[Proof. A. ] B.<`
+% row:     has `>4[Proof. A. ] B.<`
+% row:     has `>5[Two. A. ] B.<`
+% row:     has `class="ltx_theorem_thmone"`
+\documentclass{article}
+\newenvironment{Proof of it}{[Proof.}{]}
+\newenvironment{two
+words}{[Two.}{]}
+\newtheorem{thm one}{Theorem}
+\newcommand\name{Proof
+of it}
+\begin{document}
+1\begin{Proof of it} A. \end{Proof
+of it} B.
+
+2\begin{Proof
+of it} A. \end{Proof of it} B.
+
+3\begin{Proof
+of
+it} A. \end{Proof of
+ it} B.
+
+4\begin{\name} A. \end{\name} B.
+
+5\begin{two words} A. \end{two
+words} B.
+
+\begin{thm
+one} A. \end{thm
+one}
+\end{document}

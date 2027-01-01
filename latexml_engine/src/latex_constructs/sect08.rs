@@ -6,8 +6,9 @@
 use latexml_core::common::mathchar::{decode_math_char, math_char_font};
 
 use super::*;
-use crate::symbol_fonts::{
-  declare_mathcode, declare_symbol_font, set_symbol_font, symbol_font_family,
+use crate::{
+  latex_constructs_rust_only::environment_name,
+  symbol_fonts::{declare_mathcode, declare_symbol_font, set_symbol_font, symbol_font_family},
 };
 
 /// The counter a document's own `\refstepcounter{X}` steps: X where it is a counter (a class's `\newcounter{appendix}`,
@@ -1649,7 +1650,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\new@environment {}[Number][]{}{}",
   sub[(name, nargs, opt, begin, end)] {
     let (star, protected) = end_declarator_read(opt.is_some())?;
-    let name = { Expand!(name).to_string() };
+    let name = environment_name(name)?;
     let name_cs = T_CS!(format!("\\{name}"));
     // Use `is_definable_latex_without_compatibility` (not a bare `IsDefined!`) so an autoload TRIGGER
     // for `\<name>` (installed by `def_autoload`, e.g. `\align`→amsmath) does NOT
@@ -1725,7 +1726,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\renew@environment {}[Number][]{}{}",
   sub[(name, nargs, opt, begin, end)] {
     let (star, protected) = end_declarator_read(opt.is_some())?;
-    let name = Expand!(name).to_string();
+    let name = environment_name(name)?;
     let held = environment_lock_holds_against(&name, || opt.as_ref().is_some_and(|d| !d.is_empty()))
       && !document_redefines_guess(&T_CS!(s!("\\begin{{{name}}}")));
     // Before the class declaration the definitions go through, the bindings back at it (`state::lock_waits_for_class`):

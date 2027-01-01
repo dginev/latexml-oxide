@@ -6,6 +6,7 @@
 use latexml_core::definition::native::adds_to_native;
 
 use super::{own_environment::document_environment_runs, *};
+use crate::latex_constructs_rust_only::{environment_name, spaces_as_read};
 
 /// Is `\\` `\@centercr` here, whose `\par` ends the line (`\centering`, latex.ltx:15402)?
 const CR_ENDS_PARAGRAPH: &str = "lx@cr@ends@paragraph";
@@ -213,7 +214,7 @@ fn document_boundary(boundary: &str, kernel: &str, bypass: &str) -> DocumentBoun
 
 /// What `\end{<env>}` expands to, typesetting (latex.ltx:15382-15393 `\end `).
 fn end_environment_tokens(env: Tokens) -> Result<Tokens> {
-  let name = Expand!(env).to_string();
+  let name = environment_name(env)?;
   // (the document does not end in a speculative digestion, by an `\enddocument` a class wrapped neither)
   if name == "document" && in_speculative_digestion() {
     return Ok(Tokens::new(Vec::new()));
@@ -670,8 +671,8 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!(
   "\\lx@setcurrenvir{}", sub[(env)] {
     // (`\begin{\en}`: the environment's name, not the macro's)
-    let env_string = Expand!(env.clone()).to_string();
-    set_currenvir(env)?;
+    let env_string = environment_name(env.clone())?;
+    set_currenvir(spaces_as_read(env))?;
     AssignValue!("current_environment", env_string);
   });
   Let!("\\@currenvline", "\\@empty");
@@ -720,7 +721,7 @@ pub(crate) fn load() -> Result<()> {
     if x_equals(&end, &T_CS!("\\lx@latex@end")) || x_equals(&end, &T_CS!("\\lx@latexix@end")) {
       Let!("\\end", "\\lx@end");
     }
-    let name = Expand!(env.clone()).to_string();
+    let name = environment_name(env.clone())?;
     let begin_name = format!("\\begin{{{name}}}");
     // An environment whose `\name` is an unfired autoload trigger (tex.rs, OmniBus's `\align`) loads its package
     // before the hooks below read it, so they run once and see the package, as TeX does where the class loaded it
