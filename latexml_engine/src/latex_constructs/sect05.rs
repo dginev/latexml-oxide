@@ -3769,7 +3769,9 @@ fn replay_dropped_class_code(
   if begin_code
     && let Some(Stored::Expandable(d)) = lookup_meaning(&dropped)
     && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
-    && (tail_reads_ahead(body.unlist_ref()) || delimiter_reads_ahead(body.unlist_ref()))
+    && (tail_reads_ahead(body.unlist_ref())
+      || delimiter_reads_ahead(body.unlist_ref())
+      || collects_the_body(body))
   {
     return Ok(None);
   }
@@ -5438,6 +5440,50 @@ fn delimiter_reads_ahead(tokens: &[Token]) -> bool {
           .is_some_and(|first| !rest.contains(first))
     }) {
       return true;
+    }
+  }
+  false
+}
+
+/// Whether `code` starts a macro that reads on to the next `\end`, the environment's body: one it, or a macro it runs,
+/// names outside braces, with no `\end` after it there (environ.sty:55-84 `\Collect@Body` lets the environment be
+/// `\Collect@@Body#1\end#2`; amsmath.sty:1412-1434 `\collect@body` alike; vc.cls:138, 2405.19056).
+fn collects_the_body(code: &Tokens) -> bool {
+  let end = T_CS!("\\end");
+  let mut seen: rustc_hash::FxHashSet<Token> = rustc_hash::FxHashSet::default();
+  let mut codes = vec![code.clone()];
+  while let Some(code) = codes.pop() {
+    let tokens = code.unlist_ref();
+    let mut depth = 0usize;
+    for (i, t) in tokens.iter().enumerate() {
+      match t.get_catcode() {
+        Catcode::BEGIN => depth += 1,
+        Catcode::END => depth = depth.saturating_sub(1),
+        _ => {},
+      }
+      if depth > 0 || !t.get_catcode().is_active_or_cs() {
+        continue;
+      }
+      let Some(Stored::Expandable(definition)) = lookup_meaning(t) else {
+        continue;
+      };
+      let to_end = definition.get_parameters().is_some_and(|parameters| {
+        parameters.get_parameters().iter().any(|p| {
+          p.name == pin!("Until")
+            && p
+              .extra
+              .first()
+              .is_some_and(|delimiter| delimiter.unlist_ref().first() == Some(&end))
+        })
+      });
+      if to_end && !tokens[i + 1..].contains(&end) {
+        return true;
+      }
+      if seen.insert(*t)
+        && let Some(ExpansionBody::Tokens(body)) = definition.get_expansion()
+      {
+        codes.push(body.clone());
+      }
     }
   }
   false
