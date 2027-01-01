@@ -1,0 +1,32 @@
+% A paper's `\theoremstyle` that only sets `\thm@style`, then thmtools, which calls it with `\thmt@outerstyle` after each
+% `\newtheorem` (thm-kv.sty:324-326): the name in the register is that macro.
+% witness: 2507.04035, 2601.09007, 2603.17160, 2609.02756, 2609.08172, 2610.13588, 2610.41312
+% oracle:  pdflatex 0 `!`: "Definition 1." bold, upright; "Lemma 1." bold, italic; "Remark 2." italic, upright; "Claim 1." bold, italic
+% engines: rust MAIN1763 = 1 error, the same page; 0.8.0 = 0 errors, "Defbody" and "Rembody" italic
+% status:  RED (MAIN1763) -> GREEN (BINDGAPS)
+% requires: thmtools.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<text font="bold">Definition 1</text>`
+% row:     has `>Defbody</p>`
+% row:     has `<text font="italic">Lembody</text>`
+% row:     has `<text font="italic">Remark 2</text>`
+% row:     has `>Rembody</p>`
+% row:     has `<text font="bold">Claim 1</text>`
+% row:     has `<text font="italic">Clabody</text>`
+\documentclass{article}
+\usepackage{amsthm}
+\makeatletter
+\renewcommand{\theoremstyle}[1]{\thm@style{#1}}
+\makeatother
+\usepackage{thmtools}
+{\theoremstyle{definition}\newtheorem{defn}{Definition}}
+\newtheorem{lemma}{Lemma}
+\begingroup\theoremstyle{remark}\newtheorem{rem}[lemma]{Remark}\endgroup
+\newtheorem{claim}{Claim}
+\begin{document}
+\begin{defn}Defbody\end{defn}
+\begin{lemma}Lembody\end{lemma}
+\begin{rem}Rembody\end{rem}
+\begin{claim}Clabody\end{claim}
+\end{document}

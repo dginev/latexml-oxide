@@ -1,0 +1,23 @@
+% CONTROL. `\theoremstyle{\macro}` keeps the style the macro names then, and `\theoremstyle{nosuch}` warns and takes
+% `plain` (amsthm.sty:59-65).
+% oracle:  pdflatex 0 `!`, "Unknown theoremstyle `nosuch'": "Definition 1." bold, upright; "Remark 1." the same; "Lemma 1." bold, italic
+% engines: rust MAIN1763 = as TeX
+% status:  GREEN (MAIN1763) -> GREEN (BINDGAPS)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `>Defbody</p>`
+% row:     has `<text font="bold">Remark 1</text>`
+% row:     has `>Rembody</p>`
+% row:     has `<text font="italic">Lembody</text>`
+\documentclass{article}
+\usepackage{amsthm}
+\newcommand\mystyle{definition}
+\theoremstyle{\mystyle}\newtheorem{defn}{Definition}
+\renewcommand\mystyle{remark}
+\newtheorem{rem}{Remark}
+\theoremstyle{nosuch}\newtheorem{lemma}{Lemma}
+\begin{document}
+\begin{defn}Defbody\end{defn}
+\begin{rem}Rembody\end{rem}
+\begin{lemma}Lembody\end{lemma}
+\end{document}
