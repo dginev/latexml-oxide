@@ -45,17 +45,20 @@ points (DG 2026-12-11). Out of scope: the v0.8.2 list and the long tail.
 2. **Patch what it shows** (now): Fatals first, then lost text, then Errors; beside it the validity defects of the
    schema audit (issue #1658), which DG placed in v0.8.1 on 2026-12-30: what loses content, panics or reports a wrong
    status; then the shared mechanisms by reach; then the MathML Core points (`menclose` is v0.8.2).
-3. **2027-01-03: last day for a change to a shared mechanism** (DG 2026-12-25). What is not merged waits for v0.8.2.
+3. **Finish the v0.8.1 list. No date cuts it** (DG 2027-01-01: "do not move anything now, we are committed"; "rc3 comes
+   when we are ready"; this replaces the cut-off of 2027-01-03). Regular regression runs over the two newest months, the
+   cortex sandboxes `sandbox-arxiv-2605` and `-2606` (60,505 papers), with a worker built fresh from `main`, compared
+   paper by paper with 0.8.0, the last full run and the sandbox run before (DG 2027-01-01). A change to a shared mechanism
+   merges once the last such run has been read.
 4. **Fleet update and one more full arXiv run** on the head after the last shared-mechanism merge (DG 2026-12-30: rc3
    is judged on a full run of its own code). Both wait for DG's go. Gates and comparisons of binding-level batches may run
    beside it on cores 64-127 under a memory cap (DG 2026-12-31). When it is done the ar5iv installation is updated in full,
    HTML and the newest ar5iv-css together (DG 2026-12-31).
    What merges after the run's head is a binding or a stylesheet with its own paper comparison: rc3 is the run's
    head plus those.
-5. **0.8.1-rc3: the run's end plus its reading, 2027-01-06 at the earliest**; the date moves with the run, or if the
-   audit's shared mechanisms need it (DG 2026-12-30). Its checks: the bar below, the all-years comparison on older TeX
-   Lives, the TeX Live manuals census and a recount of Fatals.
-6. **0.8.1 final, about 2027-01-23**: rc3 with reviewed small fixes only.
+5. **0.8.1-rc3: when the bar of §2.5 is met and the v0.8.1 tasks are finished; no date** (DG 2027-01-01). Its checks: the
+   bar, the all-years comparison on older TeX Lives, the TeX Live manuals census and a recount of Fatals.
+6. **0.8.1 final**: rc3 with reviewed small fixes only.
 
 ### 2.2 Order of work
 
@@ -67,13 +70,13 @@ unless it cures a regression, a Fatal or widely lost content (DG 2026-12-25).
 ### 2.3 The queue
 
 The open v0.8.1 tasks are the rows of [`SYNC_STATUS.md`](SYNC_STATUS.md), which lists them in the groups below, in this
-order. A row is deleted by the pull request that solves it; a task that will not make rc3 moves to
-[`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) with its plan, never off the lists.
+order. A row is deleted by the pull request that solves it. Nothing on it moves to
+[`WORKLIST_v0_8_2.md`](WORKLIST_v0_8_2.md) unless DG names it (DG 2027-01-01); no row leaves the lists unsolved.
 
 - **A. In review or held.** A batch with a branch owns each: it is reviewed, gated, compared and merged before
   anything new starts in its files.
 - **B. Regressions and Fatals, in the list's order.** A writer takes the next one whose files are free; a row names its
-  brief or says that one is to be written. First what changes a shared mechanism, since the cut-off of §2.1 binds it
+  brief or says that one is to be written. First what changes a shared mechanism, so that the regular runs see it early
   (the bound on open groups, then the causes of the papers that got worse since 0.8.0, from the four studies
   `RC_WORSE_{BUILD,TEXT,GRAPHICS,PREAMBLE}` of 2026-12-31: lost author names and wrong numbers before false Errors), then
   the decided small bindings. Rows that share
@@ -85,11 +88,11 @@ order. A row is deleted by the pull request that solves it; a task that will not
 - **E. Easy ar5iv issues already studied** (DG 2026-12-31): the stylesheet rules are out in ar5iv-css 0.9.18; the pin
   follows, and the issues close once the live pages are regenerated.
 - **F. Held by another session.** Not started here.
-- **G. The release.** ARXIV (the full run on the rc3 head) and REL, after the cut-off of §2.1.
-- **H. Last.** FIGADJUSTKEYS and SUBFILESCLASSMAIN, only if rc3 has room (DG 2026-12-30).
+- **G. The release.** ARXIV (the full run on the rc3 head) and REL, after the last shared-mechanism merge (§2.1).
+- **H. Last.** FIGADJUSTKEYS and SUBFILESCLASSMAIN (DG 2026-12-30).
 
 A shared mechanism (the kernel's readers, alignments, groups, the cell template) merges only with a clean paper
-comparison and before the cut-off; after it only a binding or a document's own path changes. Before its review it passes
+comparison; after the head of the full run only a binding or a document's own path changes. Before its review it passes
 a context matrix (DG 2026-12-31): the shapes of the construct, in every place a document uses them, each cell compared
 with pdflatex and with the build before, by markup and words as well as Errors.
 
@@ -112,7 +115,9 @@ cluster coverage.
   paper classified.
 - Performance: ≤ +0.5 % instructions:u per document, no superlinear cost.
 - Docs current: changelog and OD/KPE fragments folded, the work lists, the `README.md` indexes.
-- For rc3: the full arXiv run on its own code read (section 2.1, step 4), every paper that got worse classified.
+- For rc3: the full arXiv run on its own code read (section 2.1, step 4), every paper that got worse classified. The bar
+  (the main session's figures, told to DG 2027-01-01): no paper that is clean on 0.8.0 loses an author or 100 words, and
+  fewer than 300 papers gain an Error where arXiv's own build is clean.
 - A reviewer's SHIP, then DG's go.
 
 ## 3. v0.8.2
@@ -128,6 +133,8 @@ cluster coverage.
 - **The validation framework** (rows VALCRATE, VALXML, VALCLI, VALXHTML, VALJATS; DG 2026-12-23): one crate and
   executable, `latexml_validator`, checks every format we write in place of the Nu checker; no work on it in this
   repository before v0.8.1 ships. The output defects the audit found (VALCORE, VALHTML) are v0.8.1 rows.
+- **Accessible output** (issues #1802 EPUB and #1804 HTML, rows ACCESSEPUB and ACCESSHTML): beside the validator, as one
+  theme; this placement is the main session's until DG rules on it.
 - **`menclose` leaves MathML Core** (row MENC, issue #1661; DG 2026-12-30). `mathvariant` gives way to CSS (VALCORE,
   a v0.8.1 row, DG 2026-12-23).
 - **Math stays parked** except the named exceptions. **A typed group code** for every frame was proposed and NOT
@@ -191,7 +198,8 @@ study's direction is taken, its first steps become rows of the theme it belongs 
 Studies of 2026-12-31, all in the reports directory with that date:
 
 - `ADV_TRAJECTORY` (asked by DG): is the direction sound, or are the core changes destabilizing? Its answer: sound, but a
-  nightly run over 100,000-200,000 papers should stand before each further shared change. Three questions are with DG.
+  nightly run over 100,000-200,000 papers should stand before each further shared change. DG answered its three questions
+  on 2027-01-01 (§2.1, steps 3 and 5).
 - `ENVMATRIX_A`, `_B`, `_C`: every environment of LaTeX and the common packages in single files beside pdflatex; the guard
   tests of #1780 and 52 rows come from it.
 - The papers worse than 0.8.0: `MAP_WORSE2` (which of 2,310 still are), `RC_WORSE3_A`, `_B`, `_C`, `RC_KNOWNCAUSE`,
@@ -243,16 +251,19 @@ becomes a `_red.tex` whose `moves:` names its row.
 **Errors.** Every distinct Warning, Error and Fatal is emitted and counted once. An Error where TeX or Perl errs, unless ruled. A Fatal
 stays Fatal; the error limit is not lifted (DG 2026-12-21). A panic is a bug. A severity change needs a census.
 
-**HTML, MathML and CSS.** MathML Core only. `ltx_*` classes are a public contract. A CSS change is mirrored into ar5iv-css, whose releases
-wait for DG.
+**HTML, MathML and CSS.** MathML Core only. `ltx_*` classes are a public contract. A CSS change is mirrored into ar5iv-css, which is
+released as often as useful; the live ar5iv pages change only with the regeneration for rc3, HTML and CSS together (DG 2026-12-31).
 
 ## 6. Process
 
-- **Agents:** at most 8 (DG 2026-12-30; later than the 4 of 2026-12-24 that `CLAUDE.md` still states), narrow and timeboxed. Only payload writers
+- **Agents:** at most 12 at once (DG 2026-12-31), narrow and timeboxed. Only payload writers
   write, each on its own branch, worktree and cores. A reviewer before every merge, at most 2 fix rounds, then DG with the
   exact scenario.
-- **Branches:** at most 8 open (DG 2026-12-22), one mechanism each, about 800 added lines or fewer, no source file shared
-  between two open branches. Gates and the paper comparison run one batch at a time.
+- **Branches:** at most 8 open (DG 2026-12-22), not counting one whose pull request only waits for CI (DG 2026-12-31);
+  one mechanism each, about 800 added lines or fewer, no source file shared between two open branches. New work starts
+  from the newest `main`, and an open branch takes it in before each fix round and before its full tests (DG 2027-01-01).
+  Each branch keeps one running list of its requirements, outside the repository, which every review extends and every
+  fix round runs whole (DG 2026-12-31). Gates and the paper comparison run one batch at a time.
 - **Git:** every change is a pull request from a fresh worktree, merged on green; never commit to `main`, never amend.
 - **Issues:** the `resolve-issue` skill; a resolved issue is closed with a reply and a comment on our own issues needs no
   leave (DG 2026-12-30); any other public action needs DG's OK.
