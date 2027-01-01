@@ -1,0 +1,21 @@
+% witness: 2609.04491 (mnras, which loads no xcolor; our binding does)
+% oracle:  pdflatex 0 errors; Aa red, the row Cc, Dd blue, Gg DarkKhaki, Hh Brown4: this is the first load, which reads what was passed
+%          and its own options (latex.ltx:18509-18526, :18832)
+% engines: rust MAIN1794 2 errors (`\cellcolor` undefined, no DarkKhaki), only Cc of its row blue; 0.8.0 1 (DarkKhaki)
+% expect:  0 errors, 0 warnings; the colours and words of the rows below
+% status:  RED (MAIN1794) -> GREEN (OPTIONSPASSED)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tr xml:id="p1.1.1"> <td align="left" backgroundcolor="#FF0000" xml:id="p1.1.1.1"><text backgroundcolor="#FF0000" xml:id="p1.1.1.1.1">Aa</text></td> <td align="left" xml:id="p1.1.1.2">Bb</td> </tr>`
+% row:     has `<tr backgroundcolor="#0000FF" xml:id="p1.1.2"> <td align="left" xml:id="p1.1.2.1"><text backgroundcolor="#0000FF" xml:id="p1.1.2.1.1">Cc</text></td> <td align="left" xml:id="p1.1.2.2"><text backgroundcolor="#0000FF" xml:id="p1.1.2.2.1">Dd</text></td> </tr>`
+% row:     has `<tr xml:id="p1.1.3"> <td align="left" xml:id="p1.1.3.1">Ee</td> <td align="left" xml:id="p1.1.3.2">Ff</td> </tr>`
+% row:     has `<p xml:id="p1.2"><text color="#BDB76B" xml:id="p1.2.1">Gg</text> <text color="#8B2323" xml:id="p1.2.2">Hh</text></p>`
+\documentclass{mnras}
+\PassOptionsToPackage{table}{xcolor}
+\PassOptionsToPackage{svgnames}{xcolor}
+\usepackage[x11names]{xcolor}
+\begin{document}
+\begin{tabular}{ll}\cellcolor{red}Aa & Bb\\\rowcolor{blue}Cc & Dd\\Ee & Ff\end{tabular}
+\textcolor{DarkKhaki}{Gg} \textcolor{Brown4}{Hh}
+\end{document}

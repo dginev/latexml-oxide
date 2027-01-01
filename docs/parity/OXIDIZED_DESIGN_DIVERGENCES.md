@@ -743,6 +743,14 @@ the first adopter is xcolor's `table` (`\lx@repeat@xcolor@table` -> `\RequirePac
 A repeat without options runs nothing (ours, as is one binding for both caption and caption3: LaTeX has neither), save where
 the binding says the package's first full load is still due (`<file>_first_load_due`: caption after
 `[caption=false]{subfig}` or floatrow loaded caption3 alone).
+Options given by `\PassOptionsToPackage` after a load TeX never saw (our binding's, a preload's) apply at the next
+request, before its own, whoever asks, once: for TeX that request is the first load, which reads them
+(latex.ltx:18509-18526, :18832). At a repeat of a load TeX made they are dropped, as there (:18752-18762): after the
+document's world asked, or where a file one of our requesting bindings stands for loads the package outside every group
+and conditional, itself or through a file it so loads (`<file>:requesters`, `surely_loads`). Only options with a
+`\lx@repeat@…` handler take part, and all of caption's where its first full load is due. Witnesses 2609.04491 (mnras),
+2207.06442 (aa.cls loads xcolor under two options alone), 2502.04318 (an icml2025.sty copy's own pass and load). Repros
+`loader/options_passed_*`, `captions-floats/caption_options_passed_*`.
 
 **Why:** Real xcolor v3.02+ (TL2024) processes options as PERSISTENT l3
 key-values: `\usepackage{xcolor}` ... `\usepackage[table]{xcolor}` raises NO
@@ -8829,6 +8837,8 @@ Trigger: `{\itshape a {\em b}} {\slshape c {\em d}}`. pdflatex sets b and d upri
 `maybe_require_dependencies` / `require_dependencies_except` (content.rs) mirror Perl's `maybeRequireDependencies` (Package.pm:2776-2813). Its comment stripper `%[^\n]*\n` needs a `\n` (ours also takes a comment ending the file, #592). A class written with CR-only line ends, such as 2402.17342's sn-jnl.cls (1791 CRs, no LF), is one line to it. Perl's identical regex then strips no comment at all and loads every commented-out `\usepackage` (in that copy, `%%\RequirePackage[T1]{fontenc}` and `hypcap`). A file with a stray LF is stripped from its first `%` to that LF instead.
 
 **Rust** (batch 56kt): before stripping, the scan turns `\r\n` and a lone `\r` into `\n`; TeX ends a line at either (web2c). A `\r\n` file scans as before, since the `\r` sat inside the stripped comment and counts as `\s` in the other patterns. Raw-loaded `.sty` files are unaffected: the executed-set gate already drops a package that never ran. The miss-handler and the unbound-class paths see the change.
+
+Two more readings of TeX's, beyond Perl's scan: a literal `\iffalse` branch is skipped to its `\else` or `\fi` (tex.web §494, §500), and a package loaded already, by our binding or by an earlier line of the file, gets the options of a later line that TeX surely reads and that have a `\lx@repeat@…` handler (#43), so an aastex 6.x copy edited to `\usepackage[table]{xcolor}` colours its tables (1906.05287, 2010.08554, 2108.01028). Repros `class-bindings/aastex6_copy_*`, unit test `skipped_branches_go_and_conditional_places_are_told`.
 
 **Guard**: `perfect_kernel_batch56::the_sn_jnl_class_loads_its_packages` (the sn-jnl binding's scan); witnesses 2402.17342 (CR-only copy) and 2606.00121 (the binding had loaded a hand-picked subset, so booktabs's `\toprule` was undefined; LEDGER 56kt).
 
