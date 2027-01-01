@@ -9,9 +9,9 @@ v0.8.1:
     12 such papers of JFP, none of 10 of NIME. 2611.24984 has its letters.
     Cure: `\NAT@@setcites` carries `\ifNAT@numbers`, `\NAT@open`, `\NAT@close` and `\NAT@sep` into our values; its own
     comparison; 2
-  - RMPAUTHORYEAR — [REVTeX] `\documentclass[aps,rmp]{revtex4-2}` cites by author and year in round brackets (apsrmp4-2.rtx:218,
-    :235), ours by number on every build: `revtex4_cls.rs` sets `numbers` for every journal. 2510.27309, 2411.03824, 2508.13649,
-    2204.06312 and some 95 more. Cure: the `rmp` option sets author-year unless the paper says `numerical`; 1
+  - RMPAUTHORYEAR — [REVTeX] `\documentclass[rmp]{revtex4-2}` (4-1, 4.0 alike) cites by author and year in round brackets
+    (apsrmp4-2.rtx:235, rmp.rtx:195), ours by number on every build: `revtex4_cls.rs` sets `numbers` for every journal. 2406.19728,
+    1810.11473; 16 of 5,934 REVTeX papers. Cure: after natbib loads, `rmp` runs its `\bibpunct{(}{)}{;}{a}{,}{,}` and lets `\cite` to `\citep`; 1
 
 v0.8.2:
 
@@ -19,7 +19,8 @@ v0.8.2:
     Warning. sect13.rs `\protected@write` writes a text that holds `\newlabel` only; let it write one that holds `\bibstyle` too.
     No paper seen. Repro index-bib/style_written_by_protected_write_red; 1
   - NATPUNCTLATE — natbib's `\bibstyle@<style>` punctuation reaches the citations after `\bibliographystyle` only: with the
-    style beside the list, `\citet` prints "Zed (2001)" for plainnat's "Zed [2001]" (the `.aux` is read at
+    style beside the list, `\citet` prints "Zed (2001)" for plainnat's "Zed [2001]" (up to 538 of 9,551 natbib papers of
+    the census, by their text; the `.aux` is read at
     `\begin{document}`, natbib.sty:232, :292-302). The kernel's command and a class's own alike, 0.8.0 alike. A
     class's own command that writes in braces in the body loses it altogether: `\bibpunct` is `\gdef` in natbib.sty:292-302, local
     in natbib_sty.rs:1326; 2
