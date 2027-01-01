@@ -2988,7 +2988,7 @@ pub fn read_x_token_cell_head_stopping_at(stop: impl Fn(&Token) -> bool) -> Resu
 /// even protected defns ("for execution"). Unlike `read_balanced`, does NOT
 /// defer `\the` & friends; `\noexpand`'d tokens act like `\relax`. For `\if`/
 /// `\ifx` arguments pass `for_conditional=true` (handles `\noexpand` and CS
-/// `\let` to tokens specially), and `fully_expand` for `\if` and `\ifcat` ([`conditional_opens`]).
+/// `\let` to tokens specially), and `fully_expand` for `\if` and `\ifcat` (`conditional_opens`).
 pub fn read_x_token(
   toplevel_opt: Option<bool>,
   for_conditional: bool,
@@ -3080,7 +3080,8 @@ pub fn read_x_token(
         // (the test reads a robust command's `\protect`, and the command is left to run: [`conditional_opens`])
         Outcome::Closed => {
           unread_one(token);
-          return Ok(Some(T_CS!("\\relax")));
+          let protect = T_CS!("\\relax");
+          return Ok(Some(protect));
         },
         Outcome::Invoke(defn) => {
           if READING_OPERAND.get()
