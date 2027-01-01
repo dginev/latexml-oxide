@@ -32,10 +32,24 @@ LoadDefinitions!({
   def_macro_noop("\\xspaceremoveexception{}")?;
 });
 
+/// The commands among the exceptions (xspace.sty:47-52), compared by meaning.
+const COMMANDS: [&str; 7] = [
+  "\\/",
+  "\\ ",
+  "\\space",
+  "\\@xobeysp",
+  "\\footnote",
+  "\\footnotemark",
+  "\\xspace",
+];
+
 /// Is `t` an exception (`\@xspace@exceptions@tlp`, xspace.sty:47-52; `\ifx`ed, :114-123)?
 fn is_exception(t: &Token) -> bool {
   // (what `\xspaceaddexceptions` added: hyperref.sty:4068-4081's `\Hy@xspace@end,\hyper@linkend,\hyper@anchorend`)
   if added_exceptions().iter().any(|e| x_equals(t, e)) {
+    return true;
+  }
+  if t.get_catcode().is_active_or_cs() && COMMANDS.iter().any(|cs| x_equals(t, &T_CS!(*cs))) {
     return true;
   }
   let t = meant(t);
@@ -43,20 +57,8 @@ fn is_exception(t: &Token) -> bool {
     // `\bgroup\egroup\@sptoken`: a brace, and a pending space token (after a `]`-delimited argument, `\bazA[x] and`),
     // which Perl doubles (pdflatex: one space; glossaries' `\gls{potato} and`, structure/glossary golden)
     Catcode::BEGIN | Catcode::END | Catcode::SPACE => true,
-    // (`\check@icr`, `\xspace@check@icr`, ends the argument of `\textit`, latex.ltx:14207: `\textit{\foo}.`)
-    Catcode::CS => t.with_str(|s| {
-      matches!(
-        s,
-        "\\/"
-          | "\\ "
-          | "\\space"
-          | "\\@xobeysp"
-          | "\\footnote"
-          | "\\footnotemark"
-          | "\\check@icr"
-          | "\\xspace"
-      )
-    }),
+    // (`\xspace@check@icr`, latex.ltx:14207, ends `\textit`'s argument: `\textit{\foo}.`; by name, as ours is empty)
+    Catcode::CS => t.with_str(|s| s == "\\check@icr"),
     // Punctuation, and the non-breaking space
     _ => t.with_str(|s| {
       matches!(
@@ -68,7 +70,7 @@ fn is_exception(t: &Token) -> bool {
 }
 
 /// Does `\xspace` expand `t` to look behind it (xspace.sty:106-109)? A conditional's `\fi` or `\else`, `\expandafter`, and
-/// the document's or a raw file's macros. A macro of LaTeXML's own is not the text TeX expands there but stands for an
+/// the document's or a raw file's macros. A macro of LaTeXML's own is not the text TeX expands there and may stand for an
 /// unexpandable token of TeX's, which takes the space: `\lx@empty` for the `\null` after a number (latex.ltx:14910).
 fn expands_behind(t: &Token) -> Result<bool> {
   Ok(lookup_definition(t)?.is_some_and(|defn| {

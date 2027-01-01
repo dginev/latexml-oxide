@@ -1,6 +1,6 @@
-% mechanism: svjour3.cls:303 `\def\email#1{\emailname: #1}`, svmult.cls:2304 `\emailname: \url{#1}`: the address is not braced,
+% mechanism: svjour3.cls:303 `\def\email#1{\emailname: #1}`: the address is not braced,
 %   so `\email\texttt{…}` gives `\texttt` what follows
-% witness: 1912.10952, 2106.08878, 2209.14271 (svjour3); 0910.4836, 0910.4865, 1104.4874 (svmult)
+% witness: 1912.10952, 2106.08878, 2209.14271
 % oracle:  pdflatex with 1912.10952's svjour3.cls 0 errors: "Ann Able Univ A, E-mail: ann@a.org", "Bob Baker, E-mail: bob@b.org Univ B"
 % engines: rust MAIN1784: 4 errors, the same page; 0.8.0: 0 errors
 % expect:  0 errors, each address its author's
