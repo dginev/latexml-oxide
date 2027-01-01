@@ -84,7 +84,7 @@ fn join_the_kernel() -> Result<()> {
   Ok(())
 }
 
-/// Is the float that begins one of LaTeX's `\@float` or `\@dblfloat` (latex.ltx:17415-17424, which leave `\caption`
+/// Is the float that begins one of LaTeX's `\@float` or `\@dblfloat` (latex.ltx:17413-17421, which leave `\caption`
 /// alone), by the command or as `\begin{@float}`? Its frame says which environment began it.
 fn opened_by_latex_float() -> bool {
   let bare_end = is_value_bound("lx@env@bare@end", Some(0))
