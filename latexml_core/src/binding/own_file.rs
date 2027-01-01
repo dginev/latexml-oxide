@@ -12,7 +12,7 @@ use crate::{
     content::*,
   },
   common::{
-    arena::{self, SymStr},
+    arena,
     error::{Result, SuppressLogOutputGuard, resource_fatal_latched, unlatch_runaway_fatal},
     object::Object,
     store::Stored,
@@ -553,9 +553,10 @@ pub fn gives_form(code: &str, original: &str, name: &str, body: &Tokens) -> bool
 /// The formats of citations and numbers whose setting the copy `code` may state on a line of its own ([`states_itself`]):
 /// `\bibpunct{…}…`, `\the<ctr>{…}`, `\the<ctr>}{…}`, each with all the groups after it (the copy has one of these more often too
 /// where it has a setting with fewer more often).
-fn formats_stated(code: &str, original: &str) -> HashSet<SymStr> {
+fn formats_stated(code: &str, original: &str) -> HashSet<Token> {
   static STARTS: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+)\}?[\[{]").expect("a valid pattern"));
+  let braces = only_braces(code);
   let mut formats: HashMap<&str, bool> = HashMap::default();
   let mut compared = HashSet::default();
   let mut stated = HashSet::default();
@@ -568,30 +569,25 @@ fn formats_stated(code: &str, original: &str) -> HashSet<SymStr> {
       sets_citations(&name) || is_number_form(&name)
     });
     if is_format {
-      let setting = &code[whole.start()..groups_end(code, whole.end() - 1)];
+      let setting = &code[whole.start()..groups_end(&braces, whole.end() - 1)];
       if compared.insert(setting) && states_itself(code, original, setting) {
-        stated.insert(arena::pin(name.as_str()));
+        stated.insert(T_CS!(name.as_str()));
       }
     }
   }
   stated
 }
 
-/// Where the groups `[…]`, `{…}` that begin at `from` in the unspaced `code` end.
-fn groups_end(code: &str, from: usize) -> usize {
-  let (mut end, mut depth, mut bracket, mut escaped) = (from, 0_usize, false, false);
-  for (at, byte) in code.bytes().enumerate().skip(from) {
-    if escaped {
-      escaped = false;
-      continue;
-    }
+/// Where the groups `[…]`, `{…}` that begin at `from` in an unspaced code end, by its `braces` ([`only_braces`]).
+fn groups_end(braces: &str, from: usize) -> usize {
+  let (mut end, mut depth, mut bracket) = (from, 0_usize, false);
+  for (at, byte) in braces.bytes().enumerate().skip(from) {
     match byte {
       b'{' => depth += 1,
       b'}' if depth > 0 => depth -= 1,
       b'[' if depth == 0 && !bracket => bracket = true,
       b']' if depth == 0 && bracket => bracket = false,
       _ if depth == 0 && !bracket => break,
-      b'\\' => escaped = true,
       _ => {},
     }
     if depth == 0 && !bracket {
@@ -626,6 +622,14 @@ pub fn copies_and_originals() -> Vec<(String, Option<String>)> {
     .collect()
 }
 
+/// `code`, each byte in its place, with blanks for its `\\`, `\{` and `\}`: `\{` opens no group.
+fn only_braces(code: &str) -> String {
+  code
+    .replace(r"\\", "  ")
+    .replace(r"\{", "  ")
+    .replace(r"\}", "  ")
+}
+
 /// The code `code`, a file's, gives to the document's beginning in no definition or option of its own.
 pub fn begin_document_code(code: &str) -> String {
   static HOOKS: LazyLock<Regex> = LazyLock::new(|| {
@@ -634,11 +638,8 @@ pub fn begin_document_code(code: &str) -> String {
     )
     .expect("a valid pattern")
   });
-  // (the braces open at each byte's end; `\{` opens none)
-  let braces = code
-    .replace(r"\\", "  ")
-    .replace(r"\{", "  ")
-    .replace(r"\}", "  ");
+  // (the braces open at each byte's end)
+  let braces = only_braces(code);
   let mut depth = 0_i64;
   let depths: Vec<i64> = braces
     .bytes()
@@ -666,12 +667,12 @@ fn sets_citations(t: &Token) -> bool {
 }
 
 /// Does running `code` reach one of the formats `stated` ([`formats_stated`]), in it or in a raw file's macro it names?
-fn reaches_a_format(code: &Tokens, stated: &HashSet<SymStr>) -> bool {
+fn reaches_a_format(code: &Tokens, stated: &HashSet<Token>) -> bool {
   let mut seen = HashSet::default();
   let mut waiting = vec![code.clone()];
   while let Some(code) = waiting.pop() {
     for t in code.unlist_ref() {
-      if stated.contains(&t.get_cs_name()) {
+      if stated.contains(t) {
         return true;
       }
       if seen.insert(meaning_key(t))
@@ -719,7 +720,7 @@ fn formats_set_by(
   hooks: Tokens,
   code: &str,
   original: &str,
-  stated: &HashSet<SymStr>,
+  stated: &HashSet<Token>,
 ) -> Result<Vec<Token>> {
   // (assignments are not made, so a loop may not end)
   const MOST_READS: usize = 100_000;
@@ -777,7 +778,7 @@ fn formats_set_by(
 fn read_formats(
   code: &str,
   original: &str,
-  stated: &HashSet<SymStr>,
+  stated: &HashSet<Token>,
   formats: &mut Vec<(Tokens, Tokens)>,
 ) -> Result<()> {
   let mut set = |what: Tokens, format: Tokens| {
@@ -1242,7 +1243,7 @@ mod tests {
     let stated = |code: &str| {
       let mut names: Vec<String> = formats_stated(&unspaced(code), original)
         .into_iter()
-        .map(arena::to_string)
+        .map(|name| name.to_string())
         .collect();
       names.sort();
       names
