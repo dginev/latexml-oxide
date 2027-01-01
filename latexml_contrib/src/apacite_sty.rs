@@ -143,7 +143,7 @@ const NATBIBEMU_COMMANDS: &[&str] = &[
 ];
 
 LoadDefinitions!({
-  // Options (apacite.sty:67-180, defaults :181-182 `\ExecuteOptions{apaciteclassic,…,doi,…}` above): `nodoi`
+  // Options (apacite.sty:67-180, defaults :181-182 `\ExecuteOptions{apaciteclassic,…,doi,…}`): `nodoi`
   // (:134-135) drops the DOIs `{APACrefDOI}` holds; the citation mode — `apaciteclassic` (the default), `natbibemu`,
   // `natbibapa`, `nocitation` (:71-110, each clearing the others' flags) — chooses which `\cite` the package defines
   // (below); the others choose layout and the author index, which this binding does not build.
@@ -179,6 +179,10 @@ LoadDefinitions!({
       Let!("\\ifciteindex", "\\@undefined");
     }
   }
+  // apacite.sty:1199, :1236 `\def\thebibliography`, `\def\endthebibliography`, whatever the options: a definition made before
+  // the package (2104.10674's shape) ends there; the kernel's environment stands for apacite's.
+  Let!("\\thebibliography", "\\lx@kernel@thebibliography");
+  Let!("\\endthebibliography", "\\saved@endthebibliography");
   // (apacite.bst writes every entry a year, `\bibnodate` "n.d." without one, so natbib's own commands print it too)
   keep_date_place(DATE_PLACE_KEPT);
   // apacite-generated .bbl entries routinely contain `\url{...}` even when the user's main

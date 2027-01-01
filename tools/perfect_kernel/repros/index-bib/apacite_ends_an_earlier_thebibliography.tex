@@ -1,0 +1,28 @@
+% mechanism: apacite.sty:1199 and :1236 define \thebibliography and \endthebibliography outright, whatever its options: an environment
+%          made before the package ends there. Ours left the earlier one
+% witness: 2104.10674 (the same with natbib: a class without the environment, the paper's own in its preamble)
+% oracle:  pdflatex 0 errors, "T (Smith, 2001). References Entry one"
+% engines: rust MAIN1786 and MAIN1788 = "OLD" on the page; 0.8.0 right
+% status:  GREEN BINDGAPS4 (apacite_sty.rs)
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `OLD`
+% row:     lacks `<itemize`
+% row:     has `<title>References</title>`
+% row:     count 1 `<bibitem `
+% row:     has `<bibblock> Entry one </bibblock>`
+\begin{filecontents*}[overwrite]{nobib.cls}
+\ProvidesClass{nobib}\LoadClass{minimal}
+\let\@listi\relax\newcounter{section}\def\thesection{\arabic{section}}\newcommand\newblock{}\newcommand\refname{REFS}
+\def\section{\@startsection{section}{1}{0pt}{1ex}{1ex}{\bfseries}}\let\sectionmark\@gobble
+\end{filecontents*}
+\documentclass{nobib}
+\newenvironment{thebibliography}[1]{OLD\list{}{}}{\endlist}
+\def\@fnsymbol#1{X}
+\usepackage{apacite}
+\begin{document}
+T \cite{a}.
+\begin{thebibliography}{10}
+\bibitem[\protect\citeauthoryear{Smith}{Smith}{2001}]{a} Entry one
+\end{thebibliography}
+\end{document}
