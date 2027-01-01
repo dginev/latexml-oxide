@@ -1,0 +1,17 @@
+% mechanism: a binding writes `\ver@<file>` itself for the files it stands for (thmtools's, a biblatex.sty asked for by a path), and a
+%   name our code makes while a class loads is an addition `\@ifundefined` calls undefined (OD 1571); a load record is not.
+% witness: 2205.04544 (its `.bbl` asks `\@ifundefined{ver@biblatex.sty}` and stops: no bibliography)
+% oracle:  pdflatex 0 `!`: "there, loaded" five times, "missing, not" for natbib
+% engines: rust MAIN1788 "missing, loaded" for the first four
+% expect:  as pdflatex
+% status:  GREEN (KNOWNCAUSEA)
+% folder:  load_marks_parts
+% requires: thmtools.sty biblatex.sty
+% row:     errors 0
+% row:     has `<p>there, loaded; there, loaded; there, loaded; there, loaded; there, loaded; missing, not.</p>`
+\documentclass{load_marks_of_a_class}
+\makeatletter
+\def\Q#1{\@ifundefined{ver@#1.sty}{missing}{there}, \@ifpackageloaded{#1}{loaded}{not}}
+\begin{document}
+\Q{biblatex}; \Q{thm-patch}; \Q{thm-kv}; \Q{aliasctr}; \Q{amsthm}; \Q{natbib}.
+\end{document}

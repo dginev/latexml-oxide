@@ -131,11 +131,12 @@ LoadDefinitions!({
   // conditional as `\ifx`'s second token (KNOWN_PERL_ERRORS #468). Guards
   // `perfect_kernel_batch78t::{subfigure_empty_optional_is_a_numbered_panel,
   // subfigure_caption_is_not_the_documents_caption}`.
+  // The body is a group (subfigure.sty:245 `\hbox{#4}`), as subfig's.
   DefMacro!("\\subfigure[][]{}", sub[(short, caption, body)] {
     Ok(subfloat_tokens(subfloat_builder("\\lx@subfigure@"), short, caption, body))
   });
   DefMacro!("\\lx@subfigure@{}{}",
-    r"\begin{@subfigure}\iffiguretopcap\else\addtocounter{figure}{1}\fi\ifsubfiguretopcap\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{#1#2}{#2#1}\iffiguretopcap\else\addtocounter{figure}{-1}\fi\end{@subfigure}\lx@subfloat@done");
+    r"\begin{@subfigure}\iffiguretopcap\else\addtocounter{figure}{1}\fi\ifsubfiguretopcap\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{#1{#2}}{{#2}#1}\iffiguretopcap\else\addtocounter{figure}{-1}\fi\end{@subfigure}\lx@subfloat@done");
 
   // After each subfloat: nothing (an empty macro, so a paper without ccaption reads the tokens it always did), unless
   // a package counts the subfloats on (ccaption's `[subfigure]` continued figures, ccaption_sty.rs, which may load
@@ -159,7 +160,7 @@ LoadDefinitions!({
     Ok(subfloat_tokens(subfloat_builder("\\lx@subtable@"), short, caption, body))
   });
   DefMacro!("\\lx@subtable@{}{}",
-    r"\begin{@subtable}\iftabletopcap\else\addtocounter{table}{1}\fi\ifsubtabletopcap\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{#1#2}{#2#1}\iftabletopcap\else\addtocounter{table}{-1}\fi\end{@subtable}\lx@subfloat@done");
+    r"\begin{@subtable}\iftabletopcap\else\addtocounter{table}{1}\fi\ifsubtabletopcap\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{#1{#2}}{{#2}#1}\iftabletopcap\else\addtocounter{table}{-1}\fi\end{@subtable}\lx@subfloat@done");
 
   // {@subtable} environment — Perl: subfigure.sty.ltxml L172-179
   DefEnvironment!("{@subtable}",

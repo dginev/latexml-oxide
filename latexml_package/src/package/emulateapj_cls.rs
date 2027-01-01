@@ -191,7 +191,10 @@ LoadDefinitions!({
   // (OXIDIZED_DESIGN_DIVERGENCES #664; e2: `\tablehead{…}` `\tablecaption{…\label{t1}}`; 1104.2619). In a `{longtable}` of the document's own the `\tablehead` prints it too, numbered
   // (1810.10130), while the longtable has no caption.
   DefMacro!("\\lx@deluxe@longtable@caption{}", r"\gdef\lx@deluxe@caption{#1}\caption{#1}");
-  DefMacro!("\\enddata", r"\iflx@deluxetable@data\crcr\fi");
+  // (its `\crcr` in a macro: in the text `\iflx@deluxetable@data` skips it would end a longtable's cell, tex.web §342;
+  // the copies papers ship have `\def\enddata{\relax}`; 1405.7003, 1204.0028)
+  DefMacro!("\\lx@eapj@enddata", r"\crcr");
+  DefMacro!("\\enddata", r"\iflx@deluxetable@data\expandafter\lx@eapj@enddata\fi");
   DefMacro!("\\lx@eapj@end@deluxetable",
     r"\iflx@deluxetable@data\expandafter\@firstofone\else\expandafter\@gobble\fi
 {\crcr\hline\global\lx@deluxetable@datafalse\lx@end@alignment\@end@deluxetabular\egroup}\lx@eapj@labels

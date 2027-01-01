@@ -1,0 +1,43 @@
+% mechanism: the lock (LaTeXML's own, Perl State.pm:502-517) refuses a file's `\enumerate` and the paper's `\title`, so their bodies
+%   do not run. In TeX the names they set are undefined until then (latex.ltx:1296, 1729): they are the paper's to define, and
+%   `\@ifundefined` says so; one a body sets by `\let` has, where it is used, the meaning it would copy (tex.web §1221).
+% witness: 1106.2325 (lawmin.sty `\let\labelprimes@\b@selp`: 101 Errors and a Fatal)
+% oracle:  pdflatex 0 `!`: "Text My own words. n, p, q1, 3.0pt, x, r, env, s, box, z." and the lines below
+% engines: rust 0.8.0 and MAIN1788 12 Errors, `\Title` printed nothing without one; Perl prints "My own words"
+% expect:  errors 0
+% status:  GREEN (KNOWNCAUSEA)
+% row:     errors 0
+% row:     has `<p>Text My own words. n, p, q1, 3.0pt, x, r, env, s, box, z.</p>`
+% row:     has `<text font="bold">Thm 1</text>`
+% row:     has `<p>Asked: free, free, free, free, free, free, taken, taken.</p>`
+% row:     has `<p>V S, S, S, x;, x y, x, 7, yes, no, ’, u.</p>`
+% row:     has `<p>Set: Tt, (Tt), taken, new, Ann.</p>`
+\documentclass{article}
+\usepackage{names_a_refused_body_sets}
+\makeatletter
+\def\title#1{\gdef\Title{#1}\gdef\Later{(#1)}}
+\def\current{old}\def\author#1{\let\kept\current\gdef\who{#1}}\def\current{new}\author{Ann}
+\newcommand{\Title}{My own words}
+\newcommand\cA{n}
+\providecommand\cB{p}
+\providecommand*\cC[1]{q#1}
+\newlength\cD \setlength\cD{3pt}
+\NewDocumentCommand\cE{}{x}
+\DeclareRobustCommand\cF{r}
+\newenvironment{cG}{env}{}
+\newtheorem{cH}{Thm}
+\@ifundefined{cI}{\def\cI{s}}{}
+\newsavebox\cJ \sbox\cJ{box}
+\ProvideDocumentCommand\cK{}{z}
+\def\Q#1{\@ifundefined{#1}{free}{taken}}
+\edef\asked{\Q{aDef}, \Q{aGdef}, \Q{bLet}, \Q{ifbTrue}, \Q{Later}, \Q{cL}, \Q{plain}, \Q{cA}}
+\begin{document}
+Text \Title. \cA, \cB, \cC{1}, \the\cD, \cE, \cF, \begin{cG}\end{cG}, \cI, \usebox\cJ, \cK.
+\begin{cH}Body.\end{cH}
+Asked: \asked.
+\begin{enumerate}
+\item V \bLet, \bEq, \bGlob, x\bChar, x\bActive y, x\bRelax, \the\bReg, \ifbTrue yes\else no\fi, \ifbFalse yes\else no\fi,
+\edef\x{\labelprimes@}\x, \ifx\bUndef\undefined u\else d\fi.
+\end{enumerate}
+\title{Tt}Set: \Title, \Later, \Q{Later}, \kept, \who.
+\end{document}

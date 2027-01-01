@@ -1,0 +1,23 @@
+% oracle:  pdflatex (0 `!`), the sizes of the rows
+% engines: rust MAIN1799 = these sizes
+% expect:  `width=!` after a size takes it back, and the `\setkeys{Gin}` default it replaced stays away (graphicx.sty:203-215);
+%          a size before a turn is applied there and is no repeat (C); two sizes and a `scale` stay (D E)
+% status:  GREEN (MAIN1799, SIZEKEYS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=602x301. B=57x28.`
+% row:     has `C=85x171. D=85x57. E=85x43.`
+% row:     has `options="scale=.5,width=85.35826pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx,calc}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+{\setkeys{Gin}{width=4cm}%
+\size{A}{\includegraphics[width=1cm\textwidth,width=!]{wide_600x300.png}}
+\size{B}{\includegraphics[width=2cm,width=!,height=1cm]{wide_600x300.png}}}
+\size{C}{\includegraphics[width=2cm,angle=90,width=3cm]{wide_600x300.png}}
+\size{D}{\includegraphics[height=2cm,scale=.5,width=3cm]{wide_600x300.png}}
+\size{E}{\includegraphics[scale=.5,width=3cm]{wide_600x300.png}}
+
+\includegraphics[scale=.5,width=3cm]{wide_600x300.png}
+\end{document}

@@ -1,0 +1,31 @@
+% mechanism: our eqnarray, subeqnarray, IEEEeqnarray and equationarray ended by `\end@eqnarray`, Perl's name
+%   (latex_constructs.pool.ltxml:2218, 2286), which neither latex.ltx (15750-15799) nor a package has: a class that defines it
+%   for itself broke every display.
+% witness: quant-ph0608035 (crc1-2e.sty: 101 Errors and a Fatal), 0904.4716 (jfaa2e.sty: 25 Errors)
+% oracle:  pdflatex 0 `!`: a1=1; a2=2; a3=3; a4=4; a5=5a; a6=5b; a7=6; a9=7a; b1=7b; b2=8; b3=9; b4=10; b5=11; b8=12;
+% engines: rust MAIN1788 31 Errors, the numbers from the third display on wrong
+% expect:  as pdflatex, and as its twin without the definition (…_CONTROL.tex)
+% status:  GREEN (KNOWNCAUSEA)
+% requires: subeqnarray.sty IEEEtrantools.sty eqnarray.sty
+% row:     errors 0
+% row:     page `a1=1; a2=2; a3=3; a4=4; a5=5a; a6=5b; a7=6; a9=7a; b1=7b; b2=8; b3=9; b4=10; b5=11; b8=12;`
+\documentclass{article}
+\makeatletter
+\def\end@eqnarray{\@@eqncr\egroup$$\global\@ignoretrue}
+\makeatother
+\usepackage{amsmath,subeqnarray,IEEEtrantools,eqnarray}
+\newcommand\be{\begin{eqnarray}}\newcommand\ee{\end{eqnarray}}
+\begin{document}
+\begin{eqnarray}a&=&b\label{a1}\\c&=&d\nonumber\\e&=&f\label{a2}\end{eqnarray} Aone.
+\begin{eqnarray*}a&=&b\\c&=&d\end{eqnarray*} Atwo.
+{\eqnarray a&=&b\label{a3}\endeqnarray} Athree.
+\be a&=&b\label{a4}\ee Afour.
+\begin{subequations}\begin{eqnarray}a&=&b\label{a5}\\c&=&d\label{a6}\end{eqnarray}\end{subequations} Afive.
+\begin{tabular}{p{5cm}}\begin{eqnarray}a&=&b\label{a7}\end{eqnarray}\\ \end{tabular} Asix.
+\begin{subeqnarray}\label{a8}a&=&b\slabel{a9}\\c&=&d\slabel{b1}\end{subeqnarray} Aseven.
+\begin{IEEEeqnarray}{rCl}a&=&b\label{b2}\\c&=&d\label{b3}\end{IEEEeqnarray} Aeight.
+\begin{equationarray}{rcl}a&=&b\label{b4}\\c&=&d\label{b5}\end{equationarray} Anine.
+
+\begin{equation}z\label{b8}\end{equation}
+a1=\ref{a1}; a2=\ref{a2}; a3=\ref{a3}; a4=\ref{a4}; a5=\ref{a5}; a6=\ref{a6}; a7=\ref{a7}; a9=\ref{a9}; b1=\ref{b1}; b2=\ref{b2}; b3=\ref{b3}; b4=\ref{b4}; b5=\ref{b5}; b8=\ref{b8};
+\end{document}

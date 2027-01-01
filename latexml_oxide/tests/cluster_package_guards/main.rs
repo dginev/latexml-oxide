@@ -791,6 +791,8 @@ mod perfect_kernel_batchkb2;
 mod perfect_kernel_batchkey1;
 /// KLUDGE1101: a failed alignment cell or wrapped formula gets Perl's fallback layout (`parse_kludge`; issue 1101).
 mod perfect_kernel_batchkludge1101;
+/// KNOWNCAUSEA: a class binding loads the table packages its class loads (`\extrarowheight`, `\newcolumntype`).
+mod perfect_kernel_batchknowncausea;
 /// LABELWHERE: a reference to an unnumbered theorem prints its section's number (OD #813).
 mod perfect_kernel_batchlabelwhere;
 /// LASTBOX: a box 0pt wide never breaks its line in the HTML page (easybmat's dotted lines).

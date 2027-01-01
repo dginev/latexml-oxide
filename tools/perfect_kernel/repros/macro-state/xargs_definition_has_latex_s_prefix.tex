@@ -1,0 +1,33 @@
+% mechanism: a command of xargs takes a blank line in its arguments: with a description of its optional ones it is `\long` unless starred
+%          (xargs.sty:97-99, :201-212), without one it has the prefix of the last declarator (`\@argdef`, :221; latex.ltx:1229-1233);
+%          each `addprefix` adds to it (:71-75, the manual's example)
+% witness: synthetic (row XARGSLONG)
+% oracle:  pdflatex (TeX Live 2025) 0 errors; 3, 4 `\long macro`, 5 `\protected\long macro`, 6 `\protected macro`
+% engines: rust MAIN1796 = 4 errors, "1 y; 2 y;" (`\pretocmd` rebuilds the command from its `\meaning`), "4 macro; 5 undefined; 6 macro;"
+% status:  RED (MAIN1796) -> GREEN (KNOWNCAUSEC)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>1 Pax</p>`
+% row:     has `<p>y; 2 Pbx</p>`
+% row:     has `<p>y; 3 “long macro; 4 “long macro; 5 “protected“long macro; 6 “protected macro;</p>`
+\documentclass{article}
+\usepackage{etoolbox,xargs}
+\newcommand\ra{}\renewcommandx{\ra}[1]{a#1}\pretocmd\ra{P}{}{F}
+\providecommandx{\rb}[1]{b#1}\pretocmd\rb{P}{}{F}
+\newcommandx{\rc}[2][2=d]{c#1#2}
+\DeclareRobustCommandx{\rd}[1]{d#1}
+\begingroup
+\newcommandx*\re[1][addprefix=\global,addprefix=\long,addprefix=\protected]{e#1}
+\endgroup
+\newcommandx*\rf[1][addprefix=\protected]{f#1}
+\makeatletter
+\def\prefix#1{\expandafter\first\meaning#1:\first}
+\def\first#1:#2\first{\detokenize{#1}}
+\begin{document}
+1 \ra{x
+
+y}; 2 \rb{x
+
+y};
+3 \expandafter\prefix\csname\string\rc\endcsname; 4 \expandafter\prefix\csname rd \endcsname; 5 \prefix\re; 6 \prefix\rf;
+\end{document}

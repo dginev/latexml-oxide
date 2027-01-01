@@ -1,0 +1,16 @@
+% witness: 2512.04958 (an algorithm2e keyword without a name gave the empty `\csname` a text, printed round every delimiter)
+% oracle:  pdflatex 0 errors, |x| |y| |z| |u| |v| (mathtools.sty:886-892: no size, or a blank one, builds no name)
+% engines: rust 0.8.0 and MAIN1799 0 errors, "BAD" before each delimiter of the first three
+% expect:  0 errors; no "BAD"
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     lacks `BAD`
+% row:     count 3 `tex="\lvert `
+% row:     has `tex="\bigl\lvert v\bigr\rvert"`
+\documentclass{article}
+\usepackage{mathtools}
+\expandafter\def\csname\endcsname{BAD}
+\DeclarePairedDelimiter\abs\lvert\rvert
+\begin{document}
+$\abs{x}$ $\abs[]{y}$ $\abs[ ]{z}$ $\abs*{u}$ $\abs[\big]{v}$
+\end{document}

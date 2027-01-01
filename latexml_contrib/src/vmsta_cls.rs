@@ -29,6 +29,8 @@ const VMSTA: crate::shipped_class::RawRead = crate::shipped_class::RawRead {
 
 LoadDefinitions!({
   if !crate::shipped_class::read_raw(&VMSTA)? {
+    // (without a copy of the class: vmsta.cls:152, 1806.03850's)
+    RequirePackage!("array");
     return Ok(());
   }
   // The e-mails and addresses are the authors' contacts. The class prints them only from its title page: an e-mail

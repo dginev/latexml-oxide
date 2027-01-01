@@ -1,0 +1,32 @@
+% witness: 2402.06231 (a tikzpicture with `&&` in a `\subfloat` in a table's cell, 14 errors)
+% oracle:  pdflatex 0 errors (subfig.sty:371, fr-subfig.sty:192 `\hbox{#4}`): every panel in its cell, no caption bold or italic, k=1d
+% engines: rust 0.8.0 21 errors, MAIN1799 23
+% expect:  0 errors; as pdflatex
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     count 1 `<caption><tag close=" ">(a)</tag>One</caption>`
+% row:     count 1 `<caption><tag close=" ">(c)</tag>Two</caption>`
+% row:     count 1 `<caption><tag close=" ">(d)</tag>Three</caption>`
+% row:     count 1 `<caption><tag close=" ">(a)</tag>Four</caption>`
+% row:     has `<text font="bold">D</text>`
+% row:     has `<text font="italic">E</text>`
+% row:     page `k=1d;`
+\documentclass{article}
+\usepackage{floatrow}
+\usepackage{subfig}
+\begin{document}
+\begin{figure}
+\begin{tabular}{cc}
+\subfloat[One]{\let\amp=&A} & \subfloat{\let\amp=&B}\\
+\sidesubfloat[Two]{\let\amp=&C} & \subfloat[][Three]{\label{k}\bfseries\let\amp=&D}\\
+\end{tabular}
+\caption{F}
+\end{figure}
+\begin{table}
+\caption{T}
+\begin{tabular}{cc}
+\subfloat[Four]{\itshape\let\amp=&E} & \subfloat{\let\amp=&G}\\
+\end{tabular}
+\end{table}
+k=\ref{k};
+\end{document}

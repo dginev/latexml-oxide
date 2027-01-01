@@ -1,0 +1,17 @@
+% witness: 1203.0900
+% oracle:  pdflatex 0 errors, "1. Tétel (Opt). A." (magyar.ldf:1019 makes the style `magyar-plain`, :1033 reads `\theorem@style`)
+% engines: rust 0.8.0 0 errors, MAIN1799 2
+% expect:  0 errors; the theorem; not checked: its head's order, ours "Tétel 1 (Opt)."
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
+% requires: magyar.ldf
+% row:     errors 0
+% row:     has `<tag role="typerefnum">Tétel 1</tag>`
+\documentclass{article}
+\usepackage[T1]{fontenc}\renewcommand{\encodingdefault}{T1}
+\usepackage[english,magyar]{babel}
+\usepackage{ntheorem}
+\theoremstyle{magyar-plain}
+\newtheorem{tetel}{T\'etel}
+\begin{document}
+\begin{tetel}[Opt] A.\end{tetel}
+\end{document}

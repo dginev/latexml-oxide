@@ -1,0 +1,14 @@
+% witness: a `\substack` in an `\edef`, colortbl loaded; `\usepackage[table]{xcolor}` the same
+% oracle:  pdflatex 12 errors (the `\edef` expands amsmath's alignment); Perl and 0.8.0 keep the alignment whole, 0 errors: a, b c, d over
+%          e, f
+% engines: rust MAIN1772 = 5 errors, then a stack overflow: no page; perl 0
+% expect:  0 errors; every letter, one equation
+% status:  RED (MAIN1772) -> GREEN (SELFALIGN)
+% row:     errors 0
+% row:     has `<td align="right"><Math mode="inline" tex="\displaystyle a\begin{subarray}{c}b\\&#10;c\end{subarray}\begin{subarray}{c}d\\&#10;e\end{subarray}"`
+% row:     has `<td align="left"><Math mode="inline" tex="\displaystyle f" text="f"`
+\documentclass{article}
+\usepackage{amsmath,colortbl}
+\begin{document}
+\begin{align*}a\edef\x{\substack{b\\ c}}\x\substack{d\\ e}& f\end{align*}
+\end{document}

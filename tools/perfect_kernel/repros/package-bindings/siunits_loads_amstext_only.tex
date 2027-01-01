@@ -1,0 +1,40 @@
+% witness: 1403.2752 (a table cell `by Equation }{2) with`)
+% oracle:  pdflatex 0 errors: the cells, "own(x)", "let(a,b)", and "no" for each package but amstext
+% engines: Perl 0 errors on the `}{` cell alone; rust 0.8.0 1 error (xcolor's `\colorlet`), MAIN1796 7 (and array's cell group), the document's own
+%          `\cancel`, `\colorlet`, `\ifstrempty` and `\GetTranslation` dropped, in 0.8.0 too
+% expect:  SIunits.sty:173 loads amstext and nothing else, so the document has no array, xcolor, cancel, translations
+% status:  RED (MAIN1796) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `a b c d k1=own(x);`
+% row:     page `a b c d k2=long;`
+% row:     page `k3=multi;`
+% row:     page `k4=let(a,b); k8=empty(a); k9=tr(b);`
+% row:     page `array=no; xcolor=no; cancel=no; translations=no; etoolbox=no; siunitx=no; expl3=no; amstext=yes; xparse=no;`
+\documentclass{article}
+\usepackage{longtable,booktabs,multirow,color}
+\usepackage{SIunits}
+\newcommand\cancel[1]{own(#1)}
+\newcommand\colorlet[2]{let(#1,#2)}
+\newcommand\ifstrempty[1]{empty(#1)}
+\newcommand\GetTranslation[1]{tr(#1)}
+\makeatletter
+\newcommand\loaded[1]{\@ifpackageloaded{#1}{yes}{no}}
+\makeatother
+\begin{document}
+\begin{tabular}{ll}a }{ b & c\\ d & k1=\cancel{x};\end{tabular}
+
+\begin{longtable}{ll}a }{ b & c\\ d & k2=long;\\\end{longtable}
+
+\begin{tabular}{ll}\toprule \multirow{2}{*}{m} & a }{ b\\ & k3=multi;\\\bottomrule\end{tabular}
+
+k4=\colorlet{a}{b};
+k8=\ifstrempty{a}; k9=\GetTranslation{b};
+
+array=\loaded{array}; xcolor=\loaded{xcolor}; cancel=\loaded{cancel}; translations=\loaded{translations};
+etoolbox=\loaded{etoolbox}; siunitx=\loaded{siunitx}; expl3=\loaded{expl3}; amstext=\loaded{amstext};
+xparse=\loaded{xparse};
+
+u1=\unit{5}{\cancel{\metre}}; u2=\unit{3.5}{\metre\usk\reciprocal\second}; u3=$221\usk\meter$;
+\end{document}
