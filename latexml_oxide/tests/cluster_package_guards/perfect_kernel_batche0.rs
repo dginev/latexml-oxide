@@ -3582,7 +3582,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // its callers' own reads fell)
   // (SMALLFIX11, 199 -> 201: an expl3 variable is one by its name alone (interface3 1.1); is a counter a list's, with a
   // `\label<ctr>`)
-  ("latexml_core/src/state.rs", 201),
+  ("latexml_core/src/state.rs", 198),
   // (HANDBACKBLOCK, 84 -> 85: a salvaged box is a paragraph end by the definition that built it, `\lx@normal@par`, as
   // `is_list_tail_transparent` reads it; no token is read)
   // (HANDBACKBLOCK round 1, 85 -> 86: the text a `$` opened in math is known the same way, by its definition,
