@@ -1,0 +1,15 @@
+% witness: synthetic (amsppt.sty:309-329 set title, author and affiliation in `\tenpoint`; a paper that ends in `\eightpoint`)
+% oracle:  pdftex this file: 0 errors; title and author in the 10pt fonts, "small end" in 8pt
+% engines: rust 0.8.0, MAIN1814, AMSPPTSTORESr0 title, author and address at fontsize="80%"
+% expect:  0 errors, the front matter in the document's size
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     has `<title>Title words</title>`
+% row:     has `<personname>Ann Smith</personname> <contact name="Address: " role="address">First Street</contact>`
+% row:     has `<text fontsize="80%">small end.</text>`
+\input amstex
+\documentstyle{amsppt}
+\topmatter\title Title words\endtitle\author Ann Smith\endauthor\address First Street\endaddress\endtopmatter
+\document
+Body words.
+\eightpoint small end.
+\enddocument

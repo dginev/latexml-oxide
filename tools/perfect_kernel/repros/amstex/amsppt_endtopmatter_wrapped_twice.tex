@@ -1,0 +1,23 @@
+% witness: synthetic (an own `\endtopmatter`, and a second one that calls it, each before a `\topmatter`)
+% oracle:  pdftex this file: 0 errors; "First line", the body, "First line", "Second line" (the own commands print no title or author)
+% engines: rust 0.8.0 and MAIN1814 0 E; AMSPPTSTORESr0 Fatal:Timeout:PushbackLimit, the document lost
+% expect:  0 errors; each own `\endtopmatter` calls the one it found, after our front matter
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     has `<title>Two top matters</title>`
+% row:     count 2 `First line`
+% row:     count 1 `Second line`
+% row:     has `Ann Smith`
+% row:     has `Bob Jones`
+% row:     has `More words.`
+\input amstex
+\documentstyle{amsppt}
+\def\endtopmatter{\centerline{First line}}
+\topmatter\title Two top matters\endtitle\author Ann Smith\endauthor\endtopmatter
+\let\oldend\endtopmatter
+\def\endtopmatter{\oldend\centerline{Second line}}
+\document
+Body words.
+
+\topmatter\author Bob Jones\endauthor\endtopmatter
+More words.
+\enddocument

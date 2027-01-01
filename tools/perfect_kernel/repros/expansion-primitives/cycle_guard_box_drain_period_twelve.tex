@@ -5,7 +5,7 @@
 %          box(es) repeated 100+ times from input that repeats every 12 box(es)" (the stomach's guard has no backlog
 %          gate; the 9-letter variant Fatals on INT081C too)
 % expect:  0 errors; the 720,000 letters typeset
-% status:  RED (catalog only, row R CYCLESTOMACHDRAIN; no guard)
+% status:  RED (MAIN1810) -> GREEN (PENDINGLOW, OD #538); guarded, smaller, by the `eat` cell of cycle_guard_equal_items_in_memory
 \documentclass{article}
 \def\eat#1{\ifx#1\relax\else abcdefghijkl\expandafter\eat\fi}
 \def\A{aaaaaaaaaa}\edef\B{\A\A\A\A\A\A\A\A\A\A}\edef\C{\B\B\B\B\B\B\B\B\B\B}

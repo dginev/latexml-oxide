@@ -1,0 +1,22 @@
+% mechanism: expansion-primitives; 14,000 equal `\item`s in the argument of a macro: a window of 6 boxes from input that repeats but
+%          for the counters read, which the guard's token clock stopped (2,000,000 tokens), not its box clock
+% witness: synthetic (attack on the plan of PENDINGLOW, `k_items`)
+% oracle:  pdflatex 0 errors, every item and "After."
+% engines: rust 0.8.0, MAIN1810 = Fatal:Stomach:Recursion "a window of 6 box(es) … but for the register values read"
+% expect:  0 errors, 0 warnings, 0 fatals; every item (OD #538: a new low of the pending input starts both holds again)
+% status:  RED (0.8.0, MAIN1810) -> GREEN (PENDINGLOW)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 14000 `<item `
+% row:     has `After.`
+\documentclass{article}
+\newwrite\w \newcount\n
+\long\def\keep#1{#1}\def\gobble#1{}\def\gob{\expandafter\gobble\string}
+\immediate\openout\w=cycitems.tex \n=0 \immediate\write\w{\string\keep\gob\{\string\begin{itemize}}
+\loop\ifnum\n<14000 \immediate\write\w{\string\item\space a}\advance\n1 \repeat
+\immediate\write\w{\string\end{itemize}\gob\}}\immediate\closeout\w
+\begin{document}
+\input{cycitems}
+After.
+\end{document}

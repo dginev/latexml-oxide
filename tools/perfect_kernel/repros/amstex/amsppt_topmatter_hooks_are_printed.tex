@@ -1,0 +1,23 @@
+% witness: math9201256, math9204222, math9412232, math9506223, math9611222, math9611223 (amsppt.sty:526-542 run `\pretitle`, `\preauthor`, … in the title page)
+% oracle:  pdftex this file: 0 errors, "Journal 8 (1990), 1–20" and "Communicated by C. Editor" printed
+% engines: rust MAIN1809 0 E, both lines lost
+% expect:  both lines kept, each a paragraph of its own, none glued to the body nor its font left on
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<p>Journal 8 (1990), 1–20</p>`
+% row:     has `<text fontsize="80%">Communicated by C. Editor</text></p>`
+% row:     has `<p>Body words.</p>`
+\input amstex
+\documentstyle{amsppt}
+\def\pretitle{\noindent Journal 8 (1990), 1--20}
+\def\preauthor{\vskip 1pc}
+\def\predate{\eightpoint\centerline{Communicated by C. Editor}}
+\def\prepaper{}
+\topmatter
+\title Hooks\endtitle
+\author Ann Smith\endauthor
+\affil A University\endaffil
+\date May 1, 1999\enddate
+\endtopmatter
+\document
+Body words.
+\enddocument

@@ -1,0 +1,22 @@
+% mechanism: expansion-primitives; PiCTeX dots a grid whose unit is 0pt, so no dot comes nearer the end
+% witness: hep-th9811195 (its unit is `\displaywidth`, 0 here; row DISPLAYWIDTHZERO; the 0pt is written out here)
+% oracle:  pdftex "! TeX capacity exceeded, sorry [main memory size=5000000]"
+% engines: rust 0.8.0, MAIN1810, PENDINGLOW = Fatal:Stomach:Recursion "a window of 3 box(es)", within seconds
+% expect:  the same Fatal: an endless loop's pending input settles at a low, and then the hold runs out (OD #538)
+% status:  CONTROL (Fatal before and after)
+% requires: pictex.tex
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 1
+% row:     lacks `After.`
+\input pictex
+\hsize=15cm
+Text $$\dimen0=0pt\dimen1=4cm
+\hbox{\valign{\vfil#\vfil\bigskip&\hrule height 0pt #\vfil\cr
+\beginpicture\setcoordinatesystem units <0.4\dimen0,12.5\dimen1>
+\setplotarea x from -1 to +1 , y from 0 to 0.08
+\setdots \grid {10} {8} \setsolid
+\putrule from -1 0 to -1 -0.004
+\endpicture&b\cr}}$$
+After.
+\bye

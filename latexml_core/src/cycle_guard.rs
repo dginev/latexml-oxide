@@ -356,6 +356,41 @@ impl Persistence {
   }
 }
 
+/// The least input pending in memory ([`crate::gullet::read_position`]) during a run of repetition. Data stored in
+/// memory is a finite token list read to its end (tex.web §357), so eating it reaches a new low at every check; a loop
+/// reaches one finitely often. The low is the run's own: a store replayed in chunks fills the input again (OD #538).
+#[derive(Default)]
+pub struct PendingLow {
+  low:   Option<usize>,
+  /// The least amount sampled since the last check: it covers every phase of a period, which a check every 256 boxes
+  /// sees at shifting ones.
+  least: Option<usize>,
+}
+
+impl PendingLow {
+  /// Forget the run.
+  pub fn reset(&mut self) { *self = Self::default(); }
+
+  /// Note the input pending at a box.
+  #[inline]
+  pub fn sample(&mut self, pending: usize) {
+    self.least = Some(self.least.map_or(pending, |least| least.min(pending)));
+  }
+
+  /// Note a check that saw a repetition or not (`repeats`): whether the input pending since the last check fell below
+  /// the run's low. A check that sees none ends the run, as it ends [`Persistence`]'s.
+  pub fn fell(&mut self, repeats: bool) -> bool {
+    let least = self.least.take();
+    if !repeats {
+      self.low = None;
+      return false;
+    }
+    let before = self.low;
+    self.low = before.into_iter().chain(least).min();
+    before.is_some() && self.low < before
+  }
+}
+
 /// How many recent token spans [`SpanHistory`] keeps.
 const SPAN_CAP: usize = 1024;
 /// The largest input period, in boxes, [`SpanHistory::input_period`] looks for:
@@ -495,6 +530,41 @@ mod tests {
       h.push(1, if i % 11 == 10 { i / 11 } else { 0 });
     }
     assert_eq!(h.input_period(11), None);
+  }
+
+  /// OD #538: whether each check saw a new low, for the amounts sampled before it and whether it saw a repetition.
+  #[test]
+  fn a_store_eaten_falls_at_every_check_and_a_loop_settles() {
+    let falls = |checks: &[(&[usize], bool)]| {
+      let mut pending = PendingLow::default();
+      checks
+        .iter()
+        .map(|(samples, repeats)| {
+          samples.iter().for_each(|&n| pending.sample(n));
+          pending.fell(*repeats)
+        })
+        .collect::<Vec<_>>()
+    };
+    assert_eq!(
+      falls(&[(&[90, 80], true), (&[70, 60], true), (&[50, 0], true)]),
+      [false, true, true],
+      "data eaten"
+    );
+    assert_eq!(
+      falls(&[(&[3, 9], true), (&[6, 3], true), (&[9, 3, 6], true)]),
+      [false, false, false],
+      "a loop of three phases"
+    );
+    assert_eq!(
+      falls(&[
+        (&[9, 1], true),
+        (&[90], false),
+        (&[80], true),
+        (&[70], true)
+      ]),
+      [false, false, false, true],
+      "a store filled again: the last run's low is forgotten"
+    );
   }
 
   #[test]

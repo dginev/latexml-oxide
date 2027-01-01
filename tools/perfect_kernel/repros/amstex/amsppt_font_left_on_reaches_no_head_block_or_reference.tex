@@ -1,0 +1,39 @@
+% witness: math0404177, math0312255, alg-geom9709005, math0611809 (an end-of-proof font left on)
+% oracle:  pdftex this file: 0 errors; heads, blocks and reference in their own fonts (amsppt.sty:573-690, :856, :870)
+% engines: rust MAIN1809 0 E; the heads, the block headings and the whole reference lost
+% expect:  every title and the reference readable
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<title>Special</title>`
+% row:     has `<title>First</title>`
+% row:     has `<title>Second</title>`
+% row:     has `<title>Third</title>`
+% row:     has `<title>Fourth</title>`
+% row:     has `<title>Fifth</title>`
+% row:     has `<title>Theorem</title>`
+% row:     has `<title>Proof</title>`
+% row:     has `<title>Remark</title>`
+% row:     has `<title>Definition</title>`
+% row:     has `<title>Example</title>`
+% row:     has `<title>References</title>`
+% row:     has `<text class="ltx_bib_authors">A. Borel</text>, <text class="ltx_bib_paper" font="italic">Automorphic forms</text>`
+% row:     has `<text class="ltx_bib_year">1979</text>`
+\input amstex
+\documentstyle{amsppt}
+\font\fin=lasy8 at 15.4pt
+\document
+Body. \fin 2
+\specialhead Special\endspecialhead \rm Body. \fin 2
+\head First\endhead \rm Body. \fin 2
+\heading Second\endheading \rm Body. \fin 2
+\subhead Third\endsubhead \rm Body. \fin 2
+\subheading{Fourth} \rm Body. \fin 2
+\subsubhead Fifth\endsubsubhead \rm Body. \fin 2
+\proclaim{Theorem} Claimed.\endproclaim After. \fin 2
+\demo{Proof} Shown.\enddemo After. \fin 2
+\remark{Remark} Said.\endremark After. \fin 2
+\definition{Definition} Named.\enddefinition \fin 2
+\example{Example} Given.\endexample \fin 2
+\Refs
+\ref\key B\by A. Borel \paper Automorphic forms \jour Ann. Math. \vol 33 \yr 1979\pages 27--61\endref
+\endRefs
+\enddocument

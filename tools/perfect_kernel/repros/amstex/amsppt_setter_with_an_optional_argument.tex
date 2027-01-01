@@ -1,0 +1,19 @@
+% witness: synthetic (a setter that ends at amsppt's `\endaddress` and reads a `[…]` first)
+% oracle:  pdftex this file: 0 errors; "(a) First Street"
+% engines: rust MAIN1814 0 E, the address absent; AMSPPTSTORESr0 "[a]First Street"
+% expect:  0 errors; the document's command reads its own argument
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     has `(a) First Street`
+% row:     has `>Body words.</p>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\def\address[#1]#2\endaddress{\global\advance\addresscount@\@ne
+ \expandafter\gdef\csname address\number\addresscount@\endcsname{\noindent (#1) #2\par}}
+\catcode`\@=12
+\topmatter\title Title words\endtitle\author Ann Smith\endauthor
+\address[a]First Street\endaddress
+\endtopmatter
+\document
+Body words.
+\enddocument

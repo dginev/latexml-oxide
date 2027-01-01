@@ -8154,7 +8154,7 @@ rows are spaced), the notes are units (`Formatter::Units`, biblatex's `\newunit`
 
 **Rust** (batch 56jt, `latexml_post::make_bibliography::get_fmt_spec`, shared by every `.bib`
 bibliography): an editor follows the author in the name block after ", "; a website's title and
-its parenthesized type follow the name after a space, as does `software`'s type after its key; the
+its parenthesized type follow the name after a space (`software` is formatted as misc since 1775); the
 elements a row's path matches are joined — `ltx:bib-note` (`note`, `howpublished`, `addendum`,
 `annote`) as units with ". " (`Formatter::Units`, BibTeX's `new.block`, biblatex's `\newunit`),
 any other row's (`organization` + `institution` in `ltx:bib-organization`) as a list with ", "
@@ -11884,6 +11884,11 @@ Body $e^{\sort}$.
 pdflatex: "Body e^s.". Perl (with `--preload=ar5iv.sty` and the ar5iv bindings): 6 errors, the stub eating the rest of
 the document. Rust (62zg, biblatex_sty.rs): no global `\sort`. Witness 2609.39511 (97 errors). Guard
 `perfect_kernel_batch61::biblatex_leaves_sort_to_the_document`.
+
+The same binding's `\key` (biblatex.sty has none), `\keyword` (:1058-1060; biblatex.sty:9390 sets it in `\defbibfilter`'s
+group) and our `\except` (biblatex.sty:14485, in `\DefaultInheritance`'s) refused or overwrote a paper's own, and our `\keyword`
+took its words to the title page: none is defined in the document now (2405.09412, 2605.30732, 2412.05265). Repros
+`index-bib/biblatex_group_names_{are_the_papers,defined_before_it,undefined_in_document}.tex`.
 
 ## 506. `{IEEEeqnarraybox*}` is undefined, and the box reads no options
 
@@ -25151,7 +25156,8 @@ See \cite{a1} and \cite{a2}.
 Witnesses 2511.18538, 2405.19536 (revtex4-1 + multibib; multibib.sty:49 calls `\NAT@set@cites`). Ours: the binding's
 `\NAT@set@cites` carries natbib's rule, run by natbib.sty:674's `\AtBeginDocument` as the binding's last statement;
 `\setcitestyle` and `\bibpunct` end with `\NAT@@setcites`; the post stage drops the letter from the year tag when the
-bibliography's `citestyle` is `numbers`. Repros index-bib/natexlab_*; guards `perfect_kernel_batchnatbib::natexlab_*`.
+bibliography's `citestyle` is `numbers`. Where a class's own `\setcitestyle` sets the switch alone, our marks stay author-year and
+keep the letter (2611.24984). Repros index-bib/natexlab_*; guards `perfect_kernel_batchnatbib::natexlab_*`.
 
 ## 1446. Perl sizes the `m:mpadded` after a picture followed by negative space from the svg's markup
 

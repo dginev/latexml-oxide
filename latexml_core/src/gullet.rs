@@ -854,17 +854,19 @@ const POSITION_MOUTHS: usize = 2 * (MAX_IN_OPEN + 1);
 
 /// Where the input stands, for the stomach's box-cycle guard: the line and column of the last token read from each open
 /// Mouth, folded. Positions only, and of a bounded depth, so a loop that opens a new Mouth each turn, or nests them,
-/// reads the same each turn; the outer Mouths tell a file read by each line of another apart (OD #1648).
-pub fn read_position() -> u64 {
+/// reads the same each turn; the outer Mouths tell a file read by each line of another apart (OD #1648). With it, how
+/// many tokens the same Mouths hold read and not yet used: an argument is digested through a Mouth of its own.
+pub fn read_position() -> (u64, usize) {
   let g = gullet!();
   g.runtime
     .iter()
     .chain(g.mouthstack.iter())
     .take(POSITION_MOUTHS)
-    .fold(0, |fold: u64, rt| {
+    .fold((0, 0), |(fold, pending): (u64, usize), rt| {
       let (line, column) = rt.mouth.last_token_start();
-      (fold.rotate_left(7) ^ ((line as u64) << 32) ^ column as u64)
-        .wrapping_mul(0xBF58_476D_1CE4_E5B9)
+      let fold = (fold.rotate_left(7) ^ ((line as u64) << 32) ^ column as u64)
+        .wrapping_mul(0xBF58_476D_1CE4_E5B9);
+      (fold, pending + rt.pushback.len())
     })
 }
 
@@ -7099,25 +7101,38 @@ mod token_limit_tests {
 
   /// Where the input stands ([`read_position`], OD #1648): new with each token a Mouth reads, be it the outer one of a
   /// stack; the same for what the pushback gives, for a new Mouth on the same text, and for a nest past the depth looked at.
+  /// The tokens pending are those of every Mouth looked at.
   #[test]
   fn the_read_position_moves_with_a_mouth_and_not_with_a_loop() {
     while mouth_depth() > 0 {
       close_mouth(true).unwrap();
     }
-    assert_eq!(read_position(), 0);
+    assert_eq!(read_position(), (0, 0));
     let open_and_read = |text: &str| {
       open_mouth(Mouth::new(text, None).unwrap(), false);
       assert!(read_token().unwrap().is_some());
-      read_position()
+      read_position().0
     };
     let start = open_and_read("aaaa");
     let outer_read = || read_token().unwrap().unwrap();
     let again = outer_read();
-    let next = read_position();
+    let (next, _) = read_position();
     assert_ne!(start, next, "the same text, one column on");
     unread_one(again);
+    assert_eq!(read_position(), (next, 1), "one token pending");
     outer_read();
-    assert_eq!(read_position(), next, "the pushback stands still");
+    assert_eq!(read_position(), (next, 0), "the pushback stands still");
+    unread(Tokens!(T_LETTER!("x"), T_LETTER!("y")));
+    open_and_read("b");
+    unread_one(T_LETTER!("z"));
+    assert_eq!(
+      read_position().1,
+      3,
+      "the outer Mouth's two and the inner's"
+    );
+    close_mouth(true).unwrap();
+    outer_read();
+    outer_read();
     let inner = open_and_read("bb");
     close_mouth(true).unwrap();
     assert_eq!(open_and_read("bb"), inner, "a new Mouth, the same places");

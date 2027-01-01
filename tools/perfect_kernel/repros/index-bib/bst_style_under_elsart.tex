@@ -1,0 +1,17 @@
+% elsart.cls defines no `\bibliographystyle`: the kernel's names the style, and with it the order and the full names.
+% shape of: 2606.06896 (autartmod.cls, an elsart copy), 2605.05208, 2605.27985
+% list: dan ann
+% cites: See [1], [2]. End.
+% html: item 1 `Dirk Dan`
+% oracle: pdflatex + bibtex (twice) with elsart.cls 2.18 beside it, 0 `!`
+% status: RED on MAIN1803 and 0.8.0: list ann dan, "D. Dan"; the binding swallowed the command.
+\begin{filecontents*}[overwrite]{bst_style_under_elsart.bib}
+@misc{ann, author={Ann, Anna}, title={First}, year={2001}}
+@misc{bob, author={Bob, Bert}, title={Second}, year={2002}}
+@misc{dan, author={Dan, Dirk}, title={Fourth}, year={2004}}
+\end{filecontents*}
+\documentclass{elsart}
+\begin{document}
+See \cite{dan}, \cite{ann}. End.
+\bibliographystyle{unsrt}\bibliography{bst_style_under_elsart}
+\end{document}

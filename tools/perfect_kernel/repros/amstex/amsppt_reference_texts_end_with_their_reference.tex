@@ -1,0 +1,23 @@
+% witness: synthetic (amsppt.sty:883-885, :921-923, :1051 `\defaultreftexts`; every paper with `\eds` or `\page`)
+% oracle:  pdftex this file: 0 errors; "(E. Two and F. Three, eds.), 1990, p. 9", "(G. Five, ed.), 1991, pp. 10–20", in both lists
+% engines: rust 0.8.0, MAIN1814 and Perl (amsppt.sty.ltxml:358, :461, :477) "ed." and "pp." in every reference
+% expect:  0 errors; `\eds` and `\page` change their own reference alone, ours and a document's own
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     has `<bibblock><text class="ltx_bib_authors">A. One</text>, <text class="ltx_bib_book" font="italic">First</text> (<text class="ltx_bib_editors">E. Two and F. Three</text>, eds.), <text class="ltx_bib_year">1990</text>, p. <text class="ltx_bib_pages">9</text>.</bibblock>`
+\input amstex
+\documentstyle{amsppt}
+\document
+Body.
+\Refs
+\ref\key A\by A. One\book First\eds E. Two and F. Three\yr 1990\page 9\endref
+\ref\key B\by B. Four\book Second\ed G. Five\yr 1991\pages 10--20\endref
+\ref\key C\eds H. Six and I. Seven\book Third\yr 1992\endref
+\ref\key D\ed J. Eight\book Fourth\yr 1993\moreref\book Fifth\eds K. Nine\yr 1994\endref
+\catcode`\@=11
+\def\page{\gdef\pagestext{p.}\makerefbox\page\pagesbox@\empty@}
+\def\eds{\gdef\edtext{eds.}\makerefbox\eds\edbox@\empty@}
+\catcode`\@=12
+\ref\key E\by L. Ten\book Sixth\eds M. One\yr 1995\page 11\endref
+\ref\key F\by N. Two\book Seventh\ed O. Three\yr 1996\pages 12--13\endref
+\endRefs
+\enddocument
