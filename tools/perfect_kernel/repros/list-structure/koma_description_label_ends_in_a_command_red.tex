@@ -1,0 +1,11 @@
+% mechanism: scrartcl.cls:6917-6918 `\descriptionlabel` ends in `\usekomafont{descriptionlabel}{#1}`: a label's last macro
+%   meets that `}`, TeX's error (beamer's too, beamerbaselocalstructure.sty:310); ours uses the kernel's, unbraced
+% oracle:  pdflatex 2 `!`: "A a"
+% engines: rust MAIN1784: 2 errors, "A"; STANDIN2: 0 errors, "A()", the text kept
+% expect:  2 errors
+% status:  RED (row STANDINLISTS)
+\documentclass{scrartcl}
+\newcommand\one[1]{(#1)}
+\begin{document}
+\begin{description}\item[A\one] a\end{description}
+\end{document}

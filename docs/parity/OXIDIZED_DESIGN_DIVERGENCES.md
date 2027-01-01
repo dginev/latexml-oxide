@@ -26569,7 +26569,7 @@ parser leaves it as built and does not count it as failed (`parser.rs` `is_cell_
 dropped; a `\par`-led delimiter stops at the second `}` (TeX loops); §395's `incr(align_state)` is not mirrored.
 `\lx@empty` (captions, headings) or `\lx@box@text@end` (boxes, lines: unexpandable, KPE 1633) stands for the token TeX sets
 after the argument (latex.ltx:16085-16087, :16253, :17259, :17310; plain.tex:576-578; caption3.sty:1706-1707): `\parbox`, `\makebox`/`\framebox`, `\raisebox`, `\leftline`, `\centerline`,
-captions, headings; `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
+captions, headings, an item's label (:16028, :16143; an `itemize`'s and `enumerate`'s is braced, :16061, :16072); `\unskip` follows it in headings and caption.sty's captions, whose `\@@par`/`\@finalstrut` (:16396)
 drop a last glue (§816). titlesec's titles take it after the format (all shapes but `hang`, `runin`), the before-code's
 title (all but `runin`) and the after-code (titlesec.sty:748-816), `\ttl@strut` after a label where titlesec sets it;
 the number forms take three after `\the<ctr>`, as `\ref`'s `\@empty\@empty\@empty\null` (latex.ltx:14910), the first an
@@ -26581,7 +26581,7 @@ write is simulated to tell); one it leaves — robust, `\protected`, unexpandabl
 takes `\lx@empty` for each argument it lacks, then `\unskip` (2605.24621), and prints nothing if one is a key or a
 length; so does any where nothing is written (`\nofiles`, an emptied `\addcontentsline`, `[]`, `list=no`). Where TeX errs
 (run-in headings, :17268-17270, :17313; no-width boxes; a kernel `\caption\textbf{…}`, whose `\textbf` takes `\sbox`'s
-`\color@endgroup`; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
+`\color@endgroup`, as one last in an item's label does; a `\listoftables` reading such a copy; a number ending in an unprotected macro, `\refstepcounter`'s
 `\protected@edef`, :14963) the text is kept, no error (row BOX395). In a `.bib` field
 the argument ends before the `}` with a Warning (OD 1335). **Perl**: KPE #1384. **Witness**: 1012.2852, astro-ph0107461, 2605.24621.
 

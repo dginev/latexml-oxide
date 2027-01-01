@@ -1,0 +1,13 @@
+% mechanism: `\section*{\refname}` ends in `#5\@@par` (latex.ltx:17310), two tokens after the title's last command
+% witness: 2105.00194, 2202.06431, 2208.05140
+% oracle:  pdflatex 0 errors: "Works( )"
+% engines: rust MAIN1784 and STANDIN2: 2 errors, "Works"
+% expect:  0 errors, "Works()"
+% status:  RED (row BIBTITLEEND)
+\documentclass{article}
+\newcommand\one[1]{(#1)}
+\renewcommand\refname{Works\one}
+\begin{document}
+Text \cite{k}.
+\begin{thebibliography}{9}\bibitem{k} K.\end{thebibliography}
+\end{document}

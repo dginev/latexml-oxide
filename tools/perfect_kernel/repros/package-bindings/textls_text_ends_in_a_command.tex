@@ -1,0 +1,29 @@
+% mechanism: microtype.sty:1457-1460 `\MT@textls` ends its text's group with `\expandafter\egroup`, two tokens a last command
+%   reads; `\xspace` expands the first (xspace.sty:106-109) and sees the group's end; a last space stays
+% witness: 2507.04751, 2608.18776, 2610.00894 (`\textls[-30]\textsc{…}`)
+% oracle:  pdflatex 0 errors: "One Omni b.", no small caps, "Two A[/], c.", "Accent e´i d.", "Macro Ours, next Oursword."
+% engines: rust MAIN1784: 6 errors, the paragraph cut at each; 0.8.0: "Omni" in small caps, "A[,/c]."
+% expect:  0 errors, each line one paragraph
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>One Omni b.</p>`
+% row:     has `<p>Two A[/], c.</p>`
+% row:     has `<p>Accent e´i d.</p>`
+% row:     has `<p>Macro Ours, next Oursword.</p>`
+% row:     has `<p>Glue baz qux.</p>`
+\documentclass{article}
+\usepackage{microtype,xspace}
+\newcommand\ours{Ours\xspace}
+\newcommand\two[2]{[#1/#2]}
+\begin{document}
+One \textls[-30]\textsc{Omni} b.
+
+Two \textls{A\two}, c.
+
+Accent \textls{e\'}{i} d.
+
+Macro \textls{\ours}, next \textls{\ours}word.
+
+Glue \textls{baz }qux.
+\end{document}

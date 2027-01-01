@@ -1,0 +1,16 @@
+% mechanism: informs3.cls:1864 `\def\proof#1{\Trivlist\item[…{\it #1\enskip }]…}`: a lone command as the argument reads the
+%   `\enskip`, and the words after it are the proof's first
+% witness: 1810.09062, 2204.02954 (`\begin{proof}\textbf{Proof.} …`)
+% oracle:  pdflatex with 1810.09062's informs3.cls 0 errors: "Proof. Text. Proof of A. More."
+% engines: rust MAIN1784: 2 errors, the same page; 0.8.0: 0 errors
+% expect:  0 errors
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Proof. Text.</p>`
+% row:     has `<title font="italic">Proof of A.</title>`
+\documentclass{informs3}
+\begin{document}
+\begin{proof}\textbf{Proof.} Text.\end{proof}
+\begin{proof}{Proof of A.} More.\end{proof}
+\end{document}

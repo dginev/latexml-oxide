@@ -189,8 +189,9 @@ LoadDefinitions!({
   // \enskip }]…}`: the proof's head is its argument, in italics, as written (`\proof{Proof.}`, `\begin{proof}{Proof of
   // Theorem 1.}` — 229 and 87 of the 456 inventory papers), and no end mark (the papers write `\Halmos`). amsthm's
   // proof took the argument as its first text: "Proof. Proof." (1301.2609). A constructor pair, as autart's `{pf}`
-  // (autart_cls.rs): the body stays in the mode around it.
-  RawTeX!(r"\def\proof#1{\lx@informs@proof{{\itshape #1}}}");
+  // (autart_cls.rs): the body stays in the mode around it. `\lx@empty` for the `\enskip`, which a lone command reads
+  // (`\begin{proof}\textbf{Proof.}`: 1810.09062, 2204.02954).
+  RawTeX!(r"\def\proof#1{\lx@informs@proof{{\itshape #1\lx@empty}}}");
   DefConstructor!(
     "\\lx@informs@proof{}",
     "<ltx:proof><ltx:title>#1</ltx:title>"
