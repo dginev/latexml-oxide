@@ -1,0 +1,73 @@
+% mechanism: with `parse-numbers = false` siunitx sets a cell's digits before the decimal marker in a box of their own, which the marker closes
+%   (siunitx.sty 3.4.14:6080-6102): a `\\` that `\centering`, `\raggedleft`, `\raggedright` or a `\def\\` set there is gone at the row's end.
+%   Ours sets the cell as one formula, whose first marker gives `\\` its meaning back
+% witness: 2110.03080, 2203.16677 (`\centering` in parsed cells); 2602.13723 (unparsed cells)
+% oracle:  pdflatex TL 2025, 0 errors: each `&` a cell, each `\\` a row: Aa 1.5; Ab 2.5; Ac 3.5; Ae 5.5; Af 6.5; Ag 7.5; Ba 1.25 2.25; Bb 3 4.25;
+%          Bc 5.25 6; Bd 7.25 8.25; Ca 1.75; Cb 2.75; Cc 3.75; Da 1.35; Db 2.35; Dc 3.35; Ea 1.45; Eb 2.45; Ec 3.45; Fa 1.55 Ta/Tb;
+%          Fb Tc/Td 2.55; Fc 3.55/4.55; Fd 5.55; Ga 1.65; Gb 2.65; Gc Gd
+% engines: rust SCELLDIRECTr0: 22 errors, rows merged; MAIN1770: 49 errors and a Fatal; 0.8.0: 30 errors
+% requires: siunitx.sty+layer
+% status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 25 `<tr>`
+% row:     count 52 `<td `
+% row:     has `<tr> <td align="left" thead="column row">Aa</td> <td align="left" thead="column"><Math mode="inline" tex="\centering 1.5\@add@centering" text="1.5" xml:id="p1.m1">`
+% row:     has `<tr> <td align="left" border="t" cssstyle="padding-bottom: 2.0pt" thead="row">Ab</td> <td align="left" border="t" cssstyle="padding-bottom: 2.0pt"><Math mode="inline" tex="\raggedleft 2.5\@add@raggedleft" text="2.5" xml:id="p1.m2">`
+% row:     has `<tr> <td align="left" border="t" thead="row">Ac</td> <td align="left" border="t"><Math mode="inline" tex="\raggedright 3.5\@add@raggedright" text="3.5" xml:id="p1.m3">`
+% row:     has `<tr> <td align="left" thead="row">Ae</td> <td align="left"><Math mode="inline" tex="5.5" text="5.5" xml:id="p1.m4">`
+% row:     has `<tr> <td align="left" thead="row">Af</td> <td align="left"><Math mode="inline" tex="6.5" text="6.5" xml:id="p1.m5">`
+% row:     has `<tr> <td align="left" thead="row">Ag</td> <td align="left"><Math mode="inline" tex="\centering 7.5\@add@centering" text="7.5" xml:id="p1.m6">`
+% row:     has `<tr> <td align="left" thead="column row">Ba</td> <td align="left" thead="column"><Math mode="inline" tex="\centering 1.25\@add@centering" text="1.25" xml:id="p1.m7">`
+% row:     has `<Math mode="inline" tex="\centering 2.25\@add@centering" text="2.25" xml:id="p1.m8">`
+% row:     has `<tr> <td align="left" border="t" thead="row">Bb</td> <td align="left" border="t"><Math mode="inline" tex="\raggedleft 3\@add@raggedleft" text="3" xml:id="p1.m9">`
+% row:     has `<Math mode="inline" tex="\raggedright 4.25\@add@raggedright" text="4.25" xml:id="p1.m10">`
+% row:     has `<tr> <td align="left" thead="row">Bc</td> <td align="left"><Math mode="inline" tex="\centering 5.25\@add@centering" text="5.25" xml:id="p1.m11">`
+% row:     has `<Math mode="inline" tex="\centering 6\@add@centering" text="6" xml:id="p1.m12">`
+% row:     has `<tr> <td align="left" thead="row">Bd</td> <td align="left"><Math mode="inline" tex="7.25" text="7.25" xml:id="p1.m13">`
+% row:     has `<Math mode="inline" tex="8.25" text="8.25" xml:id="p1.m14">`
+% row:     has `<tr> <td align="left" thead="column row"><inline-block vattach="top"> <p>Ca</p> </inline-block></td> <td align="left" thead="column"><Math mode="inline" tex="\centering 1.75\@add@centering" text="1.75" xml:id="p1.m15">`
+% row:     has `<tr> <td align="left" border="t" thead="row"><inline-block vattach="top"> <p>Cb</p> </inline-block></td> <td align="left" border="t"><Math mode="inline" tex="\raggedleft 2.75\@add@raggedleft" text="2.75" xml:id="p1.m16">`
+% row:     has `<tr> <td align="left" thead="row"><inline-block vattach="top"> <p>Cc</p> </inline-block></td> <td align="left"><Math mode="inline" tex="3.75" text="3.75" xml:id="p1.m17">`
+% row:     has `<tr> <td align="left">Ea</td> <td align="left"><Math mode="inline" tex="\centering 1.45\@add@centering" text="1.45" xml:id="S0.T1.m1">`
+% row:     has `<tr> <td align="left" border="t">Eb</td> <td align="left" border="t"><Math mode="inline" tex="\raggedleft 2.45\@add@raggedleft" text="2.45" xml:id="S0.T1.m2">`
+% row:     has `<tr> <td align="left">Ec</td> <td align="left"><Math mode="inline" tex="3.45" text="3.45" xml:id="S0.T1.m3">`
+% row:     has `<tr> <td align="left" thead="row">Fa</td> <td align="left"><Math mode="inline" tex="\centering 1.55\begin{tabular}[]{l}Ta\\&#10;Tb\end{tabular}\@add@centering" text="1.55 * Array[[[Ta]], [[Tb]]]" xml:id="p2.m1">`
+% row:     has `<tr> <td align="left" thead="row">Fb</td> <td align="left"><Math mode="inline" tex="\raggedleft\begin{tabular}[]{l}Tc\\&#10;Td\end{tabular}2.55\@add@raggedleft" text="Array[[[Tc]], [[Td]]] * 2.55" xml:id="p2.m2">`
+% row:     has `<tr> <td align="left" thead="row">Fc</td> <td align="left"><tabular vattach="middle"> <tr> <td align="left"><Math mode="inline" tex="\centering 3.55\@add@centering" text="3.55" xml:id="p2.m3">`
+% row:     has `<tr> <td align="left"><Math mode="inline" tex="4.55" text="4.55" xml:id="p2.m4">`
+% row:     has `<tr> <td align="left" thead="row">Fd</td> <td align="left"><Math mode="inline" tex="5.55" text="5.55" xml:id="p2.m5">`
+% row:     has `<tr> <td align="left" thead="row">Ga</td> <td align="left"><Math mode="inline" tex="\centering 1.65\@add@centering" text="1.65" xml:id="p2.m6">`
+% row:     has `<tr> <td align="left" thead="row">Gb</td> <td align="left"><Math mode="inline" tex="2.65" text="2.65" xml:id="p2.m7">`
+% row:     has `text="Array[[[Da], 1.35], [, ], [[Db], 2.35], [[Dc], 3.35]]"`
+% row:     has `Text after.`
+\documentclass{article}
+\usepackage{array,booktabs,tabularx,longtable}
+\usepackage{siunitx}
+\begin{document}\sisetup{parse-numbers=false}
+\begin{tabular}{l S}
+Aa & \centering 1.5 \\ \hline
+Ab & \raggedleft 2.5 \\[2pt] \midrule
+Ac & \raggedright 3,5 \\*
+Ae & \def\\{x}5.5 \\
+Af & \arraybackslash 6.5 \\
+Ag & \centering 7.5
+\end{tabular}
+\begin{tabular*}{5cm}{l S S}
+Ba & \centering 1.25 & \centering 2.25 \\ \hline
+Bb & \raggedleft 3 & \raggedright 4.25 \\
+Bc & \centering\arraybackslash 5.25 & \centering\arraybackslash 6 \\
+Bd & 7.25 & 8.25
+\end{tabular*}
+\begin{tabularx}{5cm}{X S} Ca & \centering 1.75 \\ \midrule Cb & \raggedleft 2.75 \\ Cc & 3.75 \\ \end{tabularx}
+$\begin{array}{l S} \mbox{Da} & \centering 1.35 \\ \hline \mbox{Db} & \def\\{x}2.35 \\ \mbox{Dc} & 3.35 \end{array}$
+\begin{longtable}{l S} Ea & \centering 1.45 \\ \hline Eb & \raggedleft 2.45 \\ Ec & 3.45 \\ \end{longtable}
+\begin{tabular}{l S}
+Fa & \centering 1.55 \begin{tabular}{l} Ta \\ Tb \end{tabular} \\
+Fb & \raggedleft \begin{tabular}{l} Tc \\ Td \end{tabular} 2.55 \\
+Fc & {\begin{tabular}{S} \centering 3.55 \\ 4.55 \\ \end{tabular}} \\
+Fd & 5.55 \\
+\end{tabular}
+\begin{tabular}{l l} Ga & \tablenum{\centering 1.65} \\ Gb & \tablenum{\def\\{x}2.65} \\ Gc & Gd \\ \end{tabular}
+Text after.
+\end{document}

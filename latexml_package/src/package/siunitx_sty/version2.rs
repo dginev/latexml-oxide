@@ -1963,6 +1963,9 @@ const COLUMN_KEYS: &str = "SIX_column_keys";
 /// Version 2: the state that the input's decimal markers are active in the formula of an unparsed cell.
 const MARKERS_ACTIVE: &str = "SIX_markers_active";
 
+/// The group depth of an unparsed cell's formula.
+const FORMULA_DEPTH: &str = "lx@si@cell@formula@depth";
+
 fn input_decimal_markers() -> Vec<char> {
   let markers = six_get_tokens_sym(six_pin!("input-decimal-markers"));
   let characters = markers
@@ -1996,7 +1999,11 @@ pub(super) fn define_unparsed_cell() -> Result<()> {
     Ok(if next.is_some_and(|token| token.defined_as(&T_BEGIN!())) {
       Tokens!()
     } else {
-      Tokens!(T_CS!("\\lx@si@unparsed@markers"), T_CS!("\\lx@si@unparsed@math"))
+      Tokens!(
+        T_CS!("\\lx@si@unparsed@markers"),
+        T_CS!("\\lx@si@unparsed@math"),
+        T_CS!("\\lx@si@integer@begin")
+      )
     })
   });
   DefPrimitive!("\\lx@si@unparsed@math", {
@@ -2005,6 +2012,17 @@ pub(super) fn define_unparsed_cell() -> Result<()> {
     } else {
       assign_value(CELL_FORMULA, true, None);
       invoke_token(&T_CS!("\\lx@begin@inline@math"))
+    }
+  });
+  // siunitx's first marker closes the box of the integer part, and the group with it: the `\\` that a `\centering` there set is
+  // gone before the row ends (siunitx.sty `\__siunitx_table_direct_marker_switch:`). Ours is one formula and gives `\\` back.
+  DefPrimitive!("\\lx@si@integer@begin", {
+    let_i(&T_CS!("\\lx@si@row@end"), &T_CS!("\\\\"), None);
+    assign_value(FORMULA_DEPTH, get_frame_depth() as i64, None);
+  });
+  DefPrimitive!("\\lx@si@integer@end", {
+    if get_frame_depth() as i64 == lookup_int(FORMULA_DEPTH) {
+      let_i(&T_CS!("\\\\"), &T_CS!("\\lx@si@row@end"), None);
     }
   });
   // (a primitive: `read_si_cell` stops at it)
@@ -4138,7 +4156,9 @@ LoadDefinitions!({
       assign_mathcode(marker, lookup_int(&marker_code_key(marker)) as u16, None);
     }
     let kind = make_kv_content(&[("role", Tokenize!("PERIOD")), ("name", Tokenize!("decimal-marker"))]);
-    Ok(i_wrap(kind, six_get_tokens_sym(six_pin!("output-decimal-marker"))))
+    let mut printed = vec![T_CS!("\\lx@si@integer@end")];
+    printed.extend(i_wrap(kind, six_get_tokens_sym(six_pin!("output-decimal-marker"))).unlist());
+    Ok(Tokens::new(printed))
   });
   // marks a column's `>{…}` prefix for `read_si_cell`, which takes it away; a no-op wherever else it is met
   DefPrimitive!("\\lx@si@column@prefix", {});

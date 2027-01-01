@@ -68,6 +68,7 @@ pub(super) const TABLES: &str = r#"\ExplSyntaxOn
   {
     \bool_set_false:N \l_lxs_markers_active_bool
     \l_lxs_mathcodes_tl
+    \lx@si@integer@end
     \use:x { \exp_not:N \lx@wrap [ role=PERIOD,name=decimal-marker ] { \__siunitx_number_output_decimal:nn { \empty } { } } }
   }
 \cs_new_protected:Npn \lxs_trim:nN #1#2
