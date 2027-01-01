@@ -560,6 +560,11 @@ pub fn listings_read_raw_string(
   errs_as_lstinline: bool,
 ) -> Result<(String, bool)> {
   let mathescape = lst_get_boolean("mathescape");
+  // Code that is tokens already loses the space it starts with: `\lst@IfNextCharActive` takes the token after the delimiter
+  // as an undelimited argument (listings.sty:113, :1953, :1970). In code still to be read that space is active.
+  let drops_first_space = errs_as_lstinline
+    && !lst_get_boolean("lx@pygments")
+    && (!pushback_is_empty() || lst_body_is_collected());
   let mut inmath = false;
   let mut tokens: Vec<Token> = Vec::new();
 
@@ -684,9 +689,9 @@ pub fn listings_read_raw_string(
       result.push_str(&s);
       result.push(' '); // CS names need trailing space for re-tokenization
     } else if cc == Catcode::SPACE {
-      // A line end read as a space is one (tex.web §348; the mouth's token says "\n"); `\lst@InsideConvert` prints none at
-      // the start (listings.sty:188; 2012.09112).
-      if !(result.is_empty() && t.with_str(|s| s == "\n")) {
+      // A line end read as a space is one (tex.web §348; the mouth's token says "\n"); none is printed at the start
+      // (2012.09112).
+      if !(result.is_empty() && (drops_first_space || t.with_str(|s| s == "\n"))) {
         result.push(' ');
       }
     } else {

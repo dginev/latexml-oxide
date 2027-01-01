@@ -1,0 +1,24 @@
+% In code TeX has read as an argument the space it starts with is an ordinary one, and the macro that takes the next token
+% without braces skips it (`\lst@IfNextCharActive`, listings.sty:113; :1953, :1970). Ours printed it.
+% shape of: synthetic (row LSTINARGLEADSPACE)
+% oracle:  pdflatex 0 errors: "xqay" in each, "qa qby" in Xc; the code of the paragraph keeps its space ("x qdy")
+% engines: rust MAIN1790, MAIN080: 0 errors, "x qay"
+% expect:  0 errors; no space before the code, those inside it kept; the paragraph's kept
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<emph font="italic">x<text class="ltx_lst_identifier ltx_lstlisting">qa</text>y</emph>;`
+% row:     has `x<text class="ltx_lstlisting"><text class="ltx_lst_identifier">qa</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">qb</text></text>y`
+% row:     has `Xd x<text class="ltx_lst_identifier ltx_lstlisting">qa</text>y;`
+% row:     has `<td align="left">x<text class="ltx_lst_identifier ltx_lstlisting">qe</text>y</td>`
+% row:     has `Xe x<text class="ltx_lstlisting"><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">qd</text></text>y.`
+\documentclass{article}
+\usepackage{listings,tabularx}
+\begin{document}
+Xa \emph{x\lstinline| qa|y};
+Xb \emph{x\lstinline{ qa}y};
+Xc \emph{x\lstinline{  qa  qb}y};
+Xd \mbox{x\lstinline| qa|y};
+\begin{tabularx}{8cm}{lX}x\lstinline| qe|y&b\end{tabularx}
+Xe x\lstinline| qd|y.
+\end{document}
