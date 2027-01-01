@@ -1,0 +1,22 @@
+% mechanism: a loop that patches while `\ifpatchable` says yes ends only if the patch reads the body as the test does.
+%          `\ifpatchable` said yes to a `\^^M` or `^^J` body only where `\patchcmd` did too; both must act (at most 5 rounds here).
+% oracle:  pdflatex 0 `!`: "2 rounds: wab w1."
+% engines: rust MAIN1761: "0 rounds: xab x1."; 0.8.0: "0 rounds"
+% expect:  0 errors; two rounds, both patches made
+% status:  RED (MAIN1761) -> GREEN (RESCANLINES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>2 rounds: <emph font="italic">w</emph>ab <emph font="italic">w</emph>1.</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{etoolbox}
+\makeatletter
+\newcount\rounds
+\def\target#1{xa^^Jb x#1}
+\def\again{\ifpatchable{\target}{x}{\advance\rounds1
+  \patchcmd{\target}{x}{\emph{w}}{}{}\ifnum\rounds<5 \expandafter\again\fi}{}}
+\again
+\makeatother
+\begin{document}
+\the\rounds\ rounds: \target{1}.
+\end{document}

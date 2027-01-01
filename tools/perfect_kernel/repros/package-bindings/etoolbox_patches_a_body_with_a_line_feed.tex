@@ -1,0 +1,48 @@
+% mechanism: etoolbox writes a macro out as text and reads it again with `\endlinechar` and `\newlinechar` -1, so a `^^J` or
+%          a character 13 in it, also in a name, stays (etoolbox.sty:1219-1234), and patches only what reads back as itself.
+%          We ended a line at each one. The rebuild (:1373-1379) runs under LaTeX's `\newlinechar`: the `^^J` ends a line there.
+% witness: 2611.06084 (cuted's `\@addviper`), 2512.05878 (bigfoot's `\FN@fnotecommon`)
+% oracle:  pdflatex 0 `!`: "yes ok wab. / ok ok [P]cd1x[A]. / robust 1ef. / yes ok wg h iq. / ok ok"
+% engines: rust MAIN1761: "no fail xa˙b. / fail fail c˙d1x. / robust 1ef. / no fail xg h iq. / fail fail"
+% expect:  0 errors; every patch acts, and `\ifpatchable` agrees
+% status:  RED (MAIN1761) -> GREEN (RESCANLINES)
+% requires: cuted.sty bigfoot.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>yes ok <emph font="italic">w</emph>ab.</p>`
+% row:     has `<p>ok ok [<emph font="italic">P</emph>]cd1x[<emph font="italic">A</emph>].</p>`
+% row:     has `<p>robust 1ef.</p>`
+% row:     has `<p>yes ok <emph font="italic">w</emph>g h iq.</p>`
+% row:     has `<p>ok ok</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{cuted,bigfoot,etoolbox}
+\makeatletter
+\def\said#1{\csname said#1\endcsname}
+\def\say#1#2{\expandafter\gdef\csname said#1\endcsname{#2}}
+\def\plain{xa^^Jb}
+\ifpatchable{\plain}{x}{\say{pa}{yes}}{\say{pa}{no}}
+\patchcmd{\plain}{x}{\emph{w}}{\say{a}{ok}}{\say{a}{fail}}
+\def\hooked#1{c^^Jd#1x}
+\pretocmd{\hooked}{[\emph{P}]}{\say{b}{ok}}{\say{b}{fail}}
+\apptocmd{\hooked}{[\emph{A}]}{\say{c}{ok}}{\say{c}{fail}}
+\def\robust#1{#1e^^Jf}
+\robustify{\robust}
+\ifdefprotected{\robust}{\say{r}{robust}}{\say{r}{fragile}}
+\def\names#1{xg\^^Mh\^^M i#1}
+\ifpatchable{\names}{x}{\say{pd}{yes}}{\say{pd}{no}}
+\patchcmd{\names}{x}{\emph{w}}{\say{d}{ok}}{\say{d}{fail}}
+\patchcmd{\@addviper}{\@viper}{\relax}{\say{e}{ok}}{\say{e}{fail}}
+\patchcmd{\FN@fnotecommon}{\stepcounter}{\relax}{\say{f}{ok}}{\say{f}{fail}}
+\makeatother
+\begin{document}
+\said{pa} \said{a} \plain.
+
+\said{b} \said{c} \hooked{1}.
+
+\said{r} \robust{1}.
+
+\said{pd} \said{d} \names{q}.
+
+\said{e} \said{f}
+\end{document}

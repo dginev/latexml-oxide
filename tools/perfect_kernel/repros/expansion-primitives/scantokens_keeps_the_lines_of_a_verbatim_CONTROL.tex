@@ -1,0 +1,27 @@
+% mechanism: LaTeXML's own rule beside TeX's: while `\newlinechar` and `\endlinechar` both name a character, `\scantokens` cuts
+%          its text at every LF and CR (Perl's `splitLines`, Mouth.pm:127); our cprotect hands it a verbatim whose lines end in
+%          CR. A CR of catcode 5 ends a line under `\newlinechar` -1 too, where TeX drops the text after it.
+% oracle:  pdflatex 0 `!`: the verbatim's two lines; "a" alone in the last paragraph, where we keep "bc"
+% engines: rust MAIN1761 as here; 0.8.0 the same
+% expect:  0 errors; both lines kept
+% status:  GREEN (MAIN1761) -> GREEN (RESCANLINES)
+% requires: cprotect.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `a%b \c d`
+% row:     has `<p>abc.</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{cprotect}
+{\catcode13=12 \gdef\returns{a%
+^^Mb^^Mc}}
+\begin{document}
+Text\cprotect\footnote{see
+\begin{verbatim}
+a%b
+\c d
+\end{verbatim}
+end}.
+
+{\newlinechar=-1 \endlinechar=-1 \scantokens\expandafter{\returns}}.
+\end{document}

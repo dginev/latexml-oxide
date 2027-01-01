@@ -113,6 +113,9 @@ pub struct Mouth {
   bib_data_literals:      bool,
   /// End no line with `\endlinechar`, whatever the register holds: see [`Self::without_endlinechar`].
   no_endlinechar:         bool,
+  /// A string of ours, cut out of a line that goes on (a listings escape, expl3's `\tl_rescan:nn`): a `\` at its end is
+  /// `\ `, whose space the line reader took (1206.5648, 2009.03286), not the end of a line of TeX's.
+  cut_from_a_line:        bool,
   /// See [`MouthOptions::lazy_decode`].
   lazy_decode:            bool,
   /// See [`MouthOptions::file_level`].
@@ -185,6 +188,7 @@ impl Mouth {
       foodtype: self.foodtype,
       bib_data_literals: self.bib_data_literals,
       no_endlinechar: self.no_endlinechar,
+      cut_from_a_line: self.cut_from_a_line,
       lazy_decode: self.lazy_decode,
       file_level: self.file_level,
       saved_at_cc: self.saved_at_cc,
@@ -240,6 +244,7 @@ impl Default for Mouth {
       foodtype:               FoodType::File,
       bib_data_literals:      false,
       no_endlinechar:         false,
+      cut_from_a_line:        false,
       lazy_decode:            false,
       file_level:             false,
       saved_at_cc:            None,
@@ -659,6 +664,7 @@ impl Mouth {
     let mut mouth = match options {
       None => Mouth {
         foodtype: FoodType::Literal,
+        cut_from_a_line: true,
         ..Mouth::default()
       },
       Some(opts) => {
@@ -683,6 +689,26 @@ impl Mouth {
     } else {
       mouth.open(text)?;
     }
+    Ok(mouth)
+  }
+
+  /// A mouth over `text` as eTeX's pseudo-file (pdftex.web `pseudo_start`, `pseudo_input`): a line ends at `newline`,
+  /// `\newlinechar`, alone, and loses its trailing spaces. LaTeXML's own: a CR of catcode 5 ends a line too, where TeX
+  /// drops the rest of it. [`Self::new`] cuts at every LF and CR, as Perl's `splitLines` (Mouth.pm:127).
+  pub fn pseudo_file(text: &str, newline: Option<char>) -> Result<Self> {
+    let mut mouth = Mouth::new("", None)?;
+    mouth.cut_from_a_line = false;
+    let cr_ends = lookup_catcode('\r') == Some(Catcode::EOL);
+    // `\^^M` is a name, no line end
+    let mut escaped = false;
+    mouth.buffer = spell_as_bytes(text)
+      .split_terminator(|ch| {
+        let ends = newline == Some(ch) || (ch == '\r' && cr_ends && !escaped);
+        escaped = !ends && !escaped && lookup_catcode(ch) == Some(Catcode::ESCAPE);
+        ends
+      })
+      .map(|line| line.trim_end_matches(' ').to_owned())
+      .collect();
     Ok(mouth)
   }
 
@@ -1403,30 +1429,22 @@ impl Mouth {
         let eolch = self.endline_char();
         if line_opt.is_none() {
           // Exhausted the input.
-          let eolcc = if let Some(ch) = eolch {
-            lookup_catcode(ch).unwrap_or(Catcode::OTHER)
-          } else {
-            Catcode::OTHER
-          };
-          let eoftoken = if let Some(eolch_content) = eolch {
-            if read_mode && !self.at_eof && !self.source.is_empty() {
-              // The synthetic final line is empty + `\endlinechar`, read in
-              // state N like any other line (tex.web §345-349): an EOL char
-              // is `\par`, a SPACE or IGNORE char is dropped (§349 "goto
-              // switch" — it can never become a token), anything else is a
-              // char token. Perl Mouth.pm:303-307 emits the IGNORE char and
-              // it reaches the Stomach as `misdefined` (KNOWN_PERL_ERRORS
-              // #125); witness liftarm (pgfmanual `codeexample` sets
-              // `\catcode`\^^M=9` around `\scantokens`, and animate.sty's
-              // `\@anim@buildtmln` `\read`s the timeline to EOF inside it —
-              // 501 errors capped).
-              match eolcc {
-                Catcode::EOL => Some(T_CS!("\\par")),
-                Catcode::SPACE | Catcode::IGNORE => None,
-                _ => Some(CharToken!(eolch_content, eolcc)),
-              }
-            } else {
-              None
+          let ends_read = read_mode && !self.at_eof && !self.source.is_empty();
+          let eoftoken = if let Some(ch) = eolch.filter(|_| ends_read) {
+            // The synthetic final line is empty + `\endlinechar`, read in
+            // state N like any other line (tex.web §345-349): an EOL char
+            // is `\par`, a SPACE or IGNORE char is dropped (§349 "goto
+            // switch" — it can never become a token), anything else is a
+            // char token. Perl Mouth.pm:303-307 emits the IGNORE char and
+            // it reaches the Stomach as `misdefined` (KNOWN_PERL_ERRORS
+            // #125); witness liftarm (pgfmanual `codeexample` sets
+            // `\catcode`\^^M=9` around `\scantokens`, and animate.sty's
+            // `\@anim@buildtmln` `\read`s the timeline to EOF inside it —
+            // 501 errors capped).
+            match lookup_catcode(ch).unwrap_or(Catcode::OTHER) {
+              Catcode::EOL => Some(T_CS!("\\par")),
+              Catcode::SPACE | Catcode::IGNORE => None,
+              cc => Some(CharToken!(ch, cc)),
             }
           } else {
             None
@@ -1831,35 +1849,32 @@ impl Mouth {
   /// Read control sequence
   fn handle_escape(&mut self) -> Option<Token> {
     // NOTE: We're using control sequences WITH the \ prepended!!!
-    if let Some((ch, mut cc)) = self.get_next_char() {
+    let mut cs = std::mem::take(&mut self.cs_name);
+    cs.clear();
+    cs.push('\\');
+    // An escape that ends its line, which no `\endlinechar` ends, is `\csname\endcsname` (tex.web §354; Mouth.pm:215).
+    if let Some((ch, cc)) = self.get_next_char() {
       // Knuth, p.46 says that Newlines are converted to spaces,
       // Bit I believe that he does NOT mean within control sequences
-      let mut cs = std::mem::take(&mut self.cs_name);
-      cs.clear();
-      cs.push('\\');
       cs.push(ch);
       if cc == Catcode::LETTER {
         // For letter, read more letters for csname.
         while let Some((nch, ncc)) = self.get_next_char() {
-          cc = ncc;
-          if ncc == Catcode::LETTER {
-            cs.push(nch);
-          } else {
+          if ncc != Catcode::LETTER {
+            self.colno -= 1;
             break;
           }
+          cs.push(nch);
         }
         // We WILL skip spaces, but not till next token is read (in case catcode changes!!!!)
         self.skipping_spaces = true;
-        if cc != Catcode::LETTER {
-          self.colno -= 1;
-        }
       }
-      let token = T_CS!(&cs);
-      self.cs_name = cs;
-      Some(token)
-    } else {
-      None
+    } else if self.cut_from_a_line {
+      cs.push(' ');
     }
+    let token = T_CS!(&cs);
+    self.cs_name = cs;
+    Some(token)
   }
 
   fn splice<R>(&mut self, range: R, with: &[char])
@@ -2027,6 +2042,17 @@ pub fn reread_at_letter(text: impl Into<TeXString>) -> Tokens {
   tokenize_style(text.into().as_str())
 }
 
+/// [`reread_at_letter`] as etoolbox rescans, by a `\scantokens` under `\endlinechar` -1 (etoolbox.sty:1219-1234,
+/// 1373-1379): the lines are cut at `newline` ([`Mouth::pseudo_file`]) and nothing ends them.
+pub fn rescan_at_letter(text: impl Into<TeXString>, newline: Option<char>) -> Tokens {
+  use_sty_state();
+  let mut mouth = Mouth::pseudo_file(text.into().as_str(), newline).unwrap();
+  mouth.no_endlinechar = true;
+  let result = mouth.read_tokens();
+  use_main_state();
+  result
+}
+
 /// `text` read under the style-file catcode table.
 fn tokenize_style(text: &str) -> Tokens {
   // special case! empty input is empty Tokens
@@ -2049,8 +2075,18 @@ pub fn kernel_tests(text: &str) -> std::borrow::Cow<'_, str> {
   }
 }
 
+/// The character `\newlinechar` names (tex.web §244: none when it is outside 0..255).
+pub fn newline_char() -> Option<char> {
+  let code = lookup_definition(&T_CS!("\\newlinechar"))
+    .ok()
+    .flatten()?
+    .value_of(Vec::new())?
+    .value_of();
+  u8::try_from(code).ok().map(char::from)
+}
+
 /// The character `\endlinechar` ends each input line with (tex.web §362: none when it is outside 0..255).
-fn endline_char() -> Option<char> {
+pub fn endline_char() -> Option<char> {
   match lookup_definition(&T_CS!("\\endlinechar")).unwrap() {
     Some(defn) => {
       if defn.is_register()
