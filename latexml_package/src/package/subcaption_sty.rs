@@ -550,12 +550,27 @@ LoadDefinitions!({
     }
     Ok(Tokens::new(tokens))
   });
-  // (the body a group, as the `\hbox{#4}` of caption.sty:463 and subcaption.sty:294 for `\subfloat`; 2402.06231)
-  DefMacro!("\\@@subcaptionbox{} OptionalMatch:* []{} [][]{}",
-    "\\begingroup\\lx@subcaption@parbox\\lx@subcaption@opens{#1}{#5}\
-     {#7}\
-     \\caption#2{#4}\
-     \\if\\relax\\detokenize{#3}\\relax\\else\\lx@subcaption@addinlist{#3}\\fi\
+  // Without a width the body is a group, as the `\hbox{#4}` of caption.sty:463 and subcaption.sty:294 for `\subfloat`
+  // (2402.06231); with one it shares the `\parbox` of a caption below it, which its settings reach (caption.sty:468-489).
+  DefMacro!("\\@@subcaptionbox{} OptionalMatch:* []{}",
+    "\\kernel@ifnextchar[{\\lx@subcaptionbox@sized{#1}{#2}{#3}{#4}}{\\lx@subcaptionbox@own{#1}{#2}{#3}{#4}}");
+  DefMacro!("\\lx@subcaptionbox@own{}{}{}{}{}", "\\lx@subcaptionbox@set{#1}{#3}{}{{#5}\\caption#2{#4}}");
+  // caption.sty:470 `\setcaptionsubtype*`: the position the sub-type's or the `[sub]` options state, for `\lx@caption@iftop`.
+  DefPrimitive!("\\lx@subcaption@position{}", sub[(of)] {
+    let own = s!("CAPTION_sub{}_position", of.to_string());
+    let stated = [lookup_string(&own), lookup_string("CAPTION_sub_position")].into_iter().find(|side| !side.is_empty());
+    if let Some(side) = stated {
+      assign_value(&own, Stored::String(pin(side)), Some(Scope::Local));
+      assign_value("lx@caption@side", Stored::String(pin("")), Some(Scope::Local));
+    }
+  });
+  DefMacro!("\\lx@subcaptionbox@sized{}{}{}{}[][]{}",
+    "\\lx@subcaptionbox@set{#1}{#3}{#5}{\\begingroup\\lx@subcaption@position{#1}\
+     \\lx@caption@iftop{\\endgroup{#7}\\caption#2{#4}}{\\endgroup{#7\\caption#2{#4}}}}");
+  DefMacro!("\\lx@subcaptionbox@set{}{}{}{}",
+    "\\begingroup\\lx@subcaption@parbox\\lx@subcaption@opens{#1}{#3}\
+     #4\
+     \\if\\relax\\detokenize{#2}\\relax\\else\\lx@subcaption@addinlist{#2}\\fi\
      \\csname lx@subcaption@endsub#1\\endcsname\\endgroup"
   );
   for sub_type in ["subfigure", "subtable"] {

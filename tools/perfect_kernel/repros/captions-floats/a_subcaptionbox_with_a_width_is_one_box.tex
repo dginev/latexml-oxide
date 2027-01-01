@@ -1,0 +1,35 @@
+% witness: synthetic (the review of BINDGAPS6)
+% oracle:  pdflatex 0 errors, "(I) WA", "(b) WB", "c WC", "WD", "(a) YA", "(a) TA": with a width body and caption share a `\parbox`, the
+%          body first unless the caption is on top (caption.sty:468-489); without one the body has an `\hbox` (:463)
+% engines: rust 0.8.0 and MAIN1803 "(II) WB" and "(I)" for YA and TA; the batch's first round "(a)", "(c)", "(d)" for WA, WC, WD
+% expect:  0 errors; as pdflatex
+% status:  RED (0.8.0, MAIN1803) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     has `<tag close=" "><text fontsize="90%">(I)</text></tag><text fontsize="90%">WA</text>`
+% row:     has `<tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">WB</text>`
+% row:     has `<tag close=" "><text fontsize="90%">c</text></tag><text fontsize="90%">WC</text>`
+% row:     has `<caption fontsize="90%">WD</caption>`
+% row:     has `<tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">YA</text>`
+% row:     has `<tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">TA</text>`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{tabular}{cc}
+\subcaptionbox{WA}[3cm]{\renewcommand\thesubfigure{\Roman{subfigure}}\let\amp=&A} &
+\subcaptionbox{WB}{\renewcommand\thesubfigure{\Roman{subfigure}}\let\amp=&B}\\
+\subcaptionbox{WC}[3cm]{\captionsetup{labelformat=simple}C} &
+\subcaptionbox{WD}[3cm][l]{\captionsetup{labelformat=empty}D}\\
+\end{tabular}
+\caption{Main}
+\end{figure}
+\begin{table}
+\caption{Above}
+\subcaptionbox{YA}[3cm]{\renewcommand\thesubtable{\Roman{subtable}}H}
+\end{table}
+\begin{figure}
+\captionsetup[sub]{position=top}
+\subcaptionbox{TA}[3cm]{\renewcommand\thesubfigure{\Roman{subfigure}}T}
+\caption{Top}
+\end{figure}
+\end{document}
