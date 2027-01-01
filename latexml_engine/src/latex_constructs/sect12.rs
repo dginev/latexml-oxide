@@ -1116,9 +1116,9 @@ pub(crate) fn load() -> Result<()> {
         set_minipage_width(dim)?;
         whatsit.set_property("width", Stored::Dimension(dim));
       }
-      // A varwidth (varwidth.sty `\varwidth`, its `\@vwid@setup` run by this minipage): the box's own, not a
-      // nested minipage's.
-      if lookup_bool(MINIPAGE_NATURAL_WIDTH) {
+      // A varwidth (varwidth.sty:52 `\varwidth`): the box's own, not a nested minipage's.
+      let varwidth = lookup_bool(MINIPAGE_NATURAL_WIDTH);
+      if varwidth {
         whatsit.set_property("natural_width", true);
         assign_value(MINIPAGE_NATURAL_WIDTH, false, Some(Scope::Local));
       }
@@ -1132,6 +1132,11 @@ pub(crate) fn load() -> Result<()> {
       whatsit.set_property("vattach", Stored::from(vattach.to_string()));
       Let!("\\\\", "\\lx@newline");
       restore_accents_in_parbox();
+      // Its `\@vwid@setup`, which a paper adds to (2208.14314), begins the body, after all the minipage sets
+      // (latex.ltx:16322-16326 `\@minipagerestore`, which `\varwidth` lets to it).
+      if varwidth {
+        unread_one(T_CS!("\\@vwid@setup"));
+      }
     },
     // (run by the salvage too when a Fatal ends its body: the box claims its own caption, as its end would, OD #251)
     after_digest_body => sub[whatsit] {

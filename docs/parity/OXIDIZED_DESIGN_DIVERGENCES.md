@@ -20234,7 +20234,7 @@ nine for the cut).
 **TeX.** varwidth.sty `\endvarwidth` sets the box at its widest line's natural width, at most the given one. **Perl.**
 `\varwidth` = `\minipage` (KNOWN_PERL_ERRORS #1234). **Rust.** varwidth_sty.rs's `\varwidth` sets `minipage:natural_width`
 (`\lx@vwid@setup`) before `\minipage`, as the package runs `\@vwid@setup` from the minipage's `\@minipagerestore`; the minipage
-takes the flag at its begin (so a nested box does not) and, after its body, `minipage_takes_natural_width` sizes the body with
+takes the flag at its begin (so a nested box does not), begins the body with `\@vwid@setup` and, after the body, `minipage_takes_natural_width` sizes the body with
 `compute_boxes_size`'s `natural_width` option (the stacked lines' widest width instead of the paragraph width) and sets
 `width` to the lesser. Every reader takes that width: `\wd`, `\resizebox`, pgf/TikZ and tcolorbox, and the XML `width`,
 which the foreignObject of a TikZ node and the float panel grid read. A box narrower than given also carries `cssstyle`
