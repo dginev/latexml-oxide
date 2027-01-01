@@ -1,4 +1,4 @@
-% witness: synthetic (the loop of 2102.08340, package-free, twice in one command)
+% witness: synthetic (an environment that begins itself, as 2102.08340's did, twice in one command)
 % oracle:  pdflatex "TeX capacity exceeded, sorry [grouping levels=255]", no PDF
 % engines: rust MAIN1755 Fatal:oom:alloc_failed, no document; GROUPDEPTHLIMIT r0 the same after its GroupLimit
 % expect:  Fatal:Timeout:GroupLimit at the 10,001st open group, what was read before it kept; the second argument is not read
@@ -8,12 +8,11 @@
 % row:     count 1 `Before.`
 % row:     lacks `After.`
 \documentclass{article}
-\newenvironment{foo}{\begin{itemize}}{\end{itemize}}
-\let\itemize\foo \let\enditemize\endfoo
+\newenvironment{foo}{\begin{foo}}{\end{foo}}
 \begin{document}
 Before.
 
-\marginpar[\begin{itemize}\item x\end{itemize}]{\begin{itemize}\item x\end{itemize}}
+\marginpar[\begin{foo}x\end{foo}]{\begin{foo}x\end{foo}}
 
 After.
 \end{document}

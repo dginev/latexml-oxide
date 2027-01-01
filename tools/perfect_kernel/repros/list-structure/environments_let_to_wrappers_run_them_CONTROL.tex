@@ -1,0 +1,79 @@
+% witness: 0804.2033, 1608.03325, 2108.05164 (`\let\olditemize\itemize` and a wrapper of it)
+% oracle:  pdflatex 0 `!`, every cell as in the row: `doc` where the wrapper's own code ran, the number where `{enumerate}` did
+%          (latex.ltx:15354 `\csname #1\endcsname`: `\begin{X}` runs `\X`)
+% engines: rust MAIN080 `plain` and bullets (it read no `\X`); MAIN1778 as TeX
+% expect:  a wrapper that reaches the saved command, another environment, or `\begin{X}` after it changed `\X` runs (cells fa-ff
+%          name `\begin{X}` and end: no self-call)
+% status:  GREEN, a control (SELFCALLENV: fd, fe fail when any `\begin{X}` in the wrapper keeps `{X}` ours)
+% preload: ar5iv.sty
+% row:     page `• la=doc; 1. lb=doc; lc=1; Key ld=doc; x le=doc; (1) lf=1; lg=plain; Theorem 1 lh=doc; li=1;`
+% row:     page `• ca=doc; 1. cb=doc; cc=1; x (2) y (3) cd=2; ce=3; • ra=doc; • rb=doc; x rc=doc; (4) rd=4;`
+% row:     page `• ta=doc; • tb=doc; 1. oa=1; 1. ob=1; oc=doc;`
+% row:     page `• fa=doc; • fb=doc; • fc=doc; 1. fd=1; fe=doc; • ff=doc; • eb=doc; 1. ea=1; Last.`
+\documentclass{article}
+\usepackage{amsmath}
+\newtheorem{thm}{Theorem}
+\newcommand\way{plain}
+\newcommand\doc{\def\way{doc}}
+\let\olditemize\itemize \let\endolditemize\enditemize
+\let\oldenumerate\enumerate \let\endoldenumerate\endenumerate
+\let\olddescription\description \let\endolddescription\enddescription
+\let\oldequation\equation \let\endoldequation\endequation
+\let\oldalign\align \let\endoldalign\endalign
+\let\oldtabular\tabular \let\endoldtabular\endtabular
+\let\oldthm\thm \let\endoldthm\endthm
+\newif\ifinner
+\begin{document}
+% by \let, the saved one by \begin
+{\newenvironment{foo}{\begin{olditemize}\doc}{\end{olditemize}}\let\itemize\foo \let\enditemize\endfoo
+\begin{itemize}\item la=\way;\end{itemize}}
+{\newenvironment{foo}{\begin{oldenumerate}\doc}{\end{oldenumerate}}\let\enumerate\foo \let\endenumerate\endfoo
+\begin{enumerate}\item\label{xb} lb=\way; lc=\ref{xb};\end{enumerate}}
+{\newenvironment{foo}{\begin{olddescription}\doc}{\end{olddescription}}\let\description\foo \let\enddescription\endfoo
+\begin{description}\item[Key] ld=\way;\end{description}}
+{\newenvironment{foo}{\begin{oldequation}\doc}{\end{oldequation}}\let\equation\foo \let\endequation\endfoo
+\begin{equation}x\label{xe}\text{ le=\way;}\end{equation} lf=\ref{xe};}
+{\newenvironment{foo}{\begin{oldtabular}}{\end{oldtabular}}\let\tabular\foo \let\endtabular\endfoo
+\begin{tabular}{l}lg=\way;\end{tabular}}
+{\newenvironment{foo}{\begin{oldthm}\doc}{\end{oldthm}}\let\thm\foo \let\endthm\endfoo
+\begin{thm}\label{xh} lh=\way; li=\ref{xh};\end{thm}}
+% by \let, the saved one by its command
+{\def\foo{\olditemize\doc}\def\endfoo{\endolditemize}\let\itemize\foo \let\enditemize\endfoo
+\begin{itemize}\item ca=\way;\end{itemize}}
+{\def\foo{\oldenumerate\doc}\def\endfoo{\endoldenumerate}\let\enumerate\foo \let\endenumerate\endfoo
+\begin{enumerate}\item\label{yb} cb=\way; cc=\ref{yb};\end{enumerate}}
+{\def\foo{\oldalign}\def\endfoo{\endoldalign}\let\align\foo \let\endalign\endfoo
+\begin{align}x&\label{yd}\\y&\label{ye}\end{align} cd=\ref{yd}; ce=\ref{ye};}
+% by \renewenvironment
+{\renewenvironment{itemize}{\begin{olditemize}\doc}{\end{olditemize}}
+\begin{itemize}\item ra=\way;\end{itemize}}
+{\renewenvironment{itemize}{\olditemize\doc}{\endolditemize}
+\begin{itemize}\item rb=\way;\end{itemize}}
+{\renewenvironment{equation}{\oldequation\doc}{\endoldequation}
+\begin{equation}x\label{zc}\text{ rc=\way;}\end{equation} rd=\ref{zc};}
+% through another environment
+{\newenvironment{midenv}{\olditemize\doc}{\endolditemize}\newenvironment{foo}{\begin{midenv}}{\end{midenv}}\let\itemize\foo \let\enditemize\endfoo
+\begin{itemize}\item ta=\way;\end{itemize}}
+{\newenvironment{midenv}{\olditemize\doc}{\endolditemize}\renewenvironment{itemize}{\begin{midenv}}{\end{midenv}}
+\begin{itemize}\item tb=\way;\end{itemize}}
+% another environment of LaTeX
+{\let\itemize\enumerate \let\enditemize\endenumerate
+\begin{itemize}\item\label{oa} oa=\ref{oa};\end{itemize}}
+{\newenvironment{foo}{\begin{enumerate}\doc}{\end{enumerate}}\let\itemize\foo \let\enditemize\endfoo
+\begin{itemize}\item\label{ob} ob=\ref{ob}; oc=\way;\end{itemize}}
+% finite, though \X names \begin{X}
+{\def\foo{\olditemize\doc\def\unused{\begin{itemize}}}\let\itemize\foo
+\begin{itemize}\item fa=\way;\end{itemize}}
+{\def\foo{\endgroup\let\itemize\olditemize\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item fb=\way;\end{itemize}}
+{\def\restore{\let\itemize\olditemize}\def\foo{\endgroup\restore\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item fc=\way;\end{itemize}}
+{\def\foo{\endgroup\let\itemize\enumerate\let\enditemize\endenumerate\begin{itemize}\doc}\let\itemize\foo
+\begin{itemize}\item\label{fd} fd=\ref{fd}; fe=\way;\end{itemize}}
+{\innerfalse\def\foo{\ifinner\olditemize\else\endgroup\innertrue\begin{itemize}\doc\fi}\let\itemize\foo
+\begin{itemize}\item ff=\way;\end{itemize}}
+% the end part begins a list
+{\newenvironment{foo}{\begin{olditemize}\doc}{\end{olditemize}\begin{enumerate}\item\label{ea} ea=\ref{ea};\end{enumerate}}\let\itemize\foo \let\enditemize\endfoo
+\begin{itemize}\item eb=\way;\end{itemize}}
+Last.
+\end{document}

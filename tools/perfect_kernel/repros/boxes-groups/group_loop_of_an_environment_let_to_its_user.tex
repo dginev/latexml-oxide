@@ -1,12 +1,11 @@
 % witness: synthetic (the package-free form of 2102.08340)
 % oracle:  pdflatex "TeX capacity exceeded, sorry [grouping levels=255]", no PDF
-% engines: rust MAIN1755 Fatal:oom:alloc_failed, no document
-% expect:  Fatal:Timeout:GroupLimit at the 10,001st open group, what was read before it kept
-% status:  RED (MAIN1755) -> GREEN (GROUPDEPTHLIMIT)
-% row:     errors 0
-% row:     fatals 1
-% row:     count 1 `Before.`
-% row:     lacks `After.`
+% engines: rust MAIN080 our list; MAIN1755 Fatal:oom:alloc_failed, no document; MAIN1778 Fatal:Timeout:GroupLimit
+% expect:  our list: an `\itemize` that begins `{itemize}` again is no list of the document's
+% status:  RED (MAIN1778) -> GREEN (SELFCALLENV); the Fatal of such a loop: `group_loops_of_an_environment_in_both_arguments_of_a_marginpar`
+% row:     count 1 `<itemize`
+% row:     count 1 `<item `
+% row:     has `After.`
 \documentclass{article}
 \newenvironment{foo}{\begin{itemize}}{\end{itemize}}
 \let\itemize\foo \let\enditemize\endfoo

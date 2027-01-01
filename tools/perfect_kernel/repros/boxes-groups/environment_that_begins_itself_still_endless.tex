@@ -1,0 +1,36 @@
+% witness: none (form rows); the row SELFCALLRING
+% oracle:  none: with each `\cell` 0 to 7 pdflatex stops, "TeX capacity exceeded, sorry [grouping levels=255]", no PDF
+% expect:  our environment and `After.`, as where `\X` names `\begin{X}` itself (environments_that_begin_themselves_stay_ours)
+% status:  RED (MAIN1778, SELFCALLENV: Fatal:Timeout:GroupLimit, the text before the loop kept; MAIN080: 0 to 3 and 6 clean, the rest no page)
+\documentclass{article}
+\newtheorem{thm}{Theorem}
+\newcommand\cell{0}
+\let\olditemize\itemize \let\endolditemize\enditemize
+\def\run{\begin{itemize}\item x\end{itemize}}
+\newcommand\isfoo{\let\itemize\foo \let\enditemize\endfoo}
+\ifcase\cell % a ring of two
+  \newenvironment{fa}{\begin{enumerate}}{\end{enumerate}}\newenvironment{fb}{\begin{itemize}}{\end{itemize}}
+  \let\itemize\fa \let\enditemize\endfa \let\enumerate\fb \let\endenumerate\endfb
+\or % the name from a macro
+  \def\nm{itemize}\def\foo{\expandafter\begin\expandafter{\nm}}\def\endfoo{\end{itemize}}\isfoo
+\or % \begin by its name
+  \def\foo{\csname begin\endcsname{itemize}}\def\endfoo{\end{itemize}}\isfoo
+\or % the name as an argument
+  \def\wrap#1{\begin{#1}}\def\foo{\wrap{itemize}}\def\endfoo{\end{itemize}}\isfoo
+\or % no environment of ours
+  \newenvironment{foo}{\begin{foo}}{\end{foo}}\def\run{\begin{foo}x\end{foo}}
+\or % a theorem
+  \newenvironment{foo}{\begin{thm}}{\end{thm}}\let\thm\foo \let\endthm\endfoo \def\run{\begin{thm}x\end{thm}}
+\or % the saved end
+  \newenvironment{foo}{\begin{itemize}}{\endolditemize}\isfoo
+\or % {tabular}, which has no \begin{tabular} of its own here
+  \newenvironment{foo}{\begin{tabular}}{\end{tabular}}\let\tabular\foo \let\endtabular\endfoo
+  \def\run{\begin{tabular}{l}x\end{tabular}}
+\fi
+\begin{document}
+Before.
+
+\run
+
+After.
+\end{document}
