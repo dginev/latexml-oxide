@@ -69,7 +69,9 @@ fn define_cases_and_matrices() -> Result<()> {
   DefPrimitive!("\\lx@mathenv@matrix@columns{}", sub[(preamble)] {
     set_matrix_columns(&preamble)?;
   });
-  RawTeX!(r"\def\lx@mathenv@matrix#1{\@ifnextchar[{\lx@mathenv@matrix@{#1}}{\lx@mathenv@matrix@@{#1}{[c}}}
+  // mathenv.sty:308-313: in text a matrix is a formula of its own, closed after its `\right`.
+  RawTeX!(r"\def\lx@mathenv@math{\ifmmode\let\lx@mathenv@out\relax\else$\def\lx@mathenv@out{$}\fi}
+\def\lx@mathenv@matrix#1{\@ifnextchar[{\lx@mathenv@matrix@{#1}}{\lx@mathenv@matrix@@{#1}{[c}}}
 \def\lx@mathenv@matrix@#1[#2]{\lx@mathenv@matrix@@{#1,alignment={#2}}{#2}}
 \def\lx@mathenv@matrix@@#1#2{\lx@gen@matrix@bindings{#1}\lx@mathenv@matrix@columns{#2}\lx@ams@matrix@{#1}\lx@begin@alignment}
 \def\lx@mathenv@fenced#1#2#3{\def\lx@mathenv@close{\right#3}\left#2\lx@mathenv@matrix{#1}}");
@@ -78,18 +80,18 @@ fn define_cases_and_matrices() -> Result<()> {
     ("pmatrix", PARENS), ("spmatrix", SMALL_PARENS), ("spmatrix*", SMALL_PARENS),
   ] {
     let (begin, end) = (T_CS!(s!("\\{name}")), T_CS!(s!("\\end{name}")));
-    let call = s!("\\lx@mathenv@matrix{{name={name},datameaning=matrix{keys}}}");
+    let call = s!("\\lx@mathenv@math\\lx@mathenv@matrix{{name={name},datameaning=matrix{keys}}}");
     def_macro(begin, None, mouth::tokenize_internal(TeXString::assembled(call)), None)?;
-    let_i(&end, &T_CS!("\\lx@end@ams@matrix"), None);
+    def_macro(end, None, mouth::tokenize_internal("\\lx@end@ams@matrix\\lx@mathenv@out"), None)?;
   }
   // `{dmatrix}{<left>}{<right>}`: the delimiters are the document's.
   for (name, inner, keys) in [
     ("dmatrix", "matrix", ""), ("sdmatrix", "smatrix", SMALL), ("sdmatrix*", "smatrix*", SMALL),
   ] {
     let (begin, end) = (T_CS!(s!("\\{name}")), T_CS!(s!("\\end{name}")));
-    let call = s!("\\lx@mathenv@fenced{{name={inner},datameaning=matrix{keys}}}");
+    let call = s!("\\lx@mathenv@math\\lx@mathenv@fenced{{name={inner},datameaning=matrix{keys}}}");
     def_macro(begin, None, mouth::tokenize_internal(TeXString::assembled(call)), None)?;
-    def_macro(end, None, mouth::tokenize_internal("\\lx@end@ams@matrix\\lx@mathenv@close"), None)?;
+    def_macro(end, None, mouth::tokenize_internal("\\lx@end@ams@matrix\\lx@mathenv@close\\lx@mathenv@out"), None)?;
   }
   Ok(())
 }

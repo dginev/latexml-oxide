@@ -288,9 +288,15 @@ yysep={,},notesep={, }}}
   DefMacro!("\\editor{}",                "\\lx@add@creator[role=editor]{#1}");
   // (acmart.cls:1669 `\affiliation[obeypunctuation=true]{…}`: the author's own punctuation between the parts)
   DefMacro!("\\affiliation[]{}",
-    "\\if\\relax\\detokenize{#1}\\relax\\expandafter\\@firstoftwo\\else\\expandafter\\@secondoftwo\\fi\
-     {\\lx@add@contact[role=affiliation,annotate=new]{#2}}\
-     {\\lx@add@contact[role=affiliation,annotate=new]{\\lx@acm@address@options{#1}#2}}");
+    "\\lx@acm@if@obeys{#1}{\\lx@add@contact[role=affiliation,annotate=new]{\\lx@acm@obeyed{#2}}}\
+     {\\lx@add@contact[role=affiliation,annotate=new]{#2}}");
+  DefMacro!("\\lx@acm@if@obeys{}", sub[(options)] {
+    let obeys = options.to_string().replace(' ', "").split(',')
+      .any(|o| matches!(o, "obeypunctuation" | "obeypunctuation=true"));
+    Ok(Tokens!(T_CS!(if obeys { "\\@firstoftwo" } else { "\\@secondoftwo" })))
+  });
+  // (round the address with its one argument, so that each line cut from it has it)
+  DefMacro!("\\lx@acm@obeyed{}", "\\let\\if@ACM@affiliation@obeypunctuation\\iftrue#1");
   DefMacro!("\\additionalaffiliation{}", "\\lx@add@contact[role=altaffiliation]{#1}");
   // (acmart.cls:2800 `\nolinkurl{##2}`: a babel shorthand in it is its character)
   DefMacro!("\\email [] Semiverbatim",   "\\lx@add@contact[role=email,name={email: }]{#2}");
@@ -341,11 +347,6 @@ yysep={,},notesep={, }}}
   DefMacro!("\\lx@acm@address@state{}",         "\\lx@acm@addresspart{state}{#1}");
   DefMacro!("\\lx@acm@address@postcode{}",      "\\lx@acm@addresspart{postcode}{#1}");
   DefMacro!("\\lx@acm@address@country{}",       "\\lx@acm@addresspart{country}{#1}");
-  DefPrimitive!("\\lx@acm@address@options{}", sub[(options)] {
-    if options.to_string().replace(' ', "").split(',').any(|o| matches!(o, "obeypunctuation" | "obeypunctuation=true")) {
-      Let!("\\if@ACM@affiliation@obeypunctuation", "\\iftrue");
-    }
-  });
 
   // acmart.cls:1708-1720: footnotes of the title and the subtitle, no label (FIDELITY_CHARTER §4, user ruling 2026-10-30; OXIDIZED_DESIGN_DIVERGENCES #921).
   // Each steps the footnote counter its `\maketitle` prints their marks by, the title's notes first, then the authors'

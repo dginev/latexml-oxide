@@ -1,0 +1,44 @@
+% witness: none (review of MOREERR, S1): mdwtab.pdf 1.12 offers {smatrix} for running text
+% oracle:  pdflatex (TL 2025) 0 `!`, each sentence text round its own matrix: mathenv.sty:308-313 enters math itself where it
+%          is in text, and opens no second formula in math
+% status:  RED (MOREERRr0: 14 errors, the rest of each paragraph in the matrix's formula; MAIN1822: 7 matrices undefined)
+%          -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 29 `<Math `
+% row:     count 11 `</Math> then <Math mode="inline"`
+% row:     count 11 `</Math> end.</p>`
+% row:     has `text="matrix@(Array[[a], [b]]) * z"`
+% row:     has `text="delimited-[]@(matrix@(Array[[matrix@(Array[[c], [d]]), e]]))"`
+% row:     has `text="matrix@(Array[[a]]) + matrix@(Array[[b]]) = u"`
+% row:     has `</Math> here</td>`
+% row:     has `</Math> last.</caption>`
+\documentclass{article}
+\usepackage{mathenv}
+\begin{document}
+One \begin{matrix}a\\b\end{matrix} then $x$ and $y_1$ end.
+
+Two \begin{pmatrix}a&c\\b&d\end{pmatrix} then $y_2$ end.
+
+Three \begin{dmatrix}{[}{]}a\\b\end{dmatrix} then $y_3$ end.
+
+Four \begin{smatrix}a\\b\end{smatrix} then $y_4$ end.
+
+Five \begin{spmatrix}a&c\\b&d\end{spmatrix} then $y_5$ end.
+
+Six \begin{sdmatrix}{|}{|}a\\b\end{sdmatrix} then $y_6$ end.
+
+Seven \begin{smatrix*}a\\b\end{smatrix*} then $y_7$ end.
+
+Eight \begin{spmatrix*}[l]a\\b\end{spmatrix*} then $y_8$ end.
+
+Nine \begin{sdmatrix*}{[}{]}a\\b\end{sdmatrix*} then $y_9$ end.
+
+Small \begin{smarray}{cc}a&b\end{smarray} then $y_0$ end.
+
+Math $\begin{spmatrix}a\\b\end{spmatrix}z$ then \begin{dmatrix}{[}{]}\begin{pmatrix}c\\d\end{pmatrix}&e\end{dmatrix} end.
+\[ \begin{matrix}a\end{matrix}+\begin{dmatrix}{(}{)}b\end{dmatrix}=u \]
+\begin{tabular}{l}Cell \begin{pmatrix}f\\g\end{pmatrix} here\end{tabular}
+\begin{figure}X\caption{Cap \protect\begin{spmatrix}h\\k\protect\end{spmatrix} with $v_1$ last.}\end{figure}
+\end{document}
