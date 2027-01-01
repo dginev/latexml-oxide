@@ -409,7 +409,7 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - VERBCHAR — a verbatim in a paper that makes `\char` a word raises 2 Errors each (`after_digest_verbatim`,
     `latex_constructs/mod.rs`, PR 830, typesets an active `'` and `` ` `` for every verbatim; `\do@noligs` uses `\char`);
     TeX does so only for a quote that is printed. Cure: only when a body line holds one of the two, upquote's case
-    (PR 801) kept. 2102.10481; RED repro `string-mouth/verbatim_under_a_redefined_char`; 0.8.0 right; batch KNOWNCAUSEA; 1
+    (PR 801) kept. 2102.10481; RED repro `string-mouth/verbatim_under_a_redefined_char`; 0.8.0 right; batch TEXTWIDTHMACRO; 1
   - REVTEXVERB — `\verb` in an address of REVTeX's own `\url` or `\href` raises an Error each and leaves
     `\@internal@text@verb` in the page and the link; REVTeX reads the address with `\` a character (revtex4-1.cls:1959-1968),
     with hyperref loaded it errs as we do. 1004.0115, 1605.00413, 1803.07933, 1803.09977: 0 Errors on a trial build in
@@ -420,8 +420,8 @@ Rust error fixes to [`archive/SYNC_SESSIONS_2026-12.md`](archive/SYNC_SESSIONS_2
   - TITLECRPRINT — [diagnostics] a title whose `\\` is LaTeX's again gives a false Warning `frontmatter:unclaimed` where the
     paper's `\\` prints a word: `\def\\{WORD }\title{TiA \\ TiB}`, page right, 1 Warning (base and 0.8.0 none). LaTeXML
     checks a title page against a stand-in of LaTeX's (`sect05.rs`, `title_page_print_tokens`), which has no `center`, so
-    the paper's `\\` runs there. Cure: `\let\\\@normalcr` in its title and date, as article.cls:240-251. Batch
-    KNOWNCAUSEA. No paper seen; 1
+    the paper's `\\` runs there. Cure: `\let\\\@normalcr` in its title and date, as article.cls:240-251. No
+    batch yet. No paper seen; 1
   - SIAMSIZEFILE — [binding] a SIAM class copy that reads `siam10.clo`, `siam11.clo` or `siam12.clo` finds no such file in TeX Live:
     `\normalsize` is then undefined ("`\normalsize` undefined" of the full run). Fall back to `size1x.clo`. 1303.0681, 1308.5760,
     1806.10750, 1910.08220; batch SINGLES14, item E; 1
