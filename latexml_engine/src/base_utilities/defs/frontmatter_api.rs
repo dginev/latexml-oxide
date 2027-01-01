@@ -639,12 +639,13 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
         printed_in_place,
       );
     }
+    let in_paragraph = set_in_a_paragraph(&tag, &entry.attr);
     let index = frontmatter_push(&tag, entry);
     // (the title-page check's watch over a frontmatter command's entry: #953 "106t")
     let watch = begin_frontmatter_entry_digestion(Some(&content), None);
     // REPLACE only 'place_keeper'!!
     let mark = pending_list_mark();
-    let digested = digest_frontmatter_item(&tag, content);
+    let digested = digest_frontmatter_item(&tag, content, in_paragraph);
     end_frontmatter_entry_digestion(watch, digested.as_ref().ok())?;
     if digested.is_err() {
       // (a Fatal inside it: the entry takes what it digested, if a salvage keeps it — OD #251)
@@ -864,6 +865,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       frontmatter_remove(&tag, index);
       return Ok(moved);
     }
+    drop_inkless_field_displays(&tag, &digested);
     DebugFeature!("frontmatter", "FRONT Add (until) {} for: {}", tag, digested);
     frontmatter_set_first_content(&tag, index, TagContent::Box(digested));
     // (a repeat of an earlier block with the same text is no second one)
@@ -1213,7 +1215,7 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     }
     // (the title-page check's watch over a frontmatter command's entry: #953 "106t")
     let watch = begin_frontmatter_entry_digestion(Some(&content), None);
-    let xcontent = digest_frontmatter_item(&tag, content);
+    let xcontent = digest_frontmatter_item(&tag, content, set_in_a_paragraph(&tag, &options));
     end_frontmatter_entry_digestion(watch, xcontent.as_ref().ok())?;
     if entry_key.is_some() {
       assign_value(ENTRY_DIGESTING, Stored::String(pin(enclosing_entry)), Some(Scope::Global));

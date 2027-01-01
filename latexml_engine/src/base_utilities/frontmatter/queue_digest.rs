@@ -13,6 +13,21 @@ pub(in crate::base_utilities) fn bind_thanks(target: &Token) {
   let_i(&robust_inner_name(&thanks), target, None);
 }
 
+/// The state key, before a field's tag, a class sets where its title page prints that field in an `\hbox` (REVTeX's
+/// date, aps4-2.rtx:227): [`set_in_a_paragraph`].
+pub const FIELD_IN_HBOX: &str = "lx_frontmatter_in_hbox:";
+
+/// Whether TeX sets this field in a paragraph, where `\[` and `$$` open a display (tex.web §1138: `mode>0`), as article's
+/// `{\LARGE \@title \par}`. An author's name and the lines under it stand in a tabular cell (article.cls:180-184), a
+/// running title in the page head's `\hbox`.
+pub(in crate::base_utilities) fn set_in_a_paragraph(tag: &str, options: &TagAttrs) -> bool {
+  !matches!(tag, "ltx:creator" | "ltx:toctitle")
+    && !options
+      .get("class")
+      .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_author_line"))
+    && !lookup_bool(&s!("{FIELD_IN_HBOX}{tag}"))
+}
+
 /// Digest the content for a frontmatter item, disabling or masking certain commands.
 /// Note that we shouldn't be digesting any frontmatter until within document, so inPreamble unnec.
 /// See clean_trailing_break for cleanup of misused \\.
@@ -20,6 +35,7 @@ pub(in crate::base_utilities) fn bind_thanks(target: &Token) {
 pub(in crate::base_utilities) fn digest_frontmatter_item(
   tag: &str,
   item: Tokens,
+  in_paragraph: bool,
 ) -> Result<Digested> {
   // (the title block's `\thefootnote`, as the class's `\maketitle` sets it before the field)
   let class_marks = crate::latex_constructs::title_field_footnotes(tag);
@@ -81,6 +97,10 @@ pub(in crate::base_utilities) fn digest_frontmatter_item(
   }
   // `DigestText`, with the item's own paragraph breaks noted in its text mode's frame (`frontmatter_paragraph_break`)
   begin_mode("text")?;
+  if in_paragraph {
+    // (read in the frame that binds the mode: `display_bound_vertical`; hep-ph0205172, hep-th0312249, 1603.00963)
+    assign_frame_value(DISPLAY_BOUND, true);
+  }
   note_frontmatter_paragraphs(tag);
   // What the item leaves open closes with it (`digest_in_own_group`), as Perl's `egroup` after the item closes its group
   // whatever the item's own `Error`s: the ACM SIG template's `\def\sharedaffiliation{\end{tabular}\begin{tabular}{c}}`
@@ -91,7 +111,75 @@ pub(in crate::base_utilities) fn digest_frontmatter_item(
   let (digested, _) = digest_in_own_group(|| digest(item))?;
   end_mode("text")?;
   egroup()?;
+  if let Ok(digested) = &digested {
+    drop_inkless_field_displays(tag, digested);
+  }
   digested
+}
+
+/// Drop from a field's line the unnumbered displays that print nothing (`\title{\[ \vspace{-2cm} \] …}`, a way to move
+/// the title: hep-ph0107327, 0902.1775): each would set what follows it in an `ltx:inline-block`. Not from an abstract,
+/// whose paragraph an empty display parts.
+pub(in crate::base_utilities) fn drop_inkless_field_displays(tag: &str, item: &Digested) {
+  if tag != "ltx:abstract" {
+    drop_inkless_displays(item);
+  }
+}
+
+/// [`drop_inkless_field_displays`] in a list and the arguments set in its line.
+fn drop_inkless_displays(item: &Digested) {
+  match item.data() {
+    DigestedData::List(list) => {
+      if let Ok(mut list) = list.try_borrow_mut() {
+        list.boxes.retain(|item| !is_inkless_display(item));
+        list.boxes.iter().for_each(drop_inkless_displays);
+      }
+    },
+    // (an argument set in the line; a wrapper that declares a mode builds a box of its own)
+    DigestedData::Whatsit(whatsit) => {
+      if let Ok(mut whatsit) = whatsit.try_borrow_mut()
+        && begun_mode(&whatsit).is_none()
+      {
+        let args = whatsit.get_args().iter().map(|arg| {
+          arg.as_ref().map(|arg| {
+            if is_inkless_display(arg) {
+              return List::new(Vec::new()).into();
+            }
+            drop_inkless_displays(arg);
+            arg.clone()
+          })
+        });
+        let args = args.collect();
+        whatsit.set_args(args);
+      }
+    },
+    _ => {},
+  }
+}
+
+/// The mode `whatsit`'s definition begins, when it declares one.
+fn begun_mode(whatsit: &Whatsit) -> Option<SymStr> {
+  whatsit
+    .get_definition()
+    .declared_mode()
+    .and_then(|declared| declared.mode)
+}
+
+/// Whether `item` is a display (`\[`, `$$`, `{displaymath}`, amsmath's `{equation*}`) that prints neither ink nor a number.
+fn is_inkless_display(item: &Digested) -> bool {
+  let DigestedData::Whatsit(whatsit) = item.data() else {
+    return false;
+  };
+  let whatsit = whatsit.borrow();
+  let display = whatsit.get_definition().get_cs_name() == "\\lx@begin@display@math"
+    || begun_mode(&whatsit).is_some_and(|mode| with(mode, |mode| mode == "display_math"));
+  display
+    && whatsit.get_property("tags").is_none()
+    && whatsit
+      .get_body()
+      .ok()
+      .flatten()
+      .is_none_or(|body| leaves_no_ink(&body))
 }
 
 /// Perl: cleanTrailingBreak($document, $node) — remove trailing whitespace

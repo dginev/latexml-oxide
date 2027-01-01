@@ -1,0 +1,20 @@
+% mechanism: jheppub's \abstract{…}, read whole and digested as a field (jheppub.sty sets it in a minipage): `$$` is a
+%            display that parts the abstract's paragraph, an empty one parts it too
+% witness: 1801.04542
+% oracle:  pdflatex (TeX Live 2025, arXiv's jheppub.sty beside it) 0 errors, the formula on a line of its own
+% engines: rust MAIN1784 no error, "Abs one x=1 abs two Abs three" in one paragraph; 0.8.0 the same
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abs one</p> <equation xml:id="S0.Ex1"> <Math mode="display" tex="x=1" text="x = 1" xml:id="S0.Ex1.m1">`
+% row:     has `</Math> </equation> <p>abs two</p> <p>Abs three</p> </abstract>`
+\documentclass{article}
+\usepackage{jheppub}
+\title{Title words}
+\author{Ann Able}
+\affiliation{Univ A}
+\abstract{Abs one $$x=1$$ abs two \[ \vspace{1mm} \] Abs three}
+\begin{document}
+\maketitle
+Body words.
+\end{document}
