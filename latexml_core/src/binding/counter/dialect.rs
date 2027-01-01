@@ -829,6 +829,9 @@ pub fn display_label_may_be_emptied() -> bool {
     && matches!(lookup_value(RAW_REFSTEP_DISPLAY), Some(Stored::Bool(true)))
 }
 
+/// Internal attribute of an align-family or `{gather}` group: the `\[` and `{equation}` in it do not empty its label.
+pub const LABEL_KEPT_ATTRIBUTE: &str = "_label_kept_past_inner_displays";
+
 /// Set by the binding of AMS-LaTeX 1.x's amstex.sty.
 const DISPLAY_LABELS_AT_ONCE: &str = "display_labels_at_once";
 

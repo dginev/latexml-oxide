@@ -122,11 +122,14 @@ fn ams_rearrangeable_bindings(
   // 2208.01343; OXIDIZED_DESIGN_DIVERGENCES #813).
   let at_once = display_labels_at_once();
   let labels_wait = redirect_label && !at_once;
+  // (ntheorem's `[thmmarks]` `\[` is a `$$`, ntheorem.sty:85; breqn's `{dmath}`, our `{equation}`, empties nothing:
+  // 2111.04697)
+  let label_kept = lookup_bool("ntheorem_thmmarks_option") || package_loaded("breqn");
   if !at_once {
     hold_raw_refstep_for_display(!redirect_label);
     if redirect_label {
       display_labels_wait_for_a_tag();
-    } else {
+    } else if !label_kept {
       display_labels_may_be_emptied();
     }
   }
@@ -176,6 +179,9 @@ fn ams_rearrangeable_bindings(
           String::from(engine::latex_constructs::LABELS_WAIT_ATTRIBUTE),
           String::from("true"),
         );
+      }
+      if label_kept {
+        props.insert(String::from(LABEL_KEPT_ATTRIBUTE), String::from("true"));
       }
       if labels_silent {
         props.insert(

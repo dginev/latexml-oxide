@@ -12,10 +12,12 @@ v0.8.2:
   - BREQNROWNUMBER — [xref] a row of `{align}` or `{gather}` that holds a `{dmath*}` in a box loses its number and its
     label (`??` for 1; 2111.04697: 19 formulas, 19 Errors, 0.8.0 the section's letter). The box's `{equation*}` replaces the
     row's tags (`breqn_sty.rs` `define_dmath`, sect07.rs `{equation*}`). With it, breqn's display must not empty the
-    waiting label (`clear_carried_label` leaves the whole package out today); 1
+    waiting label (amsmath_sty.rs `label_kept` leaves the whole package out today); 1
   - AMSTEX1NOTAGLAST — [xref] AMS-LaTeX 1.x steps the number before the row: a label on the last `\notag` row prints the next
     number (53 / 52), one before `\tag` the number (52 / the tag), one in `{multline*}` nothing (empty / 2); 0.8.0 the
     same; 1
+  - SUBEQNARRAYLABEL — [binding] `\label` in `{subeqnarray}` names the whole group (subeqnarray.sty's manual: `\label` beside
+    `\slabel`); ours names its row, 52a for 52; 0.8.0 the same. `\slabel` on a last `\nonumber` row: 52a for 52b; 1
   - MATHENVAMS — [binding] mathenv's `\nonumber` (mathenv.sty:189) leaves amsmath's rows numbered: `{align}` under it
     prints 52, 53 where ours has `??`, 52 and an Error; 1
 

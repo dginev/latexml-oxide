@@ -105,7 +105,8 @@ pub(crate) fn load() -> Result<()> {
     } else if display_label_may_be_emptied() {
       whatsit.set_property(MAY_BE_EMPTIED, true);
     }
-    if whatsit.get_property("label").is_some_and(|label| label.to_string() == lookup_string(NAMES_SUBEQUATION)) {
+    let key = whatsit.get_property("label").map(|key| key.to_string());
+    if key.is_some_and(|key| key == lookup_string(NAMES_SUBEQUATION)) {
       remove_value(NAMES_SUBEQUATION);
       let number = Expand!(T_CS!("\\thesubequation")).to_string();
       whatsit.set_property(NAMES_SUBEQUATION, Stored::String(pin(number.trim())));
@@ -2079,9 +2080,14 @@ fn outer_mathdisplay(node: &Node) -> String {
   String::new()
 }
 
-/// `label` as `\df@label` holds it from now on in the display `node` is of, for [`df_label_held`].
+/// `label` as `\df@label` holds it from now on in the display `node` is of, for [`df_label_held`]; `-` for the count in
+/// a display whose inner ones do not empty it ([`LABEL_KEPT_ATTRIBUTE`]).
 fn df_label_record(node: &Node, label: &str) -> String {
-  s!("{} {} {label}", df_label_emptied(), outer_mathdisplay(node))
+  let emptied = match node.get_attribute(LABEL_KEPT_ATTRIBUTE) {
+    Some(_) => String::from("-"),
+    None => df_label_emptied().to_string(),
+  };
+  s!("{emptied} {} {label}", outer_mathdisplay(node))
 }
 
 /// The label of a [`df_label_record`] unless a `{equation}` or `\[` emptied it since (`\mathdisplay`, amsmath.sty:2800,
@@ -2091,7 +2097,7 @@ fn df_label_held(node: &Node, record: &str) -> Option<String> {
   let mut parts = record.splitn(3, ' ');
   let (emptied, outer, label) = (parts.next()?, parts.next()?, parts.next()?);
   let held = outer == outer_mathdisplay(node)
-    && (!outer.is_empty() || emptied == df_label_emptied().to_string());
+    && (emptied == "-" || !outer.is_empty() || emptied == df_label_emptied().to_string());
   held.then(|| label.to_string())
 }
 
@@ -2196,15 +2202,9 @@ fn take_carried_label(node: &Node) -> Option<String> {
 }
 
 /// amsmath's `\mathdisplay` (`{equation}`, `{equation*}`, `\[`, amsmath.sty:2800) empties `\df@label`: the label an
-/// earlier display left, or the display this one stands in holds, is lost (pdflatex `??`; [`df_label_held`]). A `$$`
+/// earlier display left, or the display this one stands in holds, is lost (pdflatex `??`; `df_label_held`). A `$$`
 /// display, `{eqnarray}` and `{multline*}` keep it.
 pub fn clear_carried_label() {
-  // Not every one of these is a `\mathdisplay`: ntheorem's `[thmmarks]` `\[` is a `$$` (ntheorem.sty:85), and breqn's
-  // `{dmath}`, our `{equation}`, empties nothing (2111.04697). There the label of the display around it stays.
-  if lookup_bool("ntheorem_thmmarks_option") || package_loaded("breqn") {
-    assign_value(CARRIED_LABEL, "", Some(Scope::Global));
-    return;
-  }
   assign_value(
     DF_LABEL_EMPTIED,
     Stored::Int(df_label_emptied() + 1),
@@ -2311,6 +2311,7 @@ pub fn carry_waiting_label(document: &mut Document, last_row_tagged: bool) -> Re
   let mut group = document.get_node().clone();
   let _ = group.remove_attribute(LABELS_WAIT_ATTRIBUTE);
   let _ = group.remove_attribute(LABELS_SILENT_ATTRIBUTE);
+  let _ = group.remove_attribute(LABEL_KEPT_ATTRIBUTE);
   let empties_df_label = group.get_attribute(EMPTIES_DF_LABEL_ATTRIBUTE).is_some();
   let _ = group.remove_attribute(EMPTIES_DF_LABEL_ATTRIBUTE);
   let mut rows = group.get_child_elements();
