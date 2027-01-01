@@ -163,7 +163,7 @@ LoadDefinitions!({
   // citations: `\@ifpackageloaded{natbib}` is false and a document's `\newcommand{\citep}{\cite}` stands (2305.00100).
   if mode == "natbibapa" {
     let natbib_before = load_recorded("natbib.sty");
-    RequirePackage!("natbib");
+    RequirePackage!("natbib", options => vec!["longnamesfirst".to_string(), "sort".to_string()]);
     if !natbib_before {
       // TeX loads natbib at the package's end (:999-1006): till then the name is undefined, no conditional to the skip of
       // a copy's `\newif\ifciteindex` (:931; 2606.15545's aom.sty).
