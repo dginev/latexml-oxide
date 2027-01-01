@@ -22,6 +22,9 @@ LoadDefinitions!({
   // under its `AMA` option, `\usepackage[numbers,super]{NJDnatbib}` (or natbib), where
   // the paper's copy loads it with those options; an optionless one loaded here
   // first left 2506.14995 author-year where its PDF has superscripts.
+  // MRM.cls:293, 525 (2202.01479's copy): tabularx and dcolumn, each loading array
+  RequirePackage!("tabularx");
+  RequirePackage!("dcolumn");
   RequirePackage!("amsmath");
   RequirePackage!("amssymb");
   RequirePackage!("hyperref");

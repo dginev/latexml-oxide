@@ -1,0 +1,19 @@
+% mechanism: LaTeXML compares its title block with a run of LaTeX's title page, whose title and date stand in a `{center}`
+%          (article.cls:240-251): there `\\` is LaTeX's line break, whatever the document made it
+% witness: synthetic (row TITLECRPRINT)
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "TiA TiB TiC", "May June", "Body."
+% engines: 0.8.0 0 warnings, "TiA WORD TiB"; rust MAIN1796 1 false warning, "The title page prints … word"
+% status:  RED (MAIN1796) -> GREEN (KNOWNCAUSEC)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>TiA <break/>TiB <break cssstyle="--ltx-break-space:2.0pt"/> TiC</title>`
+% row:     has `<date role="creation">May <break/>June</date>`
+\documentclass{article}
+\def\\{WORD }
+\title{TiA \\ TiB \\[2pt] TiC}
+\author{Au}
+\date{May \\ June}
+\begin{document}
+\maketitle
+Body.
+\end{document}

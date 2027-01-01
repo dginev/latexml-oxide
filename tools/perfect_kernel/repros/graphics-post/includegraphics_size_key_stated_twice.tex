@@ -1,0 +1,34 @@
+% witness: 1602.04721, 1808.09560, 2105.09584, 2212.00799, 2307.13371, 2312.16292, 2601.10831
+% shape of: 2212.00799 and the others: a size that is no length, then the size that counts
+% oracle:  pdflatex (0 `!`), the sizes of the rows
+% engines: rust MAIN1799 = the sizes right, but 12 Errors from the dropped values; MAIN080 1 Error (G), 12 Warnings
+% expect:  a size key only stores its value (graphicx.sty:65-68); `\Gin@esetsize` (:139-187) reads the last one, so what it
+%          replaced is never evaluated: over a `scale` (B G), past a turn (C D), `height` for `totalheight` (E F)
+% status:  RED (MAIN1799) -> GREEN (SIZEKEYS)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=228x171. B=85x43. C=85x171. D=28x57. E=114x57. F=114x57. G=85x43. H=85x43. I=85x85. J=57x28. K=85x43.`
+% row:     count 1 `options="width=85.35826pt,keepaspectratio=true"`
+% row:     has `options="clip=true,width=113.81102pt,keepaspectratio=true"`
+\documentclass{article}
+\usepackage{graphicx,calc,overpic}
+\newcommand\size[2]{\setbox0\hbox{#2}#1=\number\numexpr\wd0/65536\relax x\number\numexpr(\ht0+\dp0)/65536\relax.}
+\begin{document}
+\size{A}{\includegraphics[width=1cm\textwidth,height=6cm,width=8cm]{wide_600x300.png}}
+\size{B}{\includegraphics[width=1cm\textwidth,scale=.5,width=3cm]{wide_600x300.png}}
+\size{C}{\includegraphics[width=2cm,angle=90,width=1cm\textwidth,scale=2,width=3cm]{wide_600x300.png}}
+\size{D}{\includegraphics[angle=90,height=foo,totalheight=2cm]{wide_600x300.png}}
+\size{E}{\includegraphics[totalheight=foo,height=2cm]{wide_600x300.png}}
+\size{F}{\includegraphics[height=clip,totalheight=2cm,keepaspectratio]{wide_600x300.png}}
+\size{G}{\includegraphics[scale=2,width=\undefinedlength,scale=.5,width=3cm]{wide_600x300.png}}
+\size{H}{\includegraphics*[width=foo,width=3cm]{wide_600x300.png}}
+\size{I}{\includegraphics[width=foo,trim=0 0 300 0,clip,width=3cm]{wide_600x300.png}}
+\size{J}{\includegraphics[width=foo,width=5cm,width=bar,width=!,height=1cm]{wide_600x300.png}}
+\size{K}{\setkeys{Gin}{width=9cm}\includegraphics[width=foo,width=3cm]{wide_600x300.png}}
+
+\begin{overpic}[width=foo,width=3cm]{wide_600x300.png}\end{overpic}
+
+\def\W{4cm}
+\includegraphics[clip,width=%\W]{wide_600x300.png}
+\includegraphics[clip,width=\W]{wide_600x300.png}
+\end{document}

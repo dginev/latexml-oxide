@@ -1,6 +1,12 @@
 use latexml_core::binding::counter::dialect::{counter_for_type, register_counter_alias};
 
-use crate::{engine::latex_constructs::*, prelude::*};
+use crate::{
+  engine::{
+    latex_constructs::*,
+    latex_constructs_rust_only::{defined_name, spaces_as_read},
+  },
+  prelude::*,
+};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -193,6 +199,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
   });
   // Perl: DefPrimitive('\declaretheorem OptionalKeyVals {}', sub { ... }), one name.
   DefPrimitive!("\\lx@thmt@declaretheorem OptionalKeyValsWhole {}", sub[(kv, thmset)] {
+    let thmset = defined_name(thmset)?;
     let name = thmset.to_string();
 
     // Activate any requested style (thm-kv.sty:317-319); without the key the style in force stays, where Perl takes
@@ -259,7 +266,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
       }
     }
     let counter_name = |value: Option<&ArgWrap>| -> Result<Option<Tokens>> {
-      let name = value.map(|v| do_expand(v.revert().unwrap_or_default())).transpose()?;
+      let name = value.map(|v| do_expand(v.revert().unwrap_or_default())).transpose()?.map(spaces_as_read);
       Ok(name.filter(|name| !name.is_empty()))
     };
     let other = counter_name(sibling)?;

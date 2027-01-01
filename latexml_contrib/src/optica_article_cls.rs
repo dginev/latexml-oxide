@@ -7,6 +7,8 @@ LoadDefinitions!({
   // arXiv sample; newtxmath.sty requires amsmath).
   RequirePackage!("amsmath");
   RequirePackage!("amsthm");
+  // optica-article.cls:170 (2208.11826's copy): array, also where the paper ships no copy for the scan below to read.
+  RequirePackage!("array");
   // No eager plain xcolor (Perl parity: a later document xcolor[table] would be a no-op, so colortbl/array never load;
   // ifacconf_cls.rs, SYNC_STATUS eager-xcolor cluster): the class's own `xcolor[table]` (:32) comes from the scan below.
   RequirePackage!("hyperref");

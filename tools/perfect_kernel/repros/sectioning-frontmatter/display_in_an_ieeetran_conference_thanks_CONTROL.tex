@@ -1,0 +1,21 @@
+% mechanism: IEEEtran's `conference` sets the author block in an `\halign`, where `$$` is an empty formula (IEEEtran.cls:4816-4830,
+%          tex.web §1138), but a `\thanks` of it is a footnote, a paragraph: its display stands. Ours makes both an `ltx:contact`
+% witness: synthetic (review of KNOWNCAUSEC; row FRONTDISPLAYCONF)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, a=b and c=d on lines of their own
+% engines: 0.8.0 the second display only; rust MAIN1796 right; a mark on every contact of the class (KNOWNCAUSEC r0) 1 error, no formula
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<equation`
+% row:     has `<Math mode="display" tex="a=b"`
+% row:     has `<Math mode="display" tex="c=d"`
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+\begin{document}
+\title{T}
+\author{Ann Able$^{1}$ and Bob Bell$^{2}$%
+\thanks{$^{1}$Ann Able is with Univ One, City $$a=b$$ where a@b.org}%
+\thanks{$^{2}$Bob Bell is with Univ Two, Town \[c=d\] tail b@c.org}}
+\maketitle
+Text.
+\end{document}

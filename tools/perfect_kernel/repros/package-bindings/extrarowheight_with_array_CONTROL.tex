@@ -1,0 +1,16 @@
+% mechanism: a package that loads array (xcolor's `table` option, by colortbl) brings `\extrarowheight` with it.
+% witness: 2205.01473 (ifacconf with `xcolor[table]` and `\setlength\extrarowheight`)
+% oracle:  pdflatex 0 `!`: "Set: 3.0pt."
+% engines: rust MAIN1788 the same
+% expect:  green today, stays green
+% status:  GREEN (MAIN1788), a control
+% row:     errors 0
+% row:     has `<p>Set: 3.0pt.</p>`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\setlength\extrarowheight{3pt}
+\begin{document}
+Set: \the\extrarowheight.
+
+\begin{tabular}{ll}a&b\\c&d\end{tabular}
+\end{document}
