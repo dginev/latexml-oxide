@@ -302,7 +302,14 @@ fn ams_rearrangeable_bindings(
     );
     let_i(&T_CS!("\\label"), &T_CS!("\\lx@eqnarray@label"), None);
   }
-  if !at_once {
+  if at_once {
+    // AMS-LaTeX 1.x steps before the row (amstex.sty:1391, :1400): `\slabel` names its own numbered row, as `\label`.
+    let_i(
+      &T_CS!("\\lx@subequation@label"),
+      &T_CS!("\\lx@amstex@row@slabel"),
+      None,
+    );
+  } else {
     let_display_label();
   }
   Ok(())
@@ -518,6 +525,17 @@ LoadDefinitions!({
   DefMacro!("\\lx@ams@display@label", {
     mark_display_label();
     Tokens!(T_CS!("\\lx@ams@display@outer@label"))
+  });
+  Let!("\\lx@amstex@slabel", "\\lx@subequation@label");
+  DefMacro!("\\lx@amstex@row@slabel", {
+    let numbered = with_value("EQUATION_NUMBERING", |v| {
+      matches!(v, Some(Stored::HashStored(n)) if n.get("numbered") == Some(&Stored::Bool(true)))
+    });
+    Tokens!(T_CS!(if numbered {
+      "\\label"
+    } else {
+      "\\lx@amstex@slabel"
+    }))
   });
   // amsmath.sty:1237-1238: `\@arrayparboxrestore` restores `\label` to the kernel's (`\let\label\ltx@label`), so a
   // paragraph box in a display labels at once (`leave_display_for_parbox`; the port's `{minipage}`/`\parbox` call it
