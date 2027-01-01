@@ -1620,7 +1620,9 @@ pub(crate) fn load() -> Result<()> {
       // A hard error still propagates on purpose (Fatal stays
       // Fatal): only a resource Fatal of the conversion or a binding's own gets here — an undefined internal
       // is a soft `Error:undefined` inside the digest, a runaway limit is the replay's (`TitleRunStart`).
-      let (body, body_inserts) = replaying(|| digest(replay));
+      REPLAYED_FOOTNOTE_MARK.take();
+      let (body, body_inserts) = replaying(|| digest(noting_the_footnote_mark(replay)));
+      let footnote_mark = REPLAYED_FOOTNOTE_MARK.take();
       block = cited_title::take_block_run();
       let ran_away = start.ran_away(body.is_err())?;
       let body = match body {
@@ -1665,6 +1667,9 @@ pub(crate) fn load() -> Result<()> {
         if typesets_content(&body) {
           out.push(body);
         }
+        if let Some(mark) = footnote_mark {
+          keep_the_footnote_mark(mark, set.is_empty())?;
+        }
       }
     }
     // (of a replay that was dropped, the title block it ran stays; one it never reached is deposited after all:
@@ -1695,6 +1700,11 @@ pub(crate) fn load() -> Result<()> {
       out.extend(inserts);
     }
     Ok(out)
+  });
+
+  // the end of a replayed `\maketitle`, in its own group: the footnote mark it leaves in force
+  DefPrimitive!("\\lx@replay@footnote@mark", {
+    REPLAYED_FOOTNOTE_MARK.set(lookup_meaning(&T_CS!("\\thefootnote")));
   });
 
   // The class's `\@maketitle` where its replayed `\maketitle` runs it (`cited_title::TITLE_BLOCK`).
@@ -3382,6 +3392,8 @@ thread_local! {
     const { RefCell::new(Vec::new()) };
   /// The class's own helper of the replayed field's store (`class_store_helper`), bound by `\lx@replay@inert`.
   static REPLAY_HELPER: RefCell<Option<(Token, Stored)>> = const { RefCell::new(None) };
+  /// `\thefootnote` where a replayed `\maketitle` ended (`\lx@replay@footnote@mark`), for [`keep_the_footnote_mark`].
+  static REPLAYED_FOOTNOTE_MARK: RefCell<Option<Stored>> = const { RefCell::new(None) };
 }
 
 /// Clear per-conversion thread-local caches in `sect05` (`REPLAY_CAPTURED`,
@@ -3391,6 +3403,7 @@ pub(super) fn reset_conversion_caches() {
   REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
   REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
   REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
+  REPLAYED_FOOTNOTE_MARK.take();
   replay_boxes::reset();
   let _ = cited_title::take_block_run();
   KERNEL_TITLE_DEFS.with(|c| *c.borrow_mut() = None);
@@ -5768,6 +5781,52 @@ fn replay_misses_block() -> Result<bool> {
   let (tried, _) = replaying(|| digest_speculatively(replay, |_| ()));
   let missed = cited_title::take_block_run().is_none();
   Ok(tried?.is_some_and(|run| run.undone && run.read.is_some()) && missed)
+}
+
+/// A replay ([`title_page_replay_tokens`]) that notes the footnote mark in force where the class's code ends.
+fn noting_the_footnote_mark(replay: Tokens) -> Tokens {
+  let mut replay = replay.unlist();
+  let end = replay.len().saturating_sub(1);
+  replay.insert(end, T_CS!("\\lx@replay@footnote@mark"));
+  Tokens::new(replay)
+}
+
+/// The `\thefootnote` a class's `\maketitle` sets in no group of its own stays in force after it, for the body's notes
+/// (tADP2e.cls:447, 1509.06411; gOMS2e.cls:313, 1609.04982), unless it prints nothing (fcaa.cls, 1812.09734).
+/// `fields_empty`: the replay read the title fields as empty, so one with them set, undone, has the word.
+fn keep_the_footnote_mark(mark: Stored, fields_empty: bool) -> Result<()> {
+  let thefootnote = T_CS!("\\thefootnote");
+  let before = lookup_meaning(&thefootnote);
+  if before.as_ref() == Some(&mark) {
+    return Ok(());
+  }
+  let mark = if fields_empty
+    && let Some(replay) = title_page_replay_tokens(&mouth::tokenize_internal(FIELDS_SET).unlist())
+  {
+    let (tried, _) = replaying(|| digest_speculatively(noting_the_footnote_mark(replay), |_| ()));
+    cited_title::take_block_run();
+    let noted = REPLAYED_FOOTNOTE_MARK.take();
+    let clean = tried?.is_some_and(|run| run.errors == 0);
+    noted.filter(|_| clean).unwrap_or(mark)
+  } else {
+    mark
+  };
+  assign_meaning(&thefootnote, mark, Some(Scope::Local));
+  let first = mouth::tokenize_internal(r"\c@footnote\@ne\relax\thefootnote");
+  let printed = digest_speculatively(first, |mark| {
+    let mut text = String::new();
+    ink_text(mark, &mut text);
+    text
+  })?
+  .and_then(|run| run.read);
+  if printed.is_none_or(|text| text.trim().is_empty()) {
+    assign_meaning(
+      &thefootnote,
+      before.unwrap_or(Stored::None),
+      Some(Scope::Local),
+    );
+  }
+  Ok(())
 }
 
 /// Runs the class's `\maketitle` with `run`, and gives what its `\insert`s set: its code read as the class's, so that a
