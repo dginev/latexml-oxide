@@ -100,34 +100,15 @@ enum LineEnds {
 
 /// The catcodes a mouth reads some characters with, in place of the State's: its own, so a file opened from inside the
 /// text, or a group the text leaves open, never meets them, as it would an assignment.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Default)]
 enum OwnCatcodes {
+  #[default]
+  None,
   /// See [`Mouth::with_bib_data_literals`].
   BibData,
   /// Of each character, the State's catcode as the mouth was made, and the one it reads it with while that stands
   /// ([`Mouth::excerpt`]).
   Held(Vec<(char, Catcode, Catcode)>),
-}
-
-impl OwnCatcodes {
-  /// The catcode `ch` is read with, where the State's is `cc`. Out of line, so that a mouth without any pays nothing.
-  #[cold]
-  #[inline(never)]
-  fn of(&self, ch: char, cc: Catcode) -> Catcode {
-    match self {
-      OwnCatcodes::BibData => {
-        if BIB_DATA_LITERALS.contains(&ch) && !matches!(cc, Catcode::LETTER | Catcode::OTHER) {
-          Catcode::OTHER
-        } else {
-          cc
-        }
-      },
-      OwnCatcodes::Held(held) => held
-        .iter()
-        .find(|&&(c, standing, _)| c == ch && standing == cc)
-        .map_or(cc, |&(.., own)| own),
-    }
-  }
 }
 
 #[derive(Debug)]
@@ -147,8 +128,7 @@ pub struct Mouth {
   /// floor and cheaper than a per-read flag check.
   last_token_start:       (usize, usize),
   foodtype:               FoodType,
-  /// (boxed: every character read asks whether there are any)
-  own_catcodes:           Option<Box<OwnCatcodes>>,
+  own_catcodes:           OwnCatcodes,
   line_ends:              LineEnds,
   /// A string of ours, cut out of a line that goes on (a listings escape, expl3's `\tl_rescan:nn`): a `\` at its end is
   /// `\ `, whose space the line reader took (1206.5648, 2009.03286), not the end of a line of TeX's.
@@ -279,7 +259,7 @@ impl Default for Mouth {
       shortsource:            s!("String"),
       // handle : None,
       foodtype:               FoodType::File,
-      own_catcodes:           None,
+      own_catcodes:           OwnCatcodes::None,
       line_ends:              LineEnds::Every,
       cut_from_a_line:        false,
       lazy_decode:            false,
@@ -788,7 +768,7 @@ impl Mouth {
   /// some other catcode (LETTER, say) keeps it. And `\%`, `\&`, `\#` still
   /// work, because the backslash is untouched.
   pub fn with_bib_data_literals(mut self) -> Self {
-    self.own_catcodes = Some(Box::new(OwnCatcodes::BibData));
+    self.own_catcodes = OwnCatcodes::BibData;
     self
   }
 
@@ -807,7 +787,7 @@ impl Mouth {
       .iter()
       .map(|&(ch, cc)| (ch, mouth.catcode_of(ch), cc))
       .collect();
-    mouth.own_catcodes = Some(Box::new(OwnCatcodes::Held(held)));
+    mouth.own_catcodes = OwnCatcodes::Held(held);
     Ok(mouth)
   }
 
@@ -1419,8 +1399,18 @@ impl Mouth {
   fn catcode_of(&self, ch: char) -> Catcode {
     let cc = lookup_catcode(ch).unwrap_or(Catcode::OTHER);
     match &self.own_catcodes {
-      None => cc,
-      Some(own) => own.of(ch, cc),
+      OwnCatcodes::None => cc,
+      OwnCatcodes::BibData => {
+        if BIB_DATA_LITERALS.contains(&ch) && !matches!(cc, Catcode::LETTER | Catcode::OTHER) {
+          Catcode::OTHER
+        } else {
+          cc
+        }
+      },
+      OwnCatcodes::Held(held) => held
+        .iter()
+        .find(|&&(c, standing, _)| c == ch && standing == cc)
+        .map_or(cc, |&(.., own)| own),
     }
   }
 

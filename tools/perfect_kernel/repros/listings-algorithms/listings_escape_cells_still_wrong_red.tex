@@ -24,7 +24,9 @@ ab=p(*@ q@*);
 ac=(*@\input{lstescapeinner}@*);
 ad=(*@{\catcode13=5 p
 q}@*);
-af=(*@\makeatletter\foo@bar\makeatother\foo@bar@*);
+\end{lstlisting}
+\begin{lstlisting}[escapeinside=||]
+af=|\makeatletter\foo@bar\makeatother\foo@bar|;
 \end{lstlisting}
 \begin{lstlisting}[mathescape,escapeend=.]
 ae=$\hbox{p}$;
