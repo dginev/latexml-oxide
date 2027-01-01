@@ -1,0 +1,39 @@
+% control of `eptcs_fields_emptied_by_the_class`: an empty macro of the document in a field is a token, tested by `\ifx\where\empty` and taken as an
+%   argument by `\textbf\where`; dropping it from the field gives "ICE at" and sets the space in bold
+% oracle:  pdflatex 0 `!`, at the foot: "Submitted to: / ICE 2020", "(c) Holders"
+% status:  GREEN (MAIN1763) -> GREEN (OLDCOPIES)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<pubnote role="publication">Submitted to:<break/>ICE 2020</pubnote>`
+% row:     has `<pubnote role="copyright">© Holders </pubnote>`
+% row:     has `This work is licensed under the Creative Commons <ref class="ltx_href" href="https://creativecommons.org/licenses/by/4.0/">Attribution</ref> License.</pubnote>`
+\begin{filecontents*}[overwrite]{eptcs.cls}
+\ProvidesClass{eptcs}[2009/12/05 v1.3 repro stand-in, as shipped]
+\newif\ifcopyright \newif\ifcreativecommons \newif\ifsubmission \newif\ifpublicdomain
+\DeclareOption{copyright}{\copyrighttrue}\DeclareOption{creativecommons}{\creativecommonstrue}
+\DeclareOption{submission}{\submissiontrue}\ProcessOptions\relax
+\LoadClass{article}\RequirePackage{hyperref}
+\renewcommand\maketitle{\par\begingroup
+  \providecommand\event{}%
+  \ifsubmission\providecommand\publicationstatus{Submitted to:\\ \event}\else
+  \providecommand\publicationstatus{To appear in EPTCS.}\fi
+  \providecommand\authorrunning{Please define authorrunning}\providecommand\copyrightholders{\authorrunning}%
+  \@maketitle\endgroup\label{FirstPage}}
+\def\@maketitle{\noindent\raisebox{-22.8cm}[0pt][0pt]{\footnotesize\begin{tabular}{@{}l}\publicationstatus\end{tabular}}\hfill
+  \raisebox{-22.8cm}[0pt][0pt]{\footnotesize\makebox[0pt][r]{\begin{tabular}{l@{}}%
+    \ifpublicdomain This work is dedicated to the public domain.\else
+    \ifcopyright\copyright~\copyrightholders\\\fi
+    \ifcreativecommons This work is licensed under the\\ Creative Commons
+      \href{https://creativecommons.org/licenses/by/4.0/}{Attribution} License.\fi\fi\end{tabular}}}%
+  \begin{center}{\LARGE\@title\par}{\large\begin{tabular}[t]{c}\@author\end{tabular}\par}\end{center}}
+\end{filecontents*}
+\documentclass[submission,copyright,creativecommons]{eptcs}
+\def\where{}
+\newcommand{\event}{\ifx\where\empty ICE 2020\else ICE at \where\fi}
+\newcommand{\copyrightholders}{\textbf\where{} Holders}
+\title{A Title}
+\author{Ann Author}
+\begin{document}
+\maketitle
+First paragraph.
+\end{document}

@@ -62,23 +62,34 @@ pub(super) fn load() -> Result<()> {
   Ok(())
 }
 
-/// The body of a macro without arguments the class or the paper defined; none for what `\protected@edef` keeps as well: a
-/// robust one (`\pageref`, made robust while the class is read) and an active character (babel's `~`, 2404.14921).
+/// The body of a macro without arguments the class or the paper defined (ours keeps none for an empty definition,
+/// `\def\where{}`); none for what `\protected@edef` keeps as well: a robust one (`\pageref`, made robust while the class
+/// is read) and an active character (babel's `~`, 2404.14921).
 fn field_body(name: &Token) -> Option<Vec<Token>> {
-  let theirs =
-    matches!(lookup_meaning(name)?, Stored::Expandable(d) if !d.get_origin().is_latexml_owned());
-  (theirs && name.code != Catcode::ACTIVE)
-    .then(|| parameterless_body(name))?
+  let Stored::Expandable(defn) = lookup_meaning(name)? else {
+    return None;
+  };
+  if defn.get_origin().is_latexml_owned() || name.code == Catcode::ACTIVE {
+    return None;
+  }
+  let takes_arguments = defn
+    .get_parameters()
+    .is_some_and(|p| !p.get_parameters().is_empty());
+  if defn.get_expansion().is_none() && !takes_arguments {
+    return Some(Vec::new());
+  }
+  parameterless_body(name)
     .map(Tokens::unlist)
     .filter(|body| body.first() != Some(&T_CS!("\\protect")))
 }
 
-/// `content` with those macros replaced by what they hold now (one inside its own body, among `open`, stays: TeX would
-/// not end either).
+/// `content` with those macros replaced by what they hold now, an empty one by `\@empty`: still a token for the
+/// `\ifx\where\empty` or the argument it stands in. One inside its own body, among `open`, stays (TeX would not end either).
 fn filled(content: Vec<Token>, open: &mut Vec<Token>) -> Vec<Token> {
   let mut out = Vec::with_capacity(content.len());
   for token in content {
     match field_body(&token).filter(|_| !open.contains(&token)) {
+      Some(body) if body.is_empty() => out.push(T_CS!("\\@empty")),
       Some(body) => {
         open.push(token);
         out.extend(filled(body, open));
