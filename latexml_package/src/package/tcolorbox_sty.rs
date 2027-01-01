@@ -27,7 +27,7 @@ use latexml_core::keyval::split_keyval_source;
 
 use crate::{
   package::{
-    listings_sty::{listings_copy_raw_lines, lst_process_display, lst_run_body_via_input},
+    listings_sty::{lst_process_display, lst_run_body_via_input, verbatim_copy_raw_lines},
     pgfkeys_code_tex::newif_true,
   },
   prelude::*,
@@ -247,16 +247,26 @@ fn tcb_store_pending_title() {
 /// `\begin` line (`rest`), which listings' raw reader alone sees: in the signature's order
 /// (`tcb_begin_specs:<env>`, recorded by `tcb_xparse_listing`), a star or a `t<c>` token sets its
 /// boolean stand-in, a bracket, parenthesis, angle or brace group defines its argument's stand-in
-/// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. True
-/// when one was read: the options are then resolved again (`tcb_resolve_listing_mode`).
+/// (`\lxtcbopt<slot>`, `\lxtcbbangopt`) — xparse skipping spaces before each but a `!` one. A group still open at the
+/// line's end takes the next lines too, as far as one that `ends` the listing (2605.27124). Returns whether an argument
+/// was read — the options are then resolved again (`tcb_resolve_listing_mode`) — and the code that follows the last one.
 /// jsonparse-doc's `{ s o }` `macrodef` read `[key:storein]` here for its `hypertarget=#2`.
-pub(crate) fn tcb_grab_begin_line(environment: &str, mut rest: &str) -> bool {
+pub(crate) fn tcb_grab_begin_line(
+  environment: &str,
+  mut rest: String,
+  ends: impl Fn(&str) -> bool,
+) -> (bool, Option<String>) {
   let specs = lookup_string(&format!("tcb_begin_specs:{environment}"));
+  // (a blank rest of the `\begin` line is no code line)
+  let code = |rest: String, own_line: bool| (own_line || !rest.trim().is_empty()).then_some(rest);
   if specs.is_empty() {
-    return false;
+    return (false, code(rest, false));
   }
+  let specs: Vec<&str> = specs.split('\u{1}').collect();
   let mut grabbed = false;
-  for spec in specs.split('\u{1}') {
+  // Is `rest` a line of its own, after the one an argument (or the `\begin`) stands on?
+  let mut own_line = false;
+  for (i, spec) in specs.iter().enumerate() {
     let mut chars = spec.chars();
     let (Some(kind), Some(open), Some(close), Some(bang)) =
       (chars.next(), chars.next(), chars.next(), chars.next())
@@ -264,61 +274,154 @@ pub(crate) fn tcb_grab_begin_line(environment: &str, mut rest: &str) -> bool {
       continue;
     };
     let slot: String = chars.collect();
-    if bang != '!' {
-      rest = rest.trim_start();
+    // xparse looks for each argument with a peek (ltcmd, latex.ltx:4474-4490), to which a `%` is a comment and the next
+    // line's indentation nothing; where no argument follows, ours keeps that line's indentation. A line end is passed
+    // only on the way to a mandatory argument (row TCBLISTOPTNEXTLINE).
+    let wanted = specs[i..].iter().any(|spec| spec.starts_with('m'));
+    let skips = |own_line: bool| bang != '!' || own_line;
+    loop {
+      let at = if skips(own_line) {
+        rest.trim_start()
+      } else {
+        &rest
+      };
+      if !(at.starts_with('%') || wanted && at.is_empty()) || ends(&rest) {
+        break;
+      }
+      let Some(next) = read_raw_line() else {
+        rest.clear();
+        own_line = false;
+        break;
+      };
+      rest = next;
+      own_line = true;
     }
-    if !rest.starts_with(open) {
+    // (the spaces before an argument go with it, those before text stay its own)
+    let at = if skips(own_line) {
+      rest.trim_start()
+    } else {
+      &rest
+    };
+    if !at.starts_with(open) {
+      // A mandatory argument without braces is one token, which ours takes only off a line that is no code.
+      if kind == 'm'
+        && !own_line
+        && let Ok(mut mouth) = Mouth::new(at, None)
+        && let Some(token) = mouth.read_token()
+        && token.get_catcode() != Catcode::END
+      {
+        let after = mouth.read_raw_line(true).unwrap_or_default();
+        // (not the listing's own `\end`)
+        if !ends(&rest) || ends(&after) {
+          def_macro(T_CS!(&slot), None, Tokens!(token), None).ok();
+          rest = after;
+          grabbed = true;
+        }
+      }
       continue;
     }
+    rest = at.to_string();
     if matches!(kind, 's' | 't') {
-      rest = &rest[open.len_utf8()..];
+      rest.drain(..open.len_utf8());
+      own_line = false;
       let _ = digest(mouth::tokenize_internal(TeXString::assembled(format!(
         "\\let{slot}\\BooleanTrue"
       ))));
       grabbed = true;
       continue;
     }
-    // the group's balanced close, as xparse reads it: nested delimiter pairs balance, a brace
-    // group hides a delimiter (`[{a]b}]`), and a control symbol (`\]`, `\{`) is no delimiter
-    let (mut depth, mut braces, mut escaped) = (0usize, 0usize, false);
-    let Some(close_at) = rest.char_indices().find_map(|(at, ch)| {
-      if escaped {
-        escaped = false;
-      } else if ch == '\\' {
-        escaped = true;
-      } else if open != '{' && ch == '{' {
-        braces += 1;
-      } else if open != '{' && ch == '}' {
-        braces = braces.saturating_sub(1);
-      } else if braces == 0 && ch == open {
-        depth += 1;
-      } else if braces == 0 && ch == close {
-        depth = depth.saturating_sub(1);
-        if depth == 0 {
-          return Some(at);
-        }
+    let mut group = OpenGroup {
+      open,
+      close,
+      depth: 0,
+      braces: 0,
+    };
+    let mut line_start = 0;
+    let close_at = loop {
+      let line = &rest[line_start..];
+      if let Some(at) = group.close_in(line) {
+        break Some(line_start + at);
       }
-      None
-    }) else {
-      // xparse reads on past the line end; the listing's lines are read already
+      if ends(line) {
+        break None;
+      }
+      let Some(next) = read_raw_line() else {
+        break None;
+      };
+      rest.push('\n');
+      line_start = rest.len();
+      rest.push_str(&next);
+    };
+    let Some(close_at) = close_at else {
       Warn!(
         "unexpected",
         "tcolorbox",
         &format!(
-          "The argument of {{{environment}}} continues past its \\begin line; it is read as listing text"
+          "An argument on the \\begin line of {{{environment}}} is never closed; the lines after it are read as listing text"
         )
       );
+      // (the line it opens on is no text, unless the listing ends there)
+      if let Some(line_end) = rest.find('\n') {
+        rest.drain(..=line_end);
+        own_line = true;
+      }
       break;
     };
-    let inner = rest[open.len_utf8()..close_at].to_string();
-    let _ = (|| -> Result<()> {
-      DefMacro!(T_CS!(&slot), None, Tokenize!(TeXString::assembled(inner)));
-      Ok(())
-    })();
-    rest = &rest[close_at + close.len_utf8()..];
+    // (the line of a delimiter is not blank: no `\par` from the blank part of it that stands in the argument)
+    let blank = |part: &str| part.trim().is_empty();
+    let mut inner = &rest[open.len_utf8()..close_at];
+    inner = (inner.split_once('\n')).map_or(
+      inner,
+      |(first, more)| if blank(first) { more } else { inner },
+    );
+    inner = (inner.rsplit_once('\n'))
+      .map_or(inner, |(more, last)| if blank(last) { more } else { inner });
+    // (read with the document's catcodes, as the gullet would: babel's `"`, underscore's `_`)
+    if let Ok(mut mouth) = Mouth::new(inner, None) {
+      def_macro(T_CS!(&slot), None, mouth.read_tokens(), None).ok();
+    }
+    rest.drain(..close_at + close.len_utf8());
+    own_line = false;
     grabbed = true;
   }
-  grabbed
+  (grabbed, code(rest, own_line))
+}
+
+/// A begin-line argument as xparse reads it, line by line: nested delimiter pairs balance, a brace group hides a
+/// delimiter (`[{a]b}]`), a control symbol (`\]`, `\{`, `\%`) is none, and a `%` comments to the line's end.
+struct OpenGroup {
+  open:   char,
+  close:  char,
+  depth:  usize,
+  braces: usize,
+}
+
+impl OpenGroup {
+  /// Where the group closes in its next `line`.
+  fn close_in(&mut self, line: &str) -> Option<usize> {
+    let mut escaped = false;
+    for (at, ch) in line.char_indices() {
+      if escaped {
+        escaped = false;
+      } else if ch == '\\' {
+        escaped = true;
+      } else if ch == '%' {
+        return None;
+      } else if self.open != '{' && ch == '{' {
+        self.braces += 1;
+      } else if self.open != '{' && ch == '}' {
+        self.braces = self.braces.saturating_sub(1);
+      } else if self.braces == 0 && ch == self.open {
+        self.depth += 1;
+      } else if self.braces == 0 && ch == self.close {
+        self.depth = self.depth.saturating_sub(1);
+        if self.depth == 0 {
+          return Some(at);
+        }
+      }
+    }
+    None
+  }
 }
 
 #[rustfmt::skip]
@@ -445,7 +548,7 @@ LoadDefinitions!({
   // library load cannot restore the \tcbwritetemp path.
   DefPrimitive!(T_CS!("\\dispExample"), None, {
     bgroup();
-    let text = listings_copy_raw_lines("dispExample", None);
+    let text = verbatim_copy_raw_lines("dispExample");
     unread(Tokenize!(TeXString::assembled("\\end{dispExample}".to_string())));
     // `\tcbusetemp` = `\input` of the temp file (tcolorbox.sty:2820). Guard:
     // `perfect_kernel_batch56::dispexample_body_runs_with_live_catcodes`.
@@ -461,7 +564,7 @@ LoadDefinitions!({
   // {dispExample*}{options} — same, options are presentational.
   DefPrimitive!("\\lx@dispExampleStar{}", sub[(_opts)] {
     bgroup();
-    let text = listings_copy_raw_lines("dispExample*", None);
+    let text = verbatim_copy_raw_lines("dispExample*");
     unread(Tokenize!(TeXString::assembled("\\end{dispExample*}".to_string())));
     unread(lst_run_body_via_input("dispExampleStar", &text)?);
     unread(Tokens::new(lst_process_display(None, &text)));
@@ -481,7 +584,7 @@ LoadDefinitions!({
       Some(Stored::String(sym)) => with(sym, |s| s.to_string()),
       _ => String::from("tcbwritetemp"),
     };
-    let text = listings_copy_raw_lines(&env, None);
+    let text = verbatim_copy_raw_lines(&env);
     assign_value("TCB@templisting", Stored::String(pin(&text)), Some(Scope::Global));
     let jobname = do_expand(Tokens!(T_CS!("\\jobname")))
       .map(|t| t.to_string())
@@ -509,7 +612,7 @@ LoadDefinitions!({
       Some(Stored::String(sym)) => with(sym, |s| s.to_string()),
       _ => String::from("tcbverbatimwrite"),
     };
-    let text = listings_copy_raw_lines(&env, None);
+    let text = verbatim_copy_raw_lines(&env);
     // The raw `{tcblisting}` environment (tcblistingscore.code.tex:275-283)
     // passes `\kvtcb@listingfile` = `\jobname.listing`, which the later
     // `\tcbinputlisting@core` reads back EXPANDED: store under the expanded
@@ -538,7 +641,7 @@ LoadDefinitions!({
 
   DefPrimitive!(T_CS!("\\dispListing"), None, {
     bgroup();
-    let text = listings_copy_raw_lines("dispListing", None);
+    let text = verbatim_copy_raw_lines("dispListing");
     // Like \tcbwritetemp, dispListing RECORDS the example: consumers follow
     // it with `\tcbusetemp` (= `\input{\jobname.tcbtemp}`, raw tcolorbox) to
     // execute the source just displayed — witness incgraph.tex L722.
@@ -557,7 +660,8 @@ LoadDefinitions!({
 /// `\lstnewenvironment{name}[n][]{start}{end}`.
 ///
 /// Only the MANDATORY specifiers (`m`/`r`/`R`) count as `\lstnewenvironment`
-/// mandatory arguments, plus one optional slot when the signature LEADS with
+/// mandatory arguments — but for an `m` after a begin-line specifier, which is
+/// read with it — plus one optional slot when the signature LEADS with
 /// an optional (`O`/`o`/`D`/`d`, after any `!`/`+` prefix). Counting every
 /// specifier as mandatory turned neoschool.cls:5168
 /// `\NewTCBListing{code}{ O{} m !O{} !O{..} !O{..} }` into
@@ -582,9 +686,16 @@ pub(crate) fn tcb_xparse_listing(
     .iter()
     .map(|(c, d, _, bang)| (*c, d.clone(), *bang))
     .collect();
+  // A mandatory argument after one that the begin-line reader takes is that reader's too, in order (`s O{} m`).
+  let first_on_line = specs.iter().enumerate().position(|(i, (c, d, bang))| {
+    !matches!(c, 'm' | 'r' | 'R')
+      && !(i == 0 && !bang && (matches!(c, 'O' | 'o') || (matches!(c, 'd' | 'D') && d == "[]")))
+  });
+  let on_line = |i: usize, c: char| c == 'm' && first_on_line.is_some_and(|first| i > first);
   let mandatory = specs
     .iter()
-    .filter(|(c, ..)| matches!(c, 'm' | 'r' | 'R'))
+    .enumerate()
+    .filter(|(i, (c, ..))| matches!(c, 'm' | 'r' | 'R') && !on_line(*i, *c))
     .count();
   // The `[n][]` arity can express one LEADING bracket optional; every other
   // specifier the arity cannot express — `s`, `t<c>`, `d`/`D` with non-`[]`
@@ -592,7 +703,7 @@ pub(crate) fn tcb_xparse_listing(
   // (which forbids skipping leading whitespace/newlines, unlike LaTeX's
   // `\@ifnextchar[` in `\lstnewenvironment`) — is read off the begin line by
   // listings' raw reader (`tcb_grab_begin_line`, xparse's peek-then-consume,
-  // ltcmd `\__cmd_grab_D:w`/`_G:w`/`_t:w`), which drops the rest of the line.
+  // ltcmd `\__cmd_grab_D:w`/`_G:w`/`_t:w`); what follows them is code.
   // Left unconsumed, `\begin{tdoclatex}<opts>` / `\begin{example}*` /
   // `\begin{doccode}{opts}` (tutodoc.cls:1024, simplebnf-doc.tex:58,
   // istgame-doc.tex:129) leaked into the captured body and re-entered the
@@ -615,9 +726,6 @@ pub(crate) fn tcb_xparse_listing(
   let bang_leading = specs.first().is_some_and(|(c, d, bang)| {
     *bang && (matches!(c, 'O' | 'o') || (matches!(c, 'd' | 'D') && d == "[]"))
   });
-  // Known gap: a `!`-leading optional FOLLOWED by a mandatory (`{ !O{} m }`)
-  // is not expressible in the `[n][]` arity — the `[` is consumed as the
-  // mandatory argument (silent, wrong options); pure `!O{}` is correct.
   // An absorbed boolean (`s`, `t<c>`) is `\BooleanTrue`/`\BooleanFalse` to the
   // options, never empty: a per-slot stand-in is `\let` (`\BooleanFalse` in
   // the start code, `\BooleanTrue` when the raw reader reads the `*`), and
@@ -663,6 +771,7 @@ pub(crate) fn tcb_xparse_listing(
     }
     match c {
       's' | 't' => absent_values.push_str(&format!("\\let{}\\BooleanFalse", bool_slot(i))),
+      'm' if on_line(i, *c) => absent_values.push_str(&format!("\\def{}{{}}", opt_slot(i))),
       _ if i == 0 && bang_leading => absent_values.push_str(&absent(i, "\\lxtcbbangopt")),
       'G' | 'g' | 'O' | 'o' => absent_values.push_str(&absent(i, &opt_slot(i))),
       'D' | 'd' if matches!(d.as_str(), "[]" | "()" | "<>") => {
@@ -684,7 +793,7 @@ pub(crate) fn tcb_xparse_listing(
   let mut next = 0usize;
   let mut renumber: Vec<usize> = Vec::new();
   for (i, (c, d, default, _bang)) in specs_defaults.iter().enumerate() {
-    let mapped = (i == 0 && leading_optional) || matches!(c, 'm' | 'r' | 'R');
+    let mapped = (i == 0 && leading_optional) || (matches!(c, 'm' | 'r' | 'R') && !on_line(i, *c));
     if mapped {
       next += 1;
       renumber.push(next);
@@ -695,7 +804,7 @@ pub(crate) fn tcb_xparse_listing(
     } else if matches!(c, 's' | 't') {
       renumber.push(0);
       slots.push(Some(bool_slot(i)));
-    } else if matches!(c, 'O' | 'o' | 'D' | 'd' | 'G' | 'g')
+    } else if matches!(c, 'm' | 'O' | 'o' | 'D' | 'd' | 'G' | 'g')
       && (!c.eq_ignore_ascii_case(&'d') || matches!(d.as_str(), "[]" | "()" | "<>"))
     {
       renumber.push(0);
@@ -712,7 +821,9 @@ pub(crate) fn tcb_xparse_listing(
   let begin_specs: Vec<String> = specs_defaults
     .iter()
     .enumerate()
-    .filter(|(i, (c, ..))| !(*i == 0 && leading_optional) && !matches!(c, 'm' | 'r' | 'R'))
+    .filter(|(i, (c, ..))| {
+      !(*i == 0 && leading_optional) && (!matches!(c, 'm' | 'r' | 'R') || on_line(*i, *c))
+    })
     .filter_map(|(i, (c, d, _, bang))| {
       let slot = if i == 0 && bang_leading {
         "\\lxtcbbangopt".to_string()
@@ -726,7 +837,7 @@ pub(crate) fn tcb_xparse_listing(
         // (a `t\cs` token is no character the line can be matched against: left absent)
         't' if d.chars().count() == 1 => (d.chars().next()?, ' '),
         'O' | 'o' => ('[', ']'),
-        'G' | 'g' => ('{', '}'),
+        'm' | 'G' | 'g' => ('{', '}'),
         'D' | 'd' if matches!(d.as_str(), "[]" | "()" | "<>") => {
           (d.chars().next()?, d.chars().nth(1)?)
         },

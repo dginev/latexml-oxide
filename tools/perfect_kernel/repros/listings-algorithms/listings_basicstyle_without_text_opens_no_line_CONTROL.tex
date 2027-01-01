@@ -1,0 +1,20 @@
+% A `basicstyle` that prints nothing (commands, spaces, a colour) adds no line above the code.
+% shape of: listings_basicstyle_with_text_stands_above_the_code.tex
+% oracle:  pdflatex 0 errors: the code alone
+% engines: rust MAIN1790, MAIN080: right
+% expect:  0 errors; two listings of one line each
+% status:  GREEN (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<listingline`
+% row:     lacks `ltx_listingline_paragraph`
+\documentclass{article}
+\usepackage{xcolor,listings}
+\begin{document}
+\begin{lstlisting}[basicstyle=\ttfamily \color{blue} \small ]
+a1
+\end{lstlisting}
+\begin{lstlisting}[basicstyle={ }]
+b1
+\end{lstlisting}
+\end{document}

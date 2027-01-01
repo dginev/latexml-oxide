@@ -1,0 +1,14 @@
+% witness: astro-ph9604104 (l-aa.sty, the class's LaTeX 2.09 form)
+% oracle:  none in TeX Live; the aa copies v4.03 to v7.0 load no geometry
+% engines: rust MAIN080 = 0 errors; MAIN1790 = 9 errors, a 0pt paper
+% expect:  as aa: 0 errors, the paper's mark in its text
+% status:  RED (MAIN1790) -> GREEN (AAPAGE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A star of 5<text xml:id="p1.1.1"><sup xml:id="p1.1.1.1">m</sup></text> here: paper 597.50787pt;</p>`
+\documentstyle{l-aa}
+\def\mag{\hbox{$^{\rm m}$}}
+\begin{document}
+A star of 5\mag\ here: paper \the\paperwidth;
+\end{document}

@@ -1,0 +1,16 @@
+% witness: synthetic (CYCLEMOUTHPOS): a loop that opens the same file anew each turn, at the same places
+% oracle:  pdflatex never ends (stopped at 60 s)
+% engines: rust 0.8.0, MAIN1790, CYCLEMOUTHPOS = Fatal:Stomach:Recursion "… but for the register values read", 1 to 2 s
+% expect:  the same Fatal: the guard reads the Mouths' places, not which Mouth it is (OD #1648)
+% status:  GREEN (MAIN1790, CYCLEMOUTHPOS; no-regression)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 1
+% row:     lacks `After.`
+\documentclass{article}
+\newwrite\w \immediate\openout\w=cycrow.tex \immediate\write\w{\unexpanded{a\hbox{}b\hbox{}}}\immediate\closeout\w
+\begin{document}
+Before.
+\def\x{\input{cycrow}\x}\x
+After.
+\end{document}
