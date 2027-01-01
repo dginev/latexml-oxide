@@ -1,10 +1,18 @@
 % A paper that writes `{@tufte@float}` itself, with a caption command of its own before the float opens: LaTeX's `\@float`
-% does not touch `\caption`, so the paper's stands. Our float start (`\lx@tufte@begin@float`, LaTeXML's own) knows only the
-% class's `\caption` and puts ours over any other: caption and label are lost in silence, the next number is too low.
+% does not touch `\caption`, so the paper's stands. The `\caption` LaTeXML gives a float (`\lx@tufte@begin@float`) is for
+% the environments its kernel begins, `{figure}` here.
 % oracle:  pdflatex 0 `!`: "Figure 1: One", "Figure 2: Two"; "See 1, 2."
-% engines: rust MAIN1763, BINDGAPS = 0 Errors, no caption, no label, "Figure 1: Two"; 0.8.0 = as TeX
-% expect:  0 errors; captions "Figure 1: One" (label a) and "Figure 2: Two" (label b)
-% status:  RED (row TUFTEFLOATREWRITTEN)
+% engines: rust MAIN1763, BINDGAPSr2 = 0 Errors, no caption, no label, "Figure 1: Two"; 0.8.0 = as TeX
+% status:  RED (MAIN1763, BINDGAPSr2) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<figure `
+% row:     count 1 `<float `
+% row:     has `labels="LABEL:a" placement="htbp" xml:id="S0.F1"`
+% row:     has `Fa</p> <toccaption><tag close=" ">1</tag>Sh</toccaption> <caption><tag close=": ">Figure 1</tag>One</caption>`
+% row:     has `labels="LABEL:b" xml:id="S0.F2"`
+% row:     has `Fb</p> <toccaption><tag close=" ">2</tag>Two</toccaption> <caption><tag close=": ">Figure 2</tag>Two</caption>`
 \documentclass{tufte-handout}
 \makeatletter
 \newcommand\tc@cap[2][]{\gdef\@tufte@stored@shortcaption{#1}\gdef\@tufte@stored@caption{#2}}

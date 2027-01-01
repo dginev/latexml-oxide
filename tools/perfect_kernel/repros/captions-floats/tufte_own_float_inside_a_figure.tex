@@ -1,0 +1,24 @@
+% A float built on `{@tufte@float}` inside a `{figure}`: the class takes the `\caption` in force for LaTeX's
+% (tufte-common.def:1245), here ours, which must not call itself through the class's name for it.
+% oracle:  pdflatex 1 `!` ("Float(s) lost"): it prints the bodies and loses both captions; no oracle for the numbers
+% engines: rust MAIN1763, BINDGAPSr2 = Fatal PushbackLimit, an empty page; 0.8.0 = as the rows
+% status:  RED (MAIN1763, BINDGAPSr2) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<figure `
+% row:     count 1 `<float `
+% row:     has `labels="LABEL:a" panelcols="1" xml:id="S0.F2"`
+% row:     has `labels="LABEL:b" panelcols="1" placement="htbp" vattach="top" width="513.0pt" xml:id="S0.F1"`
+% row:     has `Bb</p> <p/> </inline-block></p> <break class="ltx_break"/> <p class="ltx_figure_panel"><text yoffset="0.0pt"><inline-block class="ltx_minipage" vattach="top" width="144.0pt"> <p/> </inline-block></text></p> <toccaption><tag close=" ">1</tag>Cb</toccaption> <caption><tag close=": ">Figure 1</tag>Cb</caption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Ca</toccaption> <caption><tag close=": ">Figure 2</tag>Ca</caption>`
+% row:     has `Bc</p> <toccaption><tag close=" ">3</tag>Sc</toccaption> <caption><tag close=": ">Figure 3</tag>Cc</caption>`
+\documentclass{tufte-handout}
+\makeatletter
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\makeatother
+\begin{document}
+\begin{figure}Ba \begin{widefig}Bb \caption{Cb}\label{b}\end{widefig}\caption{Ca}\label{a}\end{figure}
+\begin{figure}Bc \caption[Sc][3pt]{Cc}\label{c}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}.
+\end{document}

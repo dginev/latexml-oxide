@@ -1,5 +1,5 @@
 % Where float.sty is loaded, tufte sets its `\@tufte@orig@float` once more at `\begin{document}` (tufte-common.def:1932),
-% so the class's float cannot be known by that command: our float start knows it by the class's `\caption` (:1247).
+% so the class's float cannot be known by that name: our float start knows it by LaTeX's `\@float`, which the name calls.
 % oracle:  pdflatex 0 `!`: "Scheme 1: Alpha", "Scheme 2: Beta", "Figure 1: Gamma"; "See 1, 2, 1."
 % engines: rust MAIN1763 = Fatal PushbackLimit; 0.8.0 = as TeX
 % status:  RED (MAIN1763) -> GREEN (BINDGAPS)

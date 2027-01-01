@@ -1,6 +1,6 @@
 % A paper that sets tufte's names for LaTeX's float again (`\@tufte@orig@float`, tufte-common.def:1195, as the class does
 % itself at :1932) keeps the caption and the label of a float it builds on `{@tufte@float}`: the class's `\caption` stands
-% from :1247 on, whatever command opens the float.
+% from :1247 on, whatever name for LaTeX's `\@float` opens the float.
 % oracle:  pdflatex 0 `!`: "Figure 1: One", "Figure 2: Two"; "See 1, 2."
 % engines: rust MAIN1763 = Fatal PushbackLimit; BINDGAPSr0 = no caption, no label, "Figure 1: Two", 0 Errors; 0.8.0 = as TeX
 % status:  RED (MAIN1763, BINDGAPSr0) -> GREEN (BINDGAPS)

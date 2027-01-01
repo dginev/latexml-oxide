@@ -1,0 +1,46 @@
+% Floats a document opens by `\@float` or `\@dblfloat` beside the class's own: LaTeX's `\@float` (latex.ltx:17415) leaves
+% `\caption` alone, so the class's with another default offset stands in `{widefig}`, and in the plain ones LaTeX's, which
+% reads one option. Our `\caption[short][offset]` is LaTeXML's own, for the floats our kernel begins: here the figures a, d.
+% oracle:  pdflatex 0 `!`: the captions and numbers in the rows; "See 1, 2, 3, 1, 4, 5."
+% engines: rust MAIN1763 = Fatal PushbackLimit; BINDGAPSr2 = widefig without caption and label, d is Figure 4
+% engines: 0.8.0 = a and d have the caption "["
+% status:  RED (MAIN1763, BINDGAPSr2) -> GREEN (BINDGAPS)
+% requires: tufte-handout.cls
+% requires: etoolbox.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 2 `<figure `
+% row:     count 4 `<float `
+% row:     has `labels="LABEL:a" xml:id="S0.F1"`
+% row:     has `Ba</p> <toccaption><tag close=" ">1</tag>Sa</toccaption> <caption><tag close=": ">Figure 1</tag>Ca</caption>`
+% row:     has `labels="LABEL:b" panelcols="1" placement="htbp" vattach="top" width="513.0pt" xml:id="S0.F2"`
+% row:     has `Bb</p> <p/> </inline-block></p> <break class="ltx_break"/> <p class="ltx_figure_panel"><text yoffset="10.0pt"><inline-block class="ltx_minipage" vattach="top" width="144.0pt"> <p/> </inline-block></text></p> <toccaption><tag close=" ">2</tag>Sb</toccaption> <caption><tag close=": ">Figure 2</tag>Cb</caption>`
+% row:     has `labels="LABEL:c" placement="t" xml:id="S0.F3"`
+% row:     has `Bc</p> <toccaption><tag close=" ">3</tag>Sc</toccaption> <caption><tag close=": ">Figure 3</tag>Cc</caption>`
+% row:     has `labels="LABEL:e" placement="t" xml:id="S0.T1"`
+% row:     has `Be</p> <toccaption><tag close=" ">1</tag>Ce</toccaption> <caption><tag close=": ">Table 1</tag>Ce</caption>`
+% row:     has `labels="LABEL:f" placement="t" xml:id="S0.F4"`
+% row:     has `Bf</p> <toccaption><tag close=" ">4</tag>Cf</toccaption> <caption><tag close=": ">Figure 4</tag>Cf</caption>`
+% row:     has `labels="LABEL:d" xml:id="S0.F5"`
+% row:     has `Bd</p> <toccaption><tag close=" ">5</tag>Sd</toccaption> <caption><tag close=": ">Figure 5</tag>Cd</caption>`
+% row:     lacks `3pt`
+\documentclass{tufte-handout}
+\usepackage{etoolbox}
+\makeatletter
+% (the code of an environment with an optional argument is in `\\@tufte@float` in LaTeX, here in `\@tufte@float`)
+\def\tc@patch#1{\patchcmd#1{\optparams{\@tufte@caption}{[][0pt]}}{\optparams{\@tufte@caption}{[][-10pt]}}{}{}}
+\tc@patch\@tufte@float \expandafter\tc@patch\csname\string\@tufte@float\endcsname
+\newenvironment{widefig}[1][htbp]{\begin{@tufte@float}[#1]{figure}{star}}{\end{@tufte@float}}
+\newenvironment{plainfig}[1][t]{\@float{figure}[#1]}{\end@float}
+\newenvironment{plaintab}[1][t]{\@dblfloat{table}[#1]}{\end@dblfloat}
+\newenvironment{namedfig}{\begin{@float}{figure}[t]}{\end{@float}}
+\makeatother
+\begin{document}
+\begin{figure}Ba \caption[Sa][3pt]{Ca}\label{a}\end{figure}
+\begin{widefig}Bb \caption[Sb]{Cb}\label{b}\end{widefig}
+\begin{plainfig}Bc \caption[Sc]{Cc}\label{c}\end{plainfig}
+\begin{plaintab}Be \caption{Ce}\label{e}\end{plaintab}
+\begin{namedfig}Bf \caption{Cf}\label{f}\end{namedfig}
+\begin{figure}Bd \caption[Sd][3pt]{Cd}\label{d}\end{figure}
+See \ref{a}, \ref{b}, \ref{c}, \ref{e}, \ref{f}, \ref{d}.
+\end{document}
