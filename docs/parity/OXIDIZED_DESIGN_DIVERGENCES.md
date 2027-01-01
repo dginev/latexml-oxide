@@ -11800,8 +11800,8 @@ expansion-only loop that reads its moving counter still runs to the deadline.
 **A line read is input (READPROGRESS).** A line `\read`/`\readline` reads (`cycle_guard::note_input_line`) is folded
 into the next token's fingerprint and the next box's spans, with and without the register values: a loop over 9,000
 equal lines of a file was a 24-box Fatal (pdflatex and Perl clean); one reading past the end reads no line, and still is.
-A Mouth token's file position reaches only the token fingerprint, not the box spans, so a box loop over an `\input`
-file's equal lines is still called a cycle (row CYCLEINPUT).
+The box spans take in where every open Mouth stands since OD #1648, so a box loop over an `\input` file's equal lines
+is no cycle either.
 
 **Guards**: `perfect_kernel_batch65f::repeated_file_text_is_no_expansion_loop` (also: a two-token expansion loop and a
 `\scantokens` self-recursion past the floor still trip), `perfect_kernel_batch65f::self_input_stops_at_the_text_input_level_limit`,

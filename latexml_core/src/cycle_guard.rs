@@ -369,7 +369,8 @@ impl SpanHistory {
   }
 
   /// Record the span of the newest box, with the register values read for it ([`take_span_salt`]): a counter loop
-  /// reads the same input each period but a new count, so its spans do not repeat.
+  /// reads the same input each period but a new count, so its spans do not repeat. The salt also holds where the input
+  /// stands ([`crate::gullet::read_position`]): equal lines of a file are read from a new place each period.
   #[inline]
   pub fn push(&mut self, span: usize, salt: u64) {
     let salt = (salt.wrapping_mul(0x9E37_79B9_7F4A_7C15) >> 32) as u32;
@@ -477,6 +478,21 @@ mod tests {
       h.push(1, if i % 11 == 10 { i / 11 } else { 0 });
     }
     assert_eq!(h.input_period(11), None);
+  }
+
+  #[test]
+  fn a_salt_new_once_a_period_breaks_it_and_a_repeating_one_does_not() {
+    // Four boxes a line: a file's Mouth advances a line each period (OD #1648); a new Mouth each period reads the
+    // same places again.
+    let salted = |salt: fn(u64) -> u64| {
+      let mut h = SpanHistory::default();
+      for i in 0..1500u64 {
+        h.push(3, salt(i));
+      }
+      h.input_period(4)
+    };
+    assert_eq!(salted(|i| (i / 4) << 32), None);
+    assert_eq!(salted(|i| (i % 4) << 32), Some(4));
   }
 
   #[test]

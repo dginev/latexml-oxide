@@ -1,0 +1,25 @@
+% witness: 2110.10556 (R's tikzDevice: one undrawn circle 8,000 times, twice); 2412.12807 (equal drawn paths)
+% oracle:  pdflatex 0 errors, "After."
+% engines: rust 0.8.0, MAIN1790 = Fatal:Stomach:Recursion "a window of 6 box(es) … but for the register values read"
+% expect:  0 errors, 0 warnings, 0 fatals; the one drawn circle and "After."
+% status:  RED (0.8.0, MAIN1790) -> GREEN (CYCLEMOUTHPOS)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<svg:path `
+% row:     has `After.`
+\documentclass{article}
+\usepackage{tikz}
+\newwrite\w \newcount\n
+% \lines{file}{first line}{N}{line}{last line}
+\def\lines#1#2#3#4#5{\immediate\openout\w=#1.tex \n=0 \immediate\write\w{\unexpanded{#2}}%
+  \loop\ifnum\n<#3 \immediate\write\w{\unexpanded{#4}}\advance\n1 \repeat
+  \immediate\write\w{\unexpanded{#5}}\immediate\closeout\w}
+\lines{cyccirc}{\begin{tikzpicture}[x=1pt,y=1pt]}{9000}{\path[] ( 41.55,482.06) circle (  1.96);^^J}{\path[draw=black] ( 41.55,482.06) circle (  1.96);\end{tikzpicture}}
+\begin{document}
+Before.
+
+\input{cyccirc}
+
+After.
+\end{document}
