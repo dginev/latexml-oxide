@@ -1,2 +1,2 @@
-- `\stop`, and a class's own `\enddocument`, end the lists and groups still open, as TeX does: later sections and the
-  references no longer land inside an unclosed list, and an abstract in a paper without `\maketitle` is no longer lost.
+  - **`\stop`, and a class's own `\enddocument`, end the lists still open**, as TeX does (in part a regression): later
+    sections and the references landed inside an unclosed list, and an abstract without `\maketitle` was lost.

@@ -5490,7 +5490,7 @@ pub fn reset_float_box() -> Result<()> {
 }
 
 /// Marks the current mode frame as ours alone: TeX opens no box there (a `\list`, a sub-file's body), though the frame
-/// has the sign of one (`INNER_BOX`). Read by [`in_a_box`].
+/// has the sign of one (`INNER_BOX`). Read by `in_a_box`.
 pub fn mark_frame_no_box() { assign_frame_value(NO_BOX_FRAME, true); }
 
 const NO_BOX_FRAME: &str = "lx@frame@no@box";
