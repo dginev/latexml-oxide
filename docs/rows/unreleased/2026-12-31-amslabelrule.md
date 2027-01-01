@@ -7,6 +7,11 @@ v0.8.2:
     `{align}` (52 / 2), then `{equation}` (`??` / 2); `x\label{a}\nonumber\\` closing `{align}` (52 / 2); two labels in one
     `{equation}` (an Error and `??` / 52, 52); fleqn, an untagged `\[` (`??` / 2); `{align*}` in a revtex footnote, then
     `{align}` (`??` / 52). `HOSTILE_AMSLABELRULE` section 2; 3
+  - NCCEQNARRAY — [binding] nccmath's `{eqnarray}` is amsmath's row code (nccmath.sty:389-418): it takes the waiting label.
+    `{align}` with a label on its last `\notag` row, then `{eqnarray}`, then a labelled `{align}`: 1 Error, pdflatex 0.
+    Witnesses 2310.06972, 2211.09069, 2312.10116; 1
+  - REVFNLABEL — [xref] REVTeX sets a `\footnote` in the bibliography, so an `{align*}`'s label in it does not wait for the
+    next display of the text: 1 Error, pdflatex 0. Witnesses 1610.02972, 2105.06720, 1711.03289, 2307.06278; 1
   - ASLCLSALIGN — [binding] asl.cls holds its own copy of amsmath, which runs raw: `{align}` labels print 55, 2 for 52,
     53, 0 Errors, 0.8.0 the same (11 papers ship it); 1
   - BREQNROWNUMBER — [xref] a row of `{align}` or `{gather}` that holds a `{dmath*}` in a box loses its number and its
