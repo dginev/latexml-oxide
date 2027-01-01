@@ -1,0 +1,21 @@
+% mechanism: hvfloat's binding stands for the paper's hvfloat.sty and asks for caption as that file does: caption.sty's first load in TeX,
+%   whoever asks (binding/content.rs `apply_repeat_options`).
+% witness: none (synthetic; an old copy, as 1004.2761 ships one, loads no subcaption)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Fig. 1: Main", "TABLE I: Tab"
+% engines: rust MAIN1756, MAIN080 "Fig. 1. Main"
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=": ">Fig. 1</tag>Main</caption>`
+% row:     has `<caption><tag close=": ">TABLE I</tag>Tab</caption>`
+\begin{filecontents*}[overwrite]{hvfloat.sty}
+\ProvidesPackage{hvfloat}[2003/05/31 rotating of floating objects]
+\RequirePackage{caption}
+\end{filecontents*}
+\documentclass{IEEEtran}
+\usepackage[caption=false]{subfig}
+\usepackage{hvfloat}
+\begin{document}
+\begin{figure}\rule{2cm}{1cm}\caption{Main}\end{figure}
+\begin{table}\caption{Tab}\begin{tabular}{l}c\end{tabular}\end{table}
+\end{document}

@@ -6,7 +6,10 @@ use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 // use crate::util::pathname::PathnameFindOptions;
 use crate::Digested;
 use crate::{
-  binding::{def::dialect::def_macro, file_substitution, load_once},
+  binding::{
+    def::dialect::{def_macro, is_defined},
+    file_substitution, load_once,
+  },
   common::{
     BindingSource, arena,
     arena::SymStr,
@@ -330,14 +333,30 @@ pub fn input_definitions(raw_file: &str, options: InputDefinitionOptions) -> Res
   // (a class it loads is its base class, whose text defaults are not its own: `StandInLoadGuard::suspend_for`)
   let _nested = crate::definition::origin::stand_in_loading()
     .then(|| crate::definition::origin::StandInLoadGuard::suspend_for(class));
-  input_definitions_impl(
-    raw_file,
-    options,
-    requested_by_binding,
-    requested_by_file,
-    requested_by_documents_world,
-    requested_by_copy,
-  )
+  // A load TeX does not make there leaves `\CurrentOption` as it was: one in an option's code, which LaTeX refuses
+  // (latex.ltx:18931 `\@badrequireerror`), and one in a language file's binding, which reads its language from it
+  // (french_ldf.rs loads xspace, then `\ldf@finish\CurrentOption`).
+  let in_a_package =
+    || binding_request().is_some_and(|file| file.ends_with(".sty") || file.ends_with(".cls"));
+  let gives_the_option_back = options.handleoptions
+    && (RUNNING_OPTION.get()
+      || (!requested_by_documents_world && !options.noltxml && !in_a_package()));
+  let load = || {
+    input_definitions_impl(
+      raw_file,
+      options,
+      requested_by_binding,
+      requested_by_file,
+      requested_by_documents_world,
+      requested_by_copy,
+    )
+  };
+  if gives_the_option_back {
+    let option = T_CS!("\\CurrentOption");
+    with_let(&option, &option, || with_option_code(false, load))
+  } else {
+    load()
+  }
 }
 
 /// Is the file now being read one the author shipped: under the document's own source directory
@@ -712,8 +731,14 @@ fn input_definitions_impl(
   // revtex4_support, elsarticle, PoS, jmlr and sagej load hyperref, so the author's
   // `\usepackage[colorlinks]{hyperref}` is the first hyperref load real LaTeX sees, and colorlinks loads
   // color (hyperref.sty:4532-4537). Witnesses 2609.24844, 2609.13110, 1711.02465 (`\textcolor`).
+  //
+  // (`<file>_first_load_due`, a binding's own: the command that stands while only a part of the package is loaded,
+  // caption's after subfig's `caption=false`. The next load is then TeX's first, and its handler runs without options too)
   let apply_repeat_options = |fkey: &str| -> Result<()> {
-    if options.options.is_empty() || !options.handleoptions {
+    // (`is_defined("")` is true: no mark, no first load due)
+    let due = lookup_string(&s!("{fkey}_first_load_due"));
+    let first_load_due = !due.is_empty() && is_defined(&due);
+    if !options.handleoptions || (options.options.is_empty() && !first_load_due) {
       return Ok(());
     }
     let mut prev: HashSet<String> =
@@ -807,17 +832,19 @@ fn input_definitions_impl(
         );
         return Ok(());
       }
-      if !new_options.is_empty() {
+      if !new_options.is_empty() || first_load_due {
         let keyvals = new_options.join(",");
-        Info!(
-          "unexpected",
-          "options",
-          s!(
-            "Applying options '{}' from a repeat load of {}",
-            keyvals,
-            fkey
-          )
-        );
+        if !keyvals.is_empty() {
+          Info!(
+            "unexpected",
+            "options",
+            s!(
+              "Applying options '{}' from a repeat load of {}",
+              keyvals,
+              fkey
+            )
+          );
+        }
         let mut tokens = vec![T_CS!(arena::to_string(setter)), T_BEGIN!()];
         tokens.extend(crate::mouth::tokenize_internal(TeXString::assembled(keyvals)).unlist());
         tokens.push(T_END!());
@@ -885,6 +912,18 @@ fn input_definitions_impl(
   // comments its load out leaves the binding's early load in place (2506.00573, 2506.01987, 2506.08967, 2506.17103,
   // 2506.18071, 2506.22567: the document's options apply).
   let apply_new_options_on_reload = |fkey: &str| -> Result<()> {
+    // (a package only our binding loaded so far, french's xspace: for TeX this request is the load, which empties
+    // `\CurrentOption`; once, a later request is a repeat there too)
+    let asked = s!("{fkey}:requested_by_document");
+    if options.handleoptions
+      && requested_by_documents_world
+      && (lookup_bool(&s!("{fkey}:requested_by_binding"))
+        || lookup_bool(&s!("{fkey}:loaded_by_preload")))
+      && !lookup_bool(&asked)
+    {
+      assign_value(&asked, true, Some(Scope::Global));
+      empty_current_option();
+    }
     let file_repeat = options.handleoptions
       && requested_by_file
       && lookup_bool(&s!("{fkey}_repeat_clash"))
@@ -1068,6 +1107,10 @@ fn input_definitions_impl(
   let _reopened = options
     .handleoptions
     .then(crate::binding::preamble_commands::ReopenedForLoad::new);
+  // (a binding's read of its own raw file, geometry_sty.rs's, is part of the load that called the binding)
+  let read_by_its_binding = options.noltxml
+    && requested_by_binding
+    && binding_request().as_deref() == Some(filename.as_str());
   if options.handleoptions {
     pushpop = before_input_handle_options(&mut options, &prevname, &prevext, name, &as_type)?;
     def_macro(
@@ -1100,10 +1143,6 @@ fn input_definitions_impl(
       Some(Scope::Global),
     );
   }
-  // (a binding's read of its own raw file, geometry_sty.rs's, is part of the load that called the binding)
-  let read_by_its_binding = options.noltxml
-    && requested_by_binding
-    && binding_request().as_deref() == Some(filename.as_str());
   if options.handleoptions && !read_by_its_binding {
     // Who asked for the first load: a compiled binding's own code (its `RequirePackage!`, where the real class may load
     // the package later, or with options, or not at all) or the document's world (a raw file, the document). A repeat
@@ -1831,6 +1870,10 @@ fn input_definitions_impl(
     }
     pop_load_frame(pushpop, file_stack_pushed, &prevname, &prevext)?;
     reset_options()?;
+    // (our binding's own load, where the file it stands for may make none: what this one left is not that file's)
+    if !requested_by_documents_world && !read_by_its_binding {
+      empty_current_option();
+    }
   }
   // No handleoptions=false cleanup needed: we never mutated
   // \@currname/\@currext on that path (matching Perl).
@@ -2294,6 +2337,12 @@ fn before_input_handle_options(
     Tokens!(ExplodeText!(as_type)),
     None,
   )?;
+  // latex.ltx:18829, at the start of a package's or class's load only: babel names a language file's language by it
+  // (french.ldf:33 `\LdfInit\CurrentOption`). Not in `reset_options`, which also ends a load (:18801): what the file
+  // left stands there.
+  if matches!(as_type, "sty" | "cls") {
+    empty_current_option();
+  }
   // reset options (Note reset & pass were in opposite order in LoadClass ????)
   reset_options()?;
   pass_options(name, as_type, options.options.clone())?;
@@ -4661,7 +4710,30 @@ fn process_options_by(inorder: bool, keysets: &[&str], sets_curroptions: bool) -
   for option in declared_options.iter() {
     let_i(&T_CS!(s!("\\ds@{}", option)), &T_RELAX!(), None);
   }
+  // (latex.ltx:18595; its `\ProcessKeyOptions` leaves the last option standing, :19361)
+  if sets_curroptions {
+    empty_current_option();
+  }
   Ok(())
+}
+
+/// latex.ltx `\let\CurrentOption\@empty`.
+fn empty_current_option() { let_i(&T_CS!("\\CurrentOption"), &T_CS!("\\@empty"), None); }
+
+thread_local! {
+  /// Is an option's code (`\ds@<option>`, `\default@ds`) running, outside any load it makes?
+  // tl: guard
+  static RUNNING_OPTION: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Run `body` as an option's code, or as none.
+fn with_option_code<R>(running: bool, body: impl FnOnce() -> Result<R>) -> Result<R> {
+  struct Before(bool);
+  impl Drop for Before {
+    fn drop(&mut self) { RUNNING_OPTION.set(self.0); }
+  }
+  let _before = Before(RUNNING_OPTION.replace(running));
+  body()
 }
 
 /// Whether expl3 syntax is on, by expl3's own flag: expl3-code.tex:242 `\chardef\l__kernel_expl_bool`, set to 1 by
@@ -4743,7 +4815,7 @@ fn execute_option_internal(option: SymStr, keysets: &[&str]) -> Result<bool> {
       None => VecDeque::new(),
     };
     assign_value("@unusedoptionlist", Stored::VecDequeStored(unused), None);
-    digest(cs)?;
+    with_option_code(true, || digest(cs))?;
     Ok(true)
   } else {
     Ok(false)
@@ -4806,7 +4878,7 @@ fn execute_default_option_internal(option: SymStr) -> Result<bool> {
   let _class_option = do_expand(T_CS!("\\@currext"))?
     .eq_text("cls")
     .then(crate::binding::author_files::ClassDefaultOptionGuard::new);
-  digest(T_CS!("\\default@ds"))?;
+  with_option_code(true, || digest(T_CS!("\\default@ds")))?;
   Ok(true)
 }
 
@@ -4829,12 +4901,17 @@ fn reset_options() -> Result<()> {
 /// Tries each option's \ds@{option} definition; logs unexpected ones.
 pub fn execute_options(options: &[&str]) -> Result<()> {
   let mut unhandled = Vec::new();
-  for option in options {
-    let sym = arena::pin(*option);
-    if !execute_option_internal(sym, &[])? {
-      unhandled.push(*option);
+  // (latex.ltx:18609-18615 puts the option it found back: an option's code may run others)
+  let current_option = T_CS!("\\CurrentOption");
+  with_let(&current_option, &current_option, || {
+    for option in options {
+      let sym = arena::pin(*option);
+      if !execute_option_internal(sym, &[])? {
+        unhandled.push(*option);
+      }
     }
-  }
+    Ok(())
+  })?;
   for option in &unhandled {
     Info!(
       "unexpected",

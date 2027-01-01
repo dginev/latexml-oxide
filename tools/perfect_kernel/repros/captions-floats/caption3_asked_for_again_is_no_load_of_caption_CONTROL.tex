@@ -1,0 +1,17 @@
+% mechanism: floatrow.sty:39 asks for caption3 after subfig has: caption.sty stays unloaded and the class's caption format stands.
+% witness: none (the control of caption_without_options_after_subfig_without_caption)
+% oracle:  pdflatex (TL 2025) 0 `!`; "Fig. 1. Main"
+% engines: rust MAIN1756 as expected
+% requires: floatrow.sty
+% status:  GREEN (a control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<caption><tag close=". ">Fig. 1</tag>Main</caption>`
+% row:     lacks `<tag close=": "`
+\documentclass{IEEEtran}
+\usepackage[caption=false]{subfig}
+\usepackage{floatrow}
+\begin{document}
+\begin{figure}\rule{2cm}{1cm}\caption{Main}\end{figure}
+\begin{table}\caption{Tab}\begin{tabular}{l}c\end{tabular}\end{table}
+\end{document}

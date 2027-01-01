@@ -1,0 +1,18 @@
+% mechanism: with no load between, the `\@nil` geometry.sty:983 leaves stands in TeX too: the end of a load does not empty it (latex.ltx:18801).
+% witness: none (the control of current_option_is_emptied_as_the_next_package_loads)
+% oracle:  pdflatex (TL 2025) 1 `!` (Undefined control sequence `\@nil`); "x"
+% engines: rust MAIN1756 1 error
+% status:  GREEN (a control)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<p>x</p>`
+\begin{filecontents*}[overwrite]{lxconext.cls}
+\ProvidesClass{lxconext}
+\RequirePackage[a4paper]{geometry}
+\OptionNotUsed
+\LoadClass{article}
+\end{filecontents*}
+\documentclass[10pt]{lxconext}
+\begin{document}
+x
+\end{document}

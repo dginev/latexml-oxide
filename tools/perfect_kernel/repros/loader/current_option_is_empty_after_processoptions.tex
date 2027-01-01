@@ -1,0 +1,28 @@
+% mechanism: latex.ltx:18595 empties `\CurrentOption` at the end of `\ProcessOptions` and `\ProcessOptions*`; each option's code reads its own
+%   name, and `\input` leaves the macro alone (binding/content.rs `process_options_by`).
+% witness: none (synthetic; CURRENTOPTIONKEPT)
+% oracle:  pdflatex (TL 2025) 0 `!`; "o=macro:->o;after=macro:->;file=macro:->kept;" and "q=macro:->q;star=macro:->;"
+% engines: rust MAIN1756, MAIN080 "after=macro:->o;", "star=macro:->q;"
+% status:  RED (MAIN1756) -> GREEN (CURROPTION)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `o=macro:-&gt;o;after=macro:-&gt;;file=macro:-&gt;kept;q=macro:-&gt;q;star=macro:-&gt;;`
+\begin{filecontents*}[overwrite]{lxcofile.def}
+\rec{file}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lxcoone.sty}
+\ProvidesPackage{lxcoone}
+\providecommand\recs{}\providecommand\rec[1]{\edef\x{#1=\meaning\CurrentOption;}\expandafter\g@addto@macro\expandafter\recs\expandafter{\x}}
+\DeclareOption{o}{\rec{o}}\ProcessOptions\relax\rec{after}%
+\def\CurrentOption{kept}\input{lxcofile.def}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{lxcotwo.sty}
+\ProvidesPackage{lxcotwo}
+\DeclareOption*{\rec{\CurrentOption}}\ProcessOptions*\rec{star}
+\end{filecontents*}
+\documentclass[10pt]{article}
+\usepackage[o]{lxcoone}
+\usepackage[q]{lxcotwo}
+\begin{document}
+\texttt{\recs}
+\end{document}
