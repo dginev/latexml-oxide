@@ -288,6 +288,8 @@ impl Titled {
         conditionals += 1;
       } else if is("\\fi") {
         conditionals = conditionals.saturating_sub(1);
+      } else if is("\\else") || is("\\or") {
+        // (conditionals of their own in our table, tex_logic.rs, but the same test goes on)
       } else if is("\\expandafter") {
         // (a choice may go on behind the `\fi`)
         branched |= conditionals > 0;
