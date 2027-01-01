@@ -1,0 +1,19 @@
+% A counter's value after a comma of an affiliation, in an author block with a test whose later name steps the counter.
+% oracle:  pdflatex 0 errors, "Univ A, Room 1", "Bob Cole 2"
+% engines: rust MAIN1770 "Room 0": the check of the flush did not see the part after the comma; 0.8.0 "Bob Cole 1"
+% expect:  the PDF's numbers; the two items written as their text, a Warning each (row AUTHORCOUNTREPLAY)
+% status:  RED (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A, Room 1</contact>`
+% row:     has `<personname>Bob Cole 2</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Town</contact>`
+\documentclass{article}
+\newcounter{s}
+\title{T}
+\author{\ifnum1<2 Ann Able\fi\stepcounter{s} \\ \textit{Univ} A, Room \thes
+\and \stepcounter{s}Bob \textit{Cole} \thes \\ Town}
+\begin{document}
+\maketitle
+\end{document}

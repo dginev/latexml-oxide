@@ -1,0 +1,19 @@
+% A font around a macro that prints a text with a comma (`\textit{\today}` is one), in an author block with a test.
+% oracle:  pdflatex 0 errors, "Paris, France" in italics, bold, small capitals
+% engines: rust 0.8.0 right; MAIN1770 the first two as plain text, a Warning each: the check of the flush saw the first part alone
+% expect:  the three fonts
+% status:  RED (MAIN1770) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id1">Paris, France</text></contact>`
+% row:     has `<personname>Bob Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="bold" xml:id="id2">Paris, France</text></contact>`
+% row:     has `<personname>Cat Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A, <text font="smallcaps" xml:id="id3">Paris, France</text></contact>`
+\documentclass{article}
+\newcommand{\loc}{Paris, France}
+\title{T}
+\author{\ifnum1<2 Ann Able\fi \\ \textit{\loc} \and Bob Cole \\ {\bfseries\loc} \and Cat Dole \\ Univ A, \textsc{\loc}}
+\begin{document}
+\maketitle
+\end{document}
