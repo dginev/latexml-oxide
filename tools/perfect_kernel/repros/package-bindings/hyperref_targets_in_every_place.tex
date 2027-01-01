@@ -1,0 +1,71 @@
+% witness: 1312.7645 (a display opened in the text, 101 Errors and a Fatal), 2607.05509 (`\hypertarget{x}$^{1}$Name`,
+%          16 Errors); every command that makes a target or a link, in text, math, a cell, a caption, a heading, a note, a
+%          list and a theorem, and each text that leaves a formula, an environment or a group open (oa-oi)
+% oracle:  hyperref.sty:4805-4811 `\hyper@@anchor{#1}{\relax}#2`: no group round the text. pdflatex (TL 2025) 0 `!`:
+%          "a+b", "one two", "1K, a+b", "x y" "z", "a+b (4)", "one two t", "Theorem 2. one two", "1. one 2. two"; lof 4,
+%          loh 2, loi 1, loj 1.2. An anchor that holds its text (ta, fa, ha, oj) is LaTeXML's own shape, for balanced text.
+% engines: rust MAIN080 4 Errors, MAIN1778 5; perl reads the text as one argument (KNOWN_PERL_ERRORS #1758)
+% expect:  0 errors, 0 warnings; the rows below
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ta=<anchor xml:id="ta">anchored</anchor>; tb=<ref idref="ta">link</ref>; tc=<ref labelref="LABEL:lsec">ref</ref>; td=<anchor xml:id="k.td">def</anchor>;`
+% row:     has `Cap <anchor xml:id="fa">t</anchor> <ref idref="ta">u</ref>`
+% row:     has `Head <anchor xml:id="ha">t</anchor> <ref idref="ta">u</ref></title>`
+% row:     has `<section inlist="toc" labels="LABEL:lpa LABEL:lpb LABEL:lsec" xml:id="S1"> <tags> <tag>1</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:lsub" xml:id="S1.SS1"> <tags> <tag>1.1</tag>`
+% row:     has `<equation labels="LABEL:leq" xml:id="S1.E1"> <tags> <tag>(1)</tag>`
+% row:     has `<equation labels="LABEL:lam" xml:id="S1.E3"> <tags> <tag>(3)</tag>`
+% row:     has `<figure inlist="lof" labels="LABEL:lfig" xml:id="S1.F1"> <tags> <tag>Figure 1</tag>`
+% row:     has `<item labels="LABEL:lit" xml:id="S1.I1.i1"> <tags> <tag>1.</tag>`
+% row:     has `<item labels="LABEL:liu" xml:id="S1.I1.i2"> <tags> <tag>2.</tag>`
+% row:     has `<p xml:id="S1.SS1.p3.1"><anchor xml:id="oa"/></p> <equation xml:id="S1.Ex2"> <Math mode="display" tex="a+b"`
+% row:     has `<p xml:id="S1.SS1.p3.2"><anchor xml:id="ob"/></p> <p align="center" xml:id="S1.SS1.p3.3">one two</p>`
+% row:     has `<anchor xml:id="oc"/><sup xml:id="S1.SS1.p3.4.1">1</sup>K, <anchor xml:id="od"/></p> <equation xml:id="S1.Ex3"> <Math mode="display" tex="a+b"`
+% row:     has `<quote xml:id="S1.SS1.p3.5"> <p xml:id="S1.SS1.p3.5.1">x <anchor xml:id="oe"/>y</p> </quote>`
+% row:     has `<p xml:id="S1.SS1.p3.6">z <anchor xml:id="k.of"/></p> <equation labels="LABEL:lof" xml:id="S1.E4"> <tags> <tag>(4)</tag>`
+% row:     has `<anchor xml:id="og"/><text font="bold" xml:id="S1.SS1.p3.7.1">one two</text> t <anchor xml:id="oh"/></p>`
+% row:     has `labels="LABEL:loh" xml:id="Thmthm2"> <tags> <tag>Theorem 2</tag>`
+% row:     has `<text font="italic" xml:id="Thmthm2.p1.1.1">one two</text>`
+% row:     has `<p xml:id="S1.SS1.p4.1"><anchor xml:id="oi"/></p> <enumerate xml:id="S1.I2"> <item labels="LABEL:loi" xml:id="S1.I2.i1"> <tags> <tag>1.</tag>`
+% row:     has `<subsection inlist="toc" labels="LABEL:loj" xml:id="S1.SS2"> <tags> <tag>1.2</tag>`
+% row:     has `<tag close=" ">1.2</tag><anchor xml:id="oj">Bal</anchor></title>`
+\documentclass{article}
+\usepackage{amsmath,amsthm,hyperref}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\section{Sec \texorpdfstring{\protect\hypertarget{hsec}{H}}{H}}\label{lsec}
+ta=\hypertarget{ta}{anchored}; \phantomsection\label{lpa} tb=\hyperlink{ta}{link}; tc=\hyperref[lsec]{ref}; td=\hyperdef{k}{td}{def}; te=\hyperref{}{k}{td}{old};
+\hypertarget{tf}{}\label{lpb} tf=\ref{lpb};
+
+Math $x\hypertarget{ma}{y}\hyperlink{ta}{z}+\phantomsection w$ and
+\[ a \hypertarget{mb}{+b}\hyperlink{ta}{c}\hyperref[lsec]{d} \]
+\begin{equation} e\hypertarget{mc}{=f}\label{leq} \end{equation}
+\begin{align} g&\hypertarget{md}{=h}\label{lal}\\ \hypertarget{me}{i}&=\hyperlink{ta}{j}\label{lam} \end{align}
+
+\begin{tabular}{ll}\hypertarget{ca}{cell}&\hyperlink{ta}{to}\\ \phantomsection\hyperref[lsec]{r}&\hyperdef{k}{cb}{q}\end{tabular}
+
+\begin{figure}F\caption{Cap \protect\hypertarget{fa}{t} \protect\hyperlink{ta}{u} \protect\hyperref[lsec]{v}}\label{lfig}\end{figure}
+
+\subsection{Head \texorpdfstring{\protect\hypertarget{ha}{t} \protect\hyperlink{ta}{u}}{t u}}\phantomsection\label{lsub}
+
+Foot\footnote{\hypertarget{na}{note} \hyperlink{ta}{u} \hyperref[lsec]{v}\label{lfn}}.
+
+\begin{enumerate}\item\hypertarget{ia}{it}\label{lit} \item \hyperlink{ta}{u} \phantomsection\label{liu} \hypertarget{ib}{\item thr} \end{enumerate}
+
+\begin{thm}\hypertarget{ha1}{thm} \hyperlink{ta}{u}\label{lthm}\end{thm}
+
+\hypertarget{oa}{\[a} +b\]
+\hypertarget{ob}{\begin{center}one} two\end{center}
+\hypertarget{oc}$^{1}$K, \hypertarget{od}{$$a} +b$$
+\begin{quote}x \hypertarget{oe}{y\end{quote} z}
+\hyperdef{k}{of}{\begin{equation}a}\label{lof} +b\end{equation}
+\hypertarget{og}{\begingroup\bfseries one} two\endgroup{} t
+\hypertarget{oh}{\begin{thm}one}\label{loh} two\end{thm}
+\hypertarget{oi}{\begin{enumerate}\item one}\label{loi} \item two\end{enumerate}
+\hypertarget{oj}{\subsection{Bal}\label{loj}} \hypertarget{ok}{\[x\]} \hypertarget{ol}{\begin{center}b\end{center}}
+\hypertarget{om}{a \$ b $c$ \(d\) e}
+
+See lsec=\ref{lsec}; lpa=\ref{lpa}; leq=\ref{leq}; lal=\ref{lal}; lam=\ref{lam}; lfig=\ref{lfig}; lsub=\ref{lsub}; lfn=\ref{lfn}; lit=\ref{lit}; liu=\ref{liu}; lthm=\ref{lthm}; lof=\ref{lof}; loh=\ref{loh}; loi=\ref{loi}; loj=\ref{loj};
+\end{document}

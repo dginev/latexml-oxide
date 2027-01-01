@@ -1,0 +1,40 @@
+% witness: 1312.7645 (`}` in a cell of the display's own array), 2607.05509 (`\hypertarget{x}$^{1}$Kavli`, in a cell too)
+% oracle:  pdflatex (TL 2025) 0 `!`, every word below in its place; the destinations point where the text begins
+%          (hyperref.sty:4805-4811, `\hyperdef` :4843-4848). `\$` is no sign, `$$` is one (tex.web §1138).
+% engines: rust MAIN080 6 Errors, MAIN1778 13; perl reads the text as one argument (KNOWN_PERL_ERRORS #1758)
+% expect:  0 errors, 0 warnings
+% status:  RED (MAIN1778) -> GREEN (BINDGAPS5)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<anchor xml:id="u"/></p> <equation labels="LABEL:d" xml:id="S0.Ex1"> <Math mode="display" tex="\begin{array}[]{rcl}a&amp;b&amp;c\\&#10;d&amp;=&amp;e\end{array}"`
+% row:     has `<anchor xml:id="a1"/><sup xml:id="p2.1.1">1</sup>Kavli, <anchor xml:id="c.b1"/><sup xml:id="p2.1.2">2</sup>MIT, <anchor xml:id="c.b2"/></p> <equation xml:id="S0.Ex2"> <Math mode="display" tex="a+b"`
+% row:     has `<p align="center" xml:id="p3.1">one <anchor xml:id="t9"/>two</p> </para> <para xml:id="p4"> <p xml:id="p4.1">three after.</p>`
+% row:     has `<p xml:id="p5.1">out after.</p>`
+% row:     has `T15 <anchor xml:id="t15"/><Math mode="inline" tex="a+b"`
+% row:     has `<anchor xml:id="t5"/>2 $ and <Math mode="inline" tex="a+b"`
+% row:     has `<anchor xml:id="t6"/><Math mode="inline" tex="c"`
+% row:     has `<equation xml:id="S0.Ex4"> <Math mode="display" tex="a+b"`
+% row:     has `T17 <anchor xml:id="t17"/><tabular vattach="middle" xml:id="p7.1.1">`
+% row:     count 4 `<td `
+% row:     has `<anchor xml:id="t21"/><text xml:id="p7.1.2">one two</text> after.`
+\documentclass{article}\usepackage{hyperref}
+\begin{document}
+\hypertarget{u}{
+\[\begin{array}{rcl}
+a&b&c}\label{d}\\
+d&=& e
+\end{array}\]
+Words $v_1$ after.
+
+\hypertarget{a1}$^{1}$Kavli, \hyperdef{c}{b1}$^{2}$MIT, \hyperdef{c}{b2}{\[a}+b\]
+
+\begin{center}one \hypertarget{t9}{two \end{center} three} after.
+
+\[x \hypertarget{t13}{y\] out} after.
+
+T15 \hypertarget{t15}{\(a} +b\), \hypertarget{t5}{2 \$ and $a} +b$, \hypertarget{t6}{$c$ $$a} +b$$ after.
+
+T17 \hypertarget{t17}{\begin{tabular}{ll}a&b\\ c} &d\end{tabular}, \hypertarget{t21}{\hbox\bgroup one} two\egroup{} after.
+
+\end{document}
