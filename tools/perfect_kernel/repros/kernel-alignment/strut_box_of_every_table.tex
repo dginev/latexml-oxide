@@ -1,0 +1,38 @@
+% mechanism: `\@array` sets `\@arstrutbox` in the table's group, `\arraystretch` times `\strutbox`'s height and depth and no width
+%   (latex.ltx:16567-16570; array.sty adds `\extrarowheight` to the height); Perl and ours only allocated it, so a macro that
+%   divides by its size met "Illegal \divide by 0" (sphinxlatextables.sty:599-605 `\sphinxmultirow`). Here the quotient,
+%   and the size in each kind of table, in a nested one, after `\arraystretch` changed inside a cell, and outside.
+% witness: 2304.06226 (2 errors), 2512.16645 (15)
+% oracle:  pdflatex TL 2025 0 `!`: 24 and the sizes below; `u\unhcopy\@arstrutbox v\copy\@arstrutbox w` shows "uvw"
+% engines: rust MAIN080, MAIN1790 1 E, every size 0.0pt; perl 1 E (`\divide`), 0.0pt
+% expect:  0 errors, pdflatex's sizes, the box itself invisible
+% status:  RED (MAIN1790) -> GREEN (CELLGROUPTYPE)
+% requires: tabulary.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<td align="left">q24</td>`
+% row:     has `<td align="left" border="b l r t">uvw</td>`
+% row:     page `before=0.0pt/0.0pt/0.0pt; tab=8.39996pt/3.60004pt/0.0pt; pcell=8.39996pt/3.60004pt/0.0pt; mc=8.39996pt/3.60004pt/0.0pt; changed=8.39996pt/3.60004pt/0.0pt; nested=16.79993pt/7.20007pt/0.0pt; afternest=8.39996pt/3.60004pt/0.0pt; nextcell=8.39996pt/3.60004pt/0.0pt; after=0.0pt/0.0pt/0.0pt; stretch=12.59995pt/5.40005pt/0.0pt; extra=11.39996pt/3.60004pt/0.0pt; small=7.69997pt/3.30003pt/0.0pt; array=8.39996pt/3.60004pt/0.0pt; tabx=8.39996pt/3.60004pt/0.0pt; taby=8.39996pt/3.60004pt/0.0pt; long=8.39996pt/3.60004pt/0.0pt; halign=0.0pt/0.0pt/0.0pt;`
+\documentclass{article}
+\usepackage{array,longtable,tabularx,tabulary}
+\makeatletter
+\def\K#1{\expandafter\xdef\csname K@#1\endcsname{\the\ht\@arstrutbox/\the\dp\@arstrutbox/\the\wd\@arstrutbox}}
+\begin{document}
+\K{before}
+\begin{tabular}{l}\count0=\dimexpr 24\ht\@arstrutbox+24\dp\@arstrutbox\relax
+\count2=\dimexpr\ht\@arstrutbox+\dp\@arstrutbox\relax \divide\count0\count2 q\the\count0\end{tabular}
+\begin{tabular}{l|p{2cm}}a\K{tab}&b\K{pcell}\\\multicolumn{2}{c}{c\K{mc}}\\
+d\renewcommand\arraystretch{2}\K{changed}\begin{tabular}{l}e\K{nested}\end{tabular}\K{afternest}&f\K{nextcell}\end{tabular}
+\K{after}
+{\renewcommand\arraystretch{1.5}\begin{tabular}{l}a\K{stretch}\end{tabular}}
+{\setlength\extrarowheight{3pt}\begin{tabular}{l}a\K{extra}\end{tabular}}
+{\small\begin{tabular}{l}a\K{small}\end{tabular}}
+$\begin{array}{l}x\K{array}\end{array}$ \begin{tabularx}{3cm}{X}a\K{tabx}\end{tabularx}
+\begin{tabulary}{3cm}{L}a\K{taby}\end{tabulary}
+
+\begin{longtable}{l}a\K{long}\\\end{longtable}
+\halign{#\cr a\K{halign}\cr}
+\begin{tabular}{|l|}\hline u\unhcopy\@arstrutbox v\copy\@arstrutbox w\\\hline\end{tabular}
+
+\@for\k:=before,tab,pcell,mc,changed,nested,afternest,nextcell,after,stretch,extra,small,array,tabx,taby,long,halign\do{\k=\@nameuse{K@\k}; }
+\end{document}

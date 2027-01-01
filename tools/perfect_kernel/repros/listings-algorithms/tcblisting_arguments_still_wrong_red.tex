@@ -1,0 +1,21 @@
+% What is left of the arguments of a tcolorbox listing. `za`: `r()` before a mandatory argument (row TCBLISTDELIMITEDMANDATORY).
+% `zb`: an optional argument on the next line, without a `%` before it (row TCBLISTOPTNEXTLINE).
+% shape of: synthetic
+% oracle:  pdflatex 0 errors: titles "T/U", "Z"
+% engines: rust MAIN1790, LSTREST: "(/T" and "V", the arguments in the code
+% expect:  0 errors; each title, one code line each
+% status:  RED
+\documentclass{article}
+\usepackage{listings,tcolorbox}
+\tcbuselibrary{listings}
+\DeclareTCBListing{rx}{ r() m }{listing only,title={#1/#2}}
+\DeclareTCBListing{mo}{ m O{}}{listing only,title={#1},#2}
+\begin{document}
+\begin{rx}(T){U}
+za
+\end{rx}
+\begin{mo}{V}
+  [title=Z]
+zb
+\end{mo}
+\end{document}

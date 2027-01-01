@@ -51,7 +51,7 @@ LoadDefinitions!({
 /// tabularx's `\verb`: `\TX@vb` (tabularx.sty:209) reads a delimited argument, so a delimiter within braces does not end
 /// it (`\verb|n_{a|b}|`, 2609.37740; tex.web §399). The kernel's reading stops at the first delimiter: while the text read
 /// leaves a brace open, the delimiter was the text's and the reading goes on to the next.
-fn braced_verb_group() -> Result<Tokens> {
+pub(crate) fn braced_verb_group() -> Result<Tokens> {
   use engine::latex_constructs::read_verb_invocation;
   let Some(mut verb) = read_verb_invocation(true)? else {
     return Ok(Tokens!());

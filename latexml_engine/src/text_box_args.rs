@@ -53,17 +53,28 @@ pub fn digest_stored_entry(entry: Tokens) -> Result<Digested> {
   digested
 }
 
-/// A box opened in a formula by a font command, which TeX expands to its `{` (tex.web §403): `{…}` for a math alphabet
-/// (latex.ltx:12641 `\math@bgroup`), `{\textbf{…}}` for a text font, `None` for any other token (`\hbox \mathrm{for}`:
-/// hep-ph9907295, physics9808029, 0903.3397).
+/// A box opened by a command that TeX expands to its `{` (tex.web §403), else `None`: a script command (2403.12851,
+/// 2406.01188); in a formula a math alphabet, `{…}` (latex.ltx:12641 `\math@bgroup`), or a text font, `{\textbf{…}}`
+/// (`\hbox \mathrm{for}`: hep-ph9907295, physics9808029, 0903.3397).
 pub fn font_command_as_box(command: &Token) -> Result<Option<Tokens>> {
+  let Some(defn) = lookup_definition(command)? else {
+    return Ok(None);
+  };
+  // (latex.ltx:17639-17650, where the body of each opens with `{`; constructors here)
+  let script = x_equals(command, &T_CS!("\\textsuperscript"))
+    || x_equals(command, &T_CS!("\\textsubscript"))
+    || x_equals(command, &T_CS!("\\@textsuperscript"));
+  if script && !defn.is_expandable() {
+    let argument = read_arg(ExpansionLevel::Off)?;
+    let mut boxed = vec![T_BEGIN!(), *command, T_BEGIN!()];
+    boxed.extend(argument.unlist());
+    boxed.extend([T_END!(), T_END!()]);
+    return Ok(Some(Tokens::new(boxed)));
+  }
   // (the box's own mode has begun: a font to come back to says that a formula encloses it)
   if hbox_font_in_math().is_none() {
     return Ok(None);
   }
-  let Some(defn) = lookup_definition(command)? else {
-    return Ok(None);
-  };
   let one_argument = defn
     .get_parameters()
     .is_some_and(|p| p.get_parameters().len() == 1);

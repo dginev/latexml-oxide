@@ -1,0 +1,21 @@
+% witness: astro-ph0405107, astro-ph0004363, astro-ph0504341 (62 papers of the full run; none ships aa.cls)
+% oracle:  pdflatex 0 errors with the v7.0 copy of aa.cls, which loads no geometry: "A star of 5m here: paper 597.50787pt;
+%          text 523.5307pt;" are the first words (v5.01 alike, text 512.1496pt); with v8.1, which loads it, 10 errors
+% engines: rust MAIN080 = 0 errors, a 614.295pt paper; MAIN1790 = 9 errors, "m sp m m m sp" before the text, a 0pt paper
+%          and rule; Perl 0 errors
+% expect:  the page our binding states with geometry reads TeX's \mag, and the paper's stands in its text
+% status:  RED (MAIN1790) -> GREEN (AAPAGE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">A star of 5<text xml:id="p1.1.1"><sup xml:id="p1.1.1.1">m</sup></text> here: paper 597.50787pt; text 523.5307pt;</p>`
+% row:     has `<rule height="1.0pt" width="298.8pt"/>`
+% row:     has ` width="239.0pt"`
+\documentclass{aa}
+\def\mag{\hbox{$^{\rm m}$}}
+\begin{document}
+A star of 5\mag\ here: paper \the\paperwidth; text \the\textwidth;
+
+\rule{0.5\paperwidth}{1pt}
+\parbox{0.4\paperwidth}{A box.}
+\end{document}

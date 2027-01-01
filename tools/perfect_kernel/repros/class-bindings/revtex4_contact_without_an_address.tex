@@ -1,0 +1,23 @@
+% mechanism: REVTeX 4.0's \email and \homepage print `#1` before the address too (revtex4.cls:4481-4491), in typewriter type
+% witness: nucl-th0510012, 1601.03823
+% oracle:  pdflatex 0 errors, the four texts in the front matter's footnotes
+% engines: rust MAIN1786 = 2 Errors, `pa@b.c` and the rest only the `name` of a contact or nowhere
+% status:  GREEN BINDGAPS4 (revtex4_cls.rs; its own \email, the decision shared)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Nma Xx</personname> <contact role="email"><text font="typewriter">pa@b.c</text></contact> <contact name="Affiliation: " role="affiliation">Laba</contact>`
+% row:     has `<personname>Nmi Xx</personname> <contact role="email"><text font="typewriter">pi@b.c</text></contact> <contact name="Affiliation: " role="affiliation">Labi</contact>`
+% row:     has `<personname>Nmq Xx</personname> <contact role="thanks">Present address: Instq</contact> <contact name="Affiliation: " role="affiliation">Labq</contact>`
+% row:     has `<personname>Nmz Xx</personname> <contact role="thanks">http://zz.org</contact> <contact name="Affiliation: " role="affiliation">Labz</contact>`
+% row:     has `<personname>Nmo Xx</personname> <contact name="E: " role="email"><text font="typewriter">mo@b.c</text></contact> <contact name="Affiliation: " role="affiliation">Labo</contact>`
+\documentclass[aps,prd,altaffilletter]{revtex4}
+\begin{document}
+\title{Ttt}
+\author{Nma Xx}\email[pa@b.c]\thanks{}\affiliation{Laba}
+\author{Nmi Xx}\email[pi@b.c]{}\affiliation{Labi}
+\author{Nmq Xx}\email[Present address: Instq]{}\affiliation{Labq}
+\author{Nmz Xx}\homepage[http://zz.org]{}\affiliation{Labz}
+\author{Nmo Xx}\email[E: ]{mo@b.c}\affiliation{Labo}
+\maketitle
+Text
+\end{document}

@@ -1,0 +1,19 @@
+% ltablex lets `\verb` to tabularx's copy (ltablex.sty:161) and reads the table as an argument: a line end is a space. Ours
+%  ended the code at the line end, with false Errors.
+% shape of: synthetic (row VERBTABULARYEOL)
+% oracle:  pdflatex 0 errors: "va na char", "la na char"
+% engines: rust MAIN1790: 2 errors (MAIN080: 1)
+% expect:  0 errors; each code whole
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<verbatim font="typewriter">va na char</verbatim>`
+% row:     has `<text class="ltx_lst_identifier">la</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">na</text><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">char</text></`
+\documentclass{article}
+\usepackage{listings,ltablex}
+\begin{document}
+\begin{tabularx}{8cm}{lX}\lstinline|la na
+  char|&\verb|va na
+  char|\end{tabularx}
+After \verb|x_y|.
+\end{document}

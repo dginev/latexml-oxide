@@ -1,0 +1,20 @@
+% Without the key, or after `fancyvrb=false`, the accent that ends a line takes the line's `}`: TeX's Error, and ours.
+% shape of: fancyvrb_key_of_listings_ends_the_line_after_an_accent.tex
+% oracle:  pdflatex 4 errors: "Argument of \OT1\` has an extra }", "Paragraph ended before \OT1\` was complete", twice
+% engines: rust MAIN1790: 4 errors
+% expect:  4 errors
+% status:  GREEN (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 4
+% row:     warnings 0
+% row:     has `fa mosca`
+\documentclass{article}
+\usepackage{fancyvrb,listings}
+\begin{document}
+\begin{Verbatim}[commandchars=\\\{\}]
+fa mosca\`
+\end{Verbatim}
+\lstset{fancyvrb=true}\lstset{fancyvrb=false}
+\begin{Verbatim}[commandchars=\\\{\}]
+fc mosca\`
+\end{Verbatim}
+\end{document}

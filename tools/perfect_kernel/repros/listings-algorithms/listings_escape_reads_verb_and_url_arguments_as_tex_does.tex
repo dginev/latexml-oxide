@@ -1,0 +1,44 @@
+% An escape's text is TeX's: in the argument of `\verb`, `\url`, `\path` and `\href` the `%` and the `\` are text, so the escape's
+% close after them is found. Ours took the `%` for a comment that hides the close: two lines joined, the delimiters printed.
+% shape of: 2503.22188 (`|\termout\verb|  mean  hdi_3%||` under `escapechar=|`)
+% oracle:  pdflatex 0 errors: "aa x_y% ba", "ab 1% q bb", "ac http://x.y/a%20b bc", "ad p%q bd", "ae L be", "af \ bf", "ag 7% bg",
+%          "ah x% bh", "ca x% da", "ea x%y fa"
+% engines: rust MAIN1790: 3 errors, two lines joined and one lost (MAIN080 alike)
+% expect:  0 errors; eleven lines, each with its code around the escape
+% status:  RED (MAIN1790) -> GREEN (LSTREST)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<listingline`
+% row:     has `<text class="ltx_lst_identifier">aa</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">x_y%</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">ba</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ab</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">1% q</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bb</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">af</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">\</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bf</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ag</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">7%</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bg</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ah</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">x%</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bh</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ca</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">x%</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">da</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ea</text><text class="ltx_lst_space"> </text><verbatim font="typewriter">x%y</verbatim><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">fa</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ac</text><text class="ltx_lst_space"> </text><ref class="ltx_url" font="typewriter" href="http://x.y/a%20b">http://x.y/a%20b</ref><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">bc</text></listingline>`
+% row:     has `<text class="ltx_lst_identifier">ae</text><text class="ltx_lst_space"> </text><ref class="ltx_href" href="http://x.y/c%20d">L</ref><text class="ltx_lst_space"> </text><text class="ltx_lst_identifier">be</text></listingline>`
+% row:     has `>p%q</ref>`
+\documentclass{article}
+\usepackage{xcolor,hyperref,listings}
+\let\code\verb
+\begin{document}
+\begin{lstlisting}[escapeinside={(*@}{@*)}]
+aa (*@\verb|x_y%|@*) ba
+ab (*@\verb +1% q+@*) bb
+ac (*@\url{http://x.y/a%20b}@*) bc
+ad (*@\path{p%q}@*) bd
+ae (*@\href{http://x.y/c%20d}{L}@*) be
+af (*@\verb|\|@*) bf
+ag (*@{\verb|7%|}@*) bg
+ah (*@\code|x%|@*) bh
+\end{lstlisting}
+\begin{lstlisting}[escapechar=|]
+ca |\verb|x%|| da
+\end{lstlisting}
+\begin{lstlisting}[escapechar=\%]
+ea %\verb+x%y+% fa
+eb %z% fb
+\end{lstlisting}
+Tail.
+\end{document}
