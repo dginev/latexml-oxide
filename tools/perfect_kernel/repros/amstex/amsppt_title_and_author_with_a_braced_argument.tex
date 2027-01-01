@@ -1,0 +1,31 @@
+% witness: synthetic (`\input amsppt.sty` leaves `\title` and `\author` unlocked; `\curraddr` over our `\address`)
+% oracle:  pdftex this file: 0 errors; title, author, affiliation, "Translated by Zoe Hill", "First Street", "Now in Oslo", "ann"
+% engines: rust MAIN1814 4 E; AMSPPTSTORESr0 6 E, no title and no creator, both in the body
+% expect:  0 errors; title and author in the front matter, the contacts the author's
+% status:  RED (AMSPPTSTORESr0) -> GREEN (AMSPPTSTORESr1)
+% row:     count 2 `<creator `
+% row:     has `Translated by Zoe Hill</text></personname> </creator>`
+% row:     count 1 `Own title words`
+% row:     count 1 `Ann Smith`
+% row:     count 1 `First Street`
+% row:     has `Now in Oslo`
+% row:     has `role="email">ann`
+% row:     has `Some University`
+% row:     has `>Body words.</p>`
+\input amstex
+\input amsppt.sty
+\catcode`\@=11
+\def\title#1{\global\setbox\titlebox@\vtop{\bf\raggedcenter@ #1\endgraf}}
+\def\author#1{\global\setbox\authorbox@\vbox{\smc\raggedcenter@ #1\endgraf}}
+\def\curraddr#1{\toks@\expandafter\expandafter\expandafter{\csname address\number\addresscount@\endcsname}%
+ \expandafter\xdef\csname address\number\addresscount@\endcsname{\the\toks@ Now in #1\par}}
+\def\affil#1{\global\setbox\affilbox@\vbox{\raggedcenter@ #1\endgraf}}
+\def\email#1{\expandafter\gdef\csname email\number\addresscount@\endcsname{\noindent #1\par}}
+\def\translator#1{\gdef\thetranslator@{\line{Translated by #1}}}
+\catcode`\@=12
+\topmatter\title{Own title words}\author{Ann Smith}\affil{Some University}
+\address First Street\endaddress\curraddr{Oslo}\email{ann}\translator{Zoe Hill}
+\endtopmatter
+\document
+Body words.
+\enddocument

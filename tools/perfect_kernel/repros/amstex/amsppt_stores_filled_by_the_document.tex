@@ -1,0 +1,26 @@
+% witness: synthetic (math9903192 fills `\thesubjclass@`; the stores of amsppt.sty:309-412 filled by other commands)
+% oracle:  pdftex this file: 0 errors; author, date, abstract, key words printed
+% engines: rust MAIN1809 8 E
+% expect:  0 errors, each store in its own frontmatter element
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     has `<p>Ann Smith</p> </inline-block></personname>`
+% row:     has `<date role="created">In May</date>`
+% row:     has `Of stores.`
+% row:     has `lattices</text></keywords>`
+\input amstex
+\input amsppt.sty
+\catcode`\@=11
+\def\author{\myauthor@}
+\def\myauthor@#1\endauthor{\global\setbox\authorbox@\vbox{\tenpoint\raggedcenter@ #1\endgraf}}
+\topmatter
+\title Stores\endtitle
+\author Ann Smith\endauthor
+\gdef\thedate@{\tenpoint In May}
+\gdef\thekeywords@{\eightpoint lattices}
+\def\abstract{\setbox\abstractbox@\vbox\bgroup\noindent$$\vbox\bgroup\eightpoint\noindent}
+\abstract Of stores.\endabstract
+\catcode`\@=\active
+\endtopmatter
+\document
+Body words.
+\enddocument

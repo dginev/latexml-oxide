@@ -1,0 +1,14 @@
+% witness: synthetic (sibling of amsppt_ref_missing_endref)
+% oracle:  pdftex this file: 2 errors, missing `\endref`, missing `\endRefs` (amsppt.sty:1091-1097)
+% engines: rust MAIN1809 0 E, 1 W, the reference's fields lost
+% expect:  1 error, the fields kept
+% status:  RED (MAIN1809) -> GREEN (AMSPPTSTORES)
+% row:     errors 1
+% row:     has `<text class="ltx_bib_authors">A. Borel</text>, <text class="ltx_bib_paper" font="italic">Forms</text>, <text class="ltx_bib_journal">Ann. Math.</text>`
+\input amstex
+\documentstyle{amsppt}
+\document
+Body.
+\Refs
+\ref\key A\by A. Borel\paper Forms\jour Ann. Math.
+\enddocument
