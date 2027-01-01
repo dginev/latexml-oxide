@@ -453,6 +453,7 @@ LoadDefinitions!({
     if now == printed {
       return Ok(tests);
     }
+    forget_cut_switches();
     Ok(Tokens::new([tests.unlist(), class_author_route(route)?.unlist()].concat()))
   });
   // authblk's `\author` (a document's `\usepackage{authblk}`; the IEEEtaes and IEEEoj stubs load it) replaces the one

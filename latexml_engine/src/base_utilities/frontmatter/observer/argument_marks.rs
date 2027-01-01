@@ -532,6 +532,9 @@ pub fn note_cut_switches(list: &Tokens) {
   assign_value(CUT_SWITCHES, Tokens::new(switches), Some(Scope::Global));
 }
 
+/// Forget the conditionals of the lists cut so far: they are read again, by the branches taken now.
+pub fn forget_cut_switches() { remove_value(CUT_SWITCHES); }
+
 /// At the flush: an Error where a switch no longer means what it did when a list was cut by it (`\author{…\ifshortver…}
 /// \shortvertrue\maketitle`), since LaTeX takes the branch at `\maketitle` and the entries are another's.
 pub fn check_cut_switches() -> Result<()> {
