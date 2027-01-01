@@ -426,6 +426,31 @@ fn titles_have_the_case_the_style_prints() {
   );
 }
 
+/// The works a style heads with their `key`: behind the head, a `cite$` written again or words of the style's own; not
+/// where it only labels them by it, cuts it or prints it later.
+#[test]
+fn the_key_heads_an_entry_where_the_style_prints_it_first() {
+  let keyed = |label: &str, body: &str| {
+    let style = format!(
+      r#"ENTRY {{key title}}{{}}{{}} READ FUNCTION {{item}} {{ "\bibitem[" {label} * "]{{" * cite$ * "}}" * write$ newline$ {body} newline$ }} ITERATE {{item}}"#
+    );
+    let bib = b"@misc{K1, key={Keyed 100\\% \xc3\x96}, title={T}}@misc{none, title={Keyed}}";
+    listing_of(&style, bib, &["K1", "none"]).keyed
+  };
+  let (label, cut) = ("key #3 text.prefix$", r#"key #3 text.prefix$ write$"#);
+  assert_eq!(keyed(label, "key write$ title write$"), ["K1"]);
+  assert_eq!(keyed("key", "title write$"), [] as [&str; 0]);
+  assert_eq!(
+    keyed(
+      "cite$ #1 text.prefix$",
+      r#""\x{" cite$ * "} in " * write$ key write$"#
+    ),
+    ["K1"]
+  );
+  assert_eq!(keyed(label, "title write$ key write$"), [] as [&str; 0]);
+  assert_eq!(keyed(label, cut), [] as [&str; 0]);
+}
+
 /// Two entries that take one title from their `crossref` parent, behind a cited work the `.bib` lacks: each has its own,
 /// as has each its field's text (`text.prefix$` cuts the `é`).
 #[test]

@@ -2967,7 +2967,9 @@ full author list still appears in the entry body. Nothing is lost; the label
 becomes usable. Max label on the witness: 5104 → **48** characters.
 The block's year is left out only where the label shown says it: where a `.bst` runs,
 its label takes the place of ours, and "(3)", "Twin [a]" or a `[super]` number say none
-(2512.00205, 2602.11060). Guards `lists_follow_their_style_*` (`bst_*_year*.tex`).
+(2512.00205, 2602.11060). An entry without an author starts with its `key` where the
+style's own run prints it there (plainnat.bst:702; 2609.13555), which Perl shows in its label
+only. Guards `lists_follow_their_style_*` (`bst_*_year*.tex`, `bst_key_heads_the_entry.tex`).
 
 **Why — pdflatex is the ground truth for the shape.** Running the witness's own
 `aa.bst` through BibTeX emits

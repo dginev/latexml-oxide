@@ -15,7 +15,7 @@
 //! 7. Optionally split by initial letter
 
 use latexml_core::common::{
-  cleaners::{class_token, substr},
+  cleaners::{class_token, normalize_bib_key, substr},
   xml::name_is,
 };
 use libxml::tree::Node;
@@ -96,6 +96,8 @@ pub struct BibListing {
   pub keys:   Vec<String>,
   /// The works the style read and lists not (IEEEtran's `@IEEEtranBSTCTL`): not missing.
   pub silent: Vec<String>,
+  /// The works whose text the style starts with their `key` field.
+  pub keyed:  Vec<String>,
   /// The `ltx:bibitem`s of the style's `\\bibitem[label]{key}`s, without text.
   pub heads:  Option<PostDocument>,
 }
@@ -284,6 +286,8 @@ struct BibEntryData {
   bibentry:     Option<Node>,
   /// The `ltx:tags` its BibTeX style labels it with ([`BibListing`]).
   style_tags:   Option<Node>,
+  /// Whether its BibTeX style starts its text with its `key` field.
+  key_heads:    bool,
   /// The entry's position in the database (`.bib` order; `usize::MAX` when it has none): BibTeX's order for the
   /// entries no citation places in an unsorted style ([`order_entry_keys`]).
   db_index:     usize,
@@ -664,6 +668,7 @@ impl MakeBibliography {
         citations,
         bibentry: Some(bibentry.clone()),
         style_tags: None,
+        key_heads: false,
         db_index,
       });
     }
@@ -912,6 +917,7 @@ impl MakeBibliography {
                     citations:    Vec::new(),
                     bibentry:     None,
                     style_tags:   None,
+                    key_heads:    false,
                     db_index:     usize::MAX,
                   });
                 entry.cited_key = Some(bibkey.to_string());
@@ -1729,6 +1735,26 @@ impl MakeBibliography {
 
       let mut items: Vec<NodeData> = Vec::new();
       for field_spec in block_spec {
+        // The head of an entry without an author is its key where the style prints it there (`BibListing::keyed`;
+        // 2609.13555, 2602.20222), not where it only sorts by it (2609.35104's 40 digits).
+        if i == 0
+          && field_spec.class == "year"
+          && entry.key_heads
+          && let Some(key) = PostDocument::findnodes_foreign("ltx:bib-key", bibentry).first()
+          && PostDocument::findnodes_foreign("ltx:bib-name[@role='author']", bibentry).is_empty()
+        {
+          if !items.is_empty() {
+            push_unit_text(&mut items, ", ");
+          }
+          items.push(NodeData::Element {
+            tag:        "ltx:text".to_string(),
+            attributes: Some(HashMap::from_iter([(
+              "class".to_string(),
+              "ltx_bib_key".to_string(),
+            )])),
+            children:   field_content(key),
+          });
+        }
         // Author-year: a label that reads "Author (Year)" says the year, so the first block leaves it out. Perl drops
         // the whole block, and with it the author list (KNOWN_PERL_ERRORS #61, 2607.21432); biblatex's author-year
         // entries read "[Smith (2020)] John Smith …" too.
@@ -1964,8 +1990,15 @@ impl Processor for MakeBibliography {
         .or(cite_order);
       if let Some(listing) = &style_listing {
         let mut tags = listing.tags();
+        let keyed: HashSet<String> = listing
+          .keyed
+          .iter()
+          .map(|key| normalize_bib_key(key))
+          .collect();
         for entry in entries.values_mut() {
-          entry.style_tags = tags.remove(&entry.bib_key.to_lowercase());
+          let key = entry.bib_key.to_lowercase();
+          entry.style_tags = tags.remove(&key);
+          entry.key_heads = keyed.contains(&key);
         }
         if is_biblatex_bibliography() {
           let order = order_entry_keys(&entries, cite_order.as_ref());
@@ -4617,6 +4650,7 @@ fn clone_entry(e: &BibEntryData) -> BibEntryData {
     citations:    e.citations.clone(),
     bibentry:     e.bibentry.clone(),
     style_tags:   e.style_tags.clone(),
+    key_heads:    e.key_heads,
     db_index:     e.db_index,
   }
 }
