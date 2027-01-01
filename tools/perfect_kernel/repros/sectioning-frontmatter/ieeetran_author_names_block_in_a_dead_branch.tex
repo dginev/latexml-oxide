@@ -1,0 +1,21 @@
+% IEEEtran's `\author` stores its argument (IEEEtran.cls:4886): a names block in a branch not taken is no reason to read the
+% body as blocks.
+% witness: 2103.16808
+% oracle:  pdflatex 0 errors, "Ann Able‡, Bob Brown‡, and Cid Clay*" over their two affiliations
+% engines: MAIN1803 no name, 9 Warnings; 0.8.0 the names as affiliations of a nameless creator
+% expect:  three creators with their affiliations, the mail with the first
+% status:  RED (MAIN1803) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Lunar Institute</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@moon.org</contact>`
+% row:     has `<personname>Bob Brown</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Lunar Institute</contact>`
+% row:     has `<personname>Cid Clay</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Gravel College</contact>`
+\documentclass[conference]{IEEEtran}
+\newif\ifanon
+\title{T}
+\author{\ifanon \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else \iftrue Ann Able$^{\ddag}$,\\ Bob Brown$^{\ddag}$, and Cid Clay$^{*}$\\ $^{\ddag}$Lunar Institute, $^{*}$Gravel College\\ ann@moon.org\else \IEEEauthorblockN{No One}\fi\fi}
+\begin{document}
+\maketitle
+\end{document}

@@ -2592,6 +2592,8 @@ LoadDefinitions!({
       }
       text.push(t);
     }
+    // (the tokens read go back through `unread_vec`, which takes their braces out of the cell's count again: a last
+    // column's after part holds an unmatched one, tex.web §324; 2605.29749)
     if nested {
       // an environment in the cell: its text as written
       unread_vec(text);
@@ -2603,7 +2605,8 @@ LoadDefinitions!({
         with_appto.extend(new_after);
         cell.after = Some(Tokens::new(with_appto));
       }
-      return Ok(Tokens::new(out));
+      unread_vec(out);
+      return Ok(Tokens!());
     }
     let tail = if ended_by_after {
       // the after part `&` put back (its tokens and the hook) follows the text
@@ -2630,7 +2633,8 @@ LoadDefinitions!({
       out.push(T_END!());
     }
     out.extend(tail);
-    Ok(Tokens::new(out))
+    unread_vec(out);
+    Ok(Tokens!())
   });
   // A long or tall table's caption, notes and remarks (tabularray.sty:6384-6470, the templates at
   // :5895-6240): its label entry (:6457-6474) steps the table counter, labels it and adds the list

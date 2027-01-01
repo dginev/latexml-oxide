@@ -1,0 +1,22 @@
+% mechanism: a title's `\\` is let to LaTeX's `\@normalcr` (pull request 1784), which has no meaning where `\input amstex` loads no
+%          LaTeX: `\\` was undefined in the title. amsppt breaks the line there
+% witness: 0907.3409, alg-geom9611007, math0102159, math9809098
+% oracle:  pdftex 0 `!`: "FIRST LINE", "SECOND LINE"
+% engines: rust MAIN080 0 Errors; MAIN1803 1 Error, the title "First line\\ second line"
+% engines: pdftex
+% requires: amstex.tex amsppt.sty
+% status:  RED (MAIN1803) -> GREEN (SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>First line<break/> second line</title>`
+\input amstex
+\input amsppt.sty
+\topmatter
+\title First line\\ second line\endtitle
+\author Ann Author\endauthor
+\date May 1999\enddate
+\endtopmatter
+\document
+Body words.
+\enddocument

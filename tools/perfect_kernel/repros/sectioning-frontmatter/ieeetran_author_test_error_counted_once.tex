@@ -1,0 +1,18 @@
+% The test of a conditional in `\author` runs at `\maketitle` (IEEEtran.cls:4886): its Error is raised there, once, and the
+% branch it leaves is the author's.
+% witness: synthetic
+% oracle:  pdflatex "Undefined control sequence" at each of its three readings, "Ann Able" over "Univ A"
+% engines: MAIN1814 and 0.8.0 1 Error, the name in an affiliation; the branch cut without its test 0 Errors
+% expect:  1 Error; the one creator with its affiliation
+% status:  RED (MAIN1814) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 1
+% row:     count 1 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+\documentclass[conference]{IEEEtran}
+\title{T}
+\author{\ifnum 2=\badcs 1 \IEEEauthorblockN{Anon Ymous}\IEEEauthorblockA{Nowhere Inst}\else Ann Able\\Univ A\fi}
+\begin{document}
+\maketitle
+\end{document}

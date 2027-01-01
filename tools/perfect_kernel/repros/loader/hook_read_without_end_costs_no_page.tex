@@ -1,0 +1,27 @@
+% mechanism: `own_file.rs` `formats_set_by` reads the hook in a run of its own that is undone, with a limit on its reads: the loop's `\@tempa`
+%   holds a form the copy states, so the reader follows it and never reaches the end; what it found before stands
+% witness: none (the shape of 2606.30338 with a form of the copy's own)
+% oracle:  pdflatex 0 `!`, "1 One", "1.1 Two", "Words 1-1.1."
+% engines: rust MAIN1810 1 fatal, no page; 0.8.0 0 errors, without the copy's form
+% expect:  0 errors, no fatal; the form set before the loop stands (one after it is lost, said at Info: hook_forms_still_missed_red)
+% status:  GREEN (RED on MAIN1810)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<tag role="refnum">1-1.1</tag>`
+\begin{filecontents*}[overwrite,noheader]{indentcopy.sty}
+%% This is file `indentfirst.sty',
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{indentfirst}
+\let\@afterindentfalse\@afterindenttrue
+\@afterindenttrue
+\def\@tempa{\edef\thesection{\@tempa\@tempa}}
+\AtBeginDocument{\def\p@subsection{\thesection-}}
+\AtBeginDocument{\@for\@tempa:=1,2\do{\@ifundefined{x\@tempa}{}{}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{indentcopy}
+\begin{document}
+\section{One}\subsection{Two}\label{t}
+Words \ref{t}.
+\end{document}

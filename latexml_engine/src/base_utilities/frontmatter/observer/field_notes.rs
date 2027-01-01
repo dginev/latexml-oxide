@@ -115,6 +115,8 @@ impl FieldNotes {
       chains: self.chains.clone(),
       omits: self.omits.clone(),
       unlike: Vec::new(),
+      open_if: self.conditionals_open > self.if_depth_begun,
+      failed: self.failed.clone(),
     }
   }
 }
@@ -212,8 +214,12 @@ pub struct FieldNotes {
   /// where an `\omit` no alignment read began a row of the author table ([`FieldFrames::omits`]), and the row's first box
   omits:             Vec<u16>,
   row_at:            usize,
-  /// how many conditionals the last expansion left open
+  /// how many conditionals the last expansion left open, and how many were open when the notes began
   conditionals_open: usize,
+  if_depth_begun:    usize,
+  /// where an expansion raised an Error ([`FieldFrames::failed`]), and the errors counted at the last expansion
+  failed:            Vec<u16>,
+  errors_expanded:   usize,
   /// `\c@footnote` as the last invocation left it (`None`: the format has none), and the positions `start..end` of the
   /// invocations that moved it, making no box: an assignment of the register, whatever spells it
   /// (`\addtocounter{footnote}{-2}`, `\setcounter`, `\global\advance\c@footnote`), which no event says. The rehearsal's
@@ -411,6 +417,7 @@ pub fn field_notes_begin(
       frames_heard: state::get_frame_depth(),
       groups: GroupNotes::begin(),
       conditionals_open: if_stack_depth(),
+      if_depth_begun: if_stack_depth(),
       open_heard: environments_open(),
       stack: token_stack_depth(),
       footnote: footnote_counter(),
@@ -747,8 +754,13 @@ pub(super) fn expands_past_next(token: &Token) -> bool {
 fn field_expansion(token: &Token, cover: FieldCover, expansion: &Tokens) {
   let pos = field_prov_pos(token.prov);
   note_environment(token, pos, cover.end, true);
+  let errors = REPORT.borrow().error;
   FIELD_NOTES.with(|notes| {
     let notes = &mut *notes.borrow_mut();
+    if errors > notes.errors_seen.max(notes.errors_expanded) {
+      notes.failed.push(pos);
+    }
+    notes.errors_expanded = errors;
     let own = notes
       .field
       .get(usize::from(pos))

@@ -1,0 +1,22 @@
+% witness: 1811.02197 (three longtables whose first column is `S`: 6 Errors, a third of the paper lost)
+% shape:   longtable's `\caption` opens a row whose first column is siunitx's `S`, in its starred, short and plain form, after an
+%          earlier `\@ifstar`. TeX keeps it out of the cell (longtable.sty:455 `\noalign`); our `S` cell expands what it reads
+% oracle:  pdflatex 0 !; the three captions, the numbers, "After words."
+% engines: rust=1 Fatal, no page (MAIN1814)
+% expect:  0 errors; each caption and the words after the tables
+% status:  RED (MAIN1814) -> GREEN (BINDGAPS4B)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     page `Before words. [star] [none]. Table 1: One cap 1.5 b Two cap 2.5 c Table 3: Three cap 3.5 4.5 After words.`
+\documentclass{article}
+\usepackage{amsmath,siunitx,longtable}
+\makeatletter\newcommand\starred{\@ifstar{[star]}{[none]}}\makeatother
+\begin{document}
+Before words. \starred* \starred.
+
+\begin{longtable}{Sc}\caption{One cap}\\ 1.5 & b\\ \end{longtable}
+\begin{longtable}{Sc}\caption*{Two cap}\\ 2.5 & c\\ \end{longtable}
+\begin{longtable}{S[table-format=2.1]S}\caption[Short]{Three cap}\\ 3.5 & 4.5\\ \end{longtable}
+
+After words.
+\end{document}

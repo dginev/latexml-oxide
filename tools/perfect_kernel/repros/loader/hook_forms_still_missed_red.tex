@@ -1,0 +1,104 @@
+% mechanism: as hook_forms_the_copy_states: the cells the reader of a copy's hook still misses, as it makes no assignment (a switch, a count,
+%   a scratch macro, a loop's `\def`), opens no group and box, reads `\renewcommand\thex` only with braces round the name and no file;
+%   cb to ci stand after a `\@for` whose body sets a form, which ends by the limit on the reads
+% witness: none seen in 7,840 papers with a renamed copy
+% oracle:  pdflatex 0 `!`, ab iftrue0, ae macstep0, af while0, ah newiftrue0, aj form, ak 0, am csname0, ao ctr5, aq edef0, ar 0, as 0+, at pedef0, ay dolist0, ba
+%   input0; ca for0, cb tfor0, cc after0, cd loop0, ce scratch0, cf next0, cg let0, ch ifu0, ci last0
+% engines: rust 0.8.0 reads no hook: bare numbers; now the same but ah, ak, ao, ar, which print WRONG0, and ca, which is right
+% expect:  the cells as pdflatex prints them
+% status:  RED (row COPYHOOKFORMS)
+% preload: ar5iv.sty
+\begin{filecontents*}[overwrite,noheader]{bahook.tex}
+\def\theba{input\arabic{ba}}\endinput
+\end{filecontents*}
+\begin{filecontents*}[overwrite,noheader]{indentmatrix.sty}
+%% This is file `indentfirst.sty',
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{indentfirst}
+\let\@afterindentfalse\@afterindenttrue
+\@afterindenttrue
+\newcounter{ab}
+\newif\ifab@sw\ab@swtrue
+\newcounter{ae}
+\def\ae@step{\advance\count@\@ne}
+\newcounter{af}
+\newcounter{ah}
+\newif\ifah@x
+\newcounter{aj}
+\def\aj@form{\alph{aj}form}
+\newcounter{ak}
+\newcounter{am}
+\newcounter{ao}
+\newcounter{aq}
+\newcounter{ar}
+\newcounter{as}
+\newcounter{at}
+\newcounter{ay}
+\newcounter{ba}
+\newcounter{ca}\newcounter{cb}\newcounter{cc}\newcounter{cd}\newcounter{ce}\newcounter{cf}\newcounter{cg}\newcounter{ch}\newcounter{ci}\newcount\my@n
+\AtBeginDocument{\ifab@sw\renewcommand\theab{iftrue\arabic{ab}}\else\renewcommand\theab{WRONG\arabic{ab}}\fi}
+\AtBeginDocument{\count@\z@\loop\ifnum\count@<3 \def\theae{macstep\arabic{ae}}\ae@step\repeat}
+\AtBeginDocument{\@tempcnta\z@\@whilenum\@tempcnta<3\do{\def\theaf{while\arabic{af}}\advance\@tempcnta\@ne}}
+\AtBeginDocument{\ah@xtrue\ifah@x\def\theah{newiftrue\arabic{ah}}\else\def\theah{WRONG\arabic{ah}}\fi}
+\AtBeginDocument{\let\theaj\aj@form}
+\AtBeginDocument{\begingroup\def\theak{WRONG\arabic{ak}}\endgroup}
+\AtBeginDocument{\def\@tempb{am}\expandafter\def\csname the\@tempb\endcsname{csname\arabic{am}}}
+\AtBeginDocument{\setcounter{ao}{5}\ifnum\value{ao}=5 \def\theao{ctr\arabic{ao}}\else\def\theao{WRONG\arabic{ao}}\fi}
+\AtBeginDocument{\edef\theaq{edef\noexpand\arabic{aq}}}
+\AtBeginDocument{\setbox\z@\hbox{\def\thear{WRONG\arabic{ar}}}}
+\AtBeginDocument{\g@addto@macro\theas{+}}
+\AtBeginDocument{\protected@edef\theat{pedef\protect\arabic{at}}}
+\AtBeginDocument{\def\do#1{\@namedef{the#1}{dolist\arabic{#1}}}\do{ay}}
+\AtBeginDocument{\InputIfFileExists{bahook.tex}{}{\def\theba{WRONG\arabic{ba}}}}
+\AtBeginDocument{\@for\@tempa:=1,2\do{\def\theca{for\arabic{ca}}}\@tfor\@tempa:=12\do{\def\thecb{tfor\arabic{cb}}}\def\thecc{after\arabic{cc}}\my@n\z@\loop\ifnum\my@n<2 \def\thecd{loop\arabic{cd}}\advance\my@n\@ne\repeat}
+\AtBeginDocument{\def\@tempb{\def\thece{scratch\arabic{ce}}}\@tempb\@ifnextchar[{}{\def\thecf{next\arabic{cf}}}\let\my@x\@firstoftwo\my@x{\def\thecg{let\arabic{cg}}}{\def\thecg{wrong}}\@ifundefined{nosuch}{\def\thech{ifu\arabic{ch}}}{}\def\theci{last\arabic{ci}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{indentmatrix}
+\begin{document}
+ab=\csname theab\endcsname;
+
+ae=\csname theae\endcsname;
+
+af=\csname theaf\endcsname;
+
+ah=\csname theah\endcsname;
+
+aj=\csname theaj\endcsname;
+
+ak=\csname theak\endcsname;
+
+am=\csname theam\endcsname;
+
+ao=\csname theao\endcsname;
+
+aq=\csname theaq\endcsname;
+
+ar=\csname thear\endcsname;
+
+as=\csname theas\endcsname;
+
+at=\csname theat\endcsname;
+
+ay=\csname theay\endcsname;
+
+ba=\csname theba\endcsname;
+
+ca=\csname theca\endcsname;
+
+cb=\csname thecb\endcsname;
+
+cc=\csname thecc\endcsname;
+
+cd=\csname thecd\endcsname;
+
+ce=\csname thece\endcsname;
+
+cf=\csname thecf\endcsname;
+
+cg=\csname thecg\endcsname;
+
+ch=\csname thech\endcsname;
+
+ci=\csname theci\endcsname;
+\end{document}

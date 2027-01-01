@@ -523,21 +523,50 @@ pub fn class_code_load_options(text: &str, package: &str) -> Vec<String> {
   )
 }
 
-/// The calls of `command` in `text` (a class file's) outside a comment that are followed by `arguments` braced
-/// arguments: what follows the command in each, as written (`{case}{Case}{\\itshape}{\\rmfamily}`).
-pub fn class_code_calls(text: &str, command: &str, arguments: usize) -> Vec<String> {
+/// The calls of `commands` in `text` (a class file's), in the file's order, outside comments and braces (a macro's body is
+/// not run): the command, and its arguments as written. A command comes with its parameters, `m` a braced one and `o` one in
+/// brackets, empty here where the call leaves it out (`("\\newtheorem", "momo")`); whatever follows them is not read.
+pub fn class_code_calls<'a>(
+  text: &str,
+  commands: &[(&'a str, &str)],
+) -> Vec<(&'a str, Vec<String>)> {
   let code = class_code(text);
-  code
-    .match_indices(command)
-    .filter_map(|(at, _)| {
-      let call = &code[at + command.len()..];
-      let mut rest = call;
-      for _ in 0..arguments {
-        (_, rest) = braced(rest.trim_start())?;
-      }
-      Some(call[..call.len() - rest.len()].to_string())
-    })
-    .collect()
+  let mut calls = Vec::new();
+  let (mut depth, mut escaped) = (0usize, false);
+  for (at, c) in code.char_indices() {
+    match c {
+      _ if escaped => escaped = false,
+      '{' => depth += 1,
+      '}' => depth = depth.saturating_sub(1),
+      '\\' => {
+        escaped = true;
+        if depth == 0 {
+          calls.extend(commands.iter().find_map(|&(command, parameters)| {
+            let rest = code[at..].strip_prefix(command)?;
+            Some((command, call_arguments(rest, parameters)?))
+          }));
+        }
+      },
+      _ => {},
+    }
+  }
+  calls
+}
+
+/// The arguments that begin `text`, one for each of `parameters` ([`class_code_calls`]).
+fn call_arguments(text: &str, parameters: &str) -> Option<Vec<String>> {
+  let mut rest = text;
+  let mut arguments = Vec::new();
+  for parameter in parameters.chars() {
+    let from = rest.trim_start();
+    rest = match from.strip_prefix('[') {
+      Some(optional) if parameter == 'o' => optional.split_once(']')?.1,
+      _ if parameter == 'o' => from,
+      _ => braced(from)?.1,
+    };
+    arguments.push(from[..from.len() - rest.len()].to_string());
+  }
+  Some(arguments)
 }
 
 /// The braced text that begins `text`, its braces balanced, and what follows it.

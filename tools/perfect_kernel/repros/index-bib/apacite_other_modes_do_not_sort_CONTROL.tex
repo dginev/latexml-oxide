@@ -1,0 +1,17 @@
+% mechanism: apacite's default mode loads no natbib (apacite.sty:987-1006), and a citation keeps the order written, as it does
+%          with natbib's own load
+% oracle:  pdflatex 0 `!`: "A (Zed, 2002; Able, 2001); D Zed (2002); Able (2001)."
+% status:  GREEN (MAIN1803, SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A (Zed, 2002; Able, 2001); D Zed (2002); Able (2001).`
+\documentclass{article}
+\usepackage{apacite}
+\begin{document}
+A \cite{b,a}; D \citeA{b,a}.
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Able}{Able}{2001}]{a} Able, A. 2001. First.
+\bibitem[\protect\citeauthoryear{Zed}{Zed}{2002}]{b} Zed, B. 2002. Second.
+\end{thebibliography}
+\end{document}

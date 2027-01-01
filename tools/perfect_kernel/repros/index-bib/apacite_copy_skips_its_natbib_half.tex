@@ -1,0 +1,29 @@
+% mechanism: apacite loads natbib at its own end (apacite.sty:999-1006), so a copy read after our binding skips its
+%          `\newif\ifciteindex` (:931) as an undefined name (tex.web §494); ours was natbib's conditional and the skip ran on
+% witness: 2606.15545 (aom.sty, apacite renamed, under `natbibapa`)
+% oracle:  pdflatex 0 `!`: "A (Able, 2001; Zed, 2002). Y Y Read on."; one Warning, that `apacopy` provides `apacite`
+% engines: rust MAIN080, MAIN1803 2 Errors (no `\fi` to the skip), the rest of the file and the document gone; the paper 0 on MAIN080
+%          (aom.sty read raw), 4 on MAIN1803
+% status:  RED (MAIN1803) -> GREEN (SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     page `A (Able, 2001; Zed, 2002). Y Y Read on.`
+\begin{filecontents}{apacopy.sty}
+\ProvidesPackage{apacite}
+\DeclareOption*{}\ProcessOptions
+\newif\if@APAC@emu
+\if@APAC@emu \newif\ifciteindex \citeindexfalse \fi
+\newcommand\afterskip{Read on.}
+\AtEndOfPackage{\RequirePackage[longnamesfirst,sort]{natbib}}
+\end{filecontents}
+\documentclass{article}
+\usepackage[natbibapa]{apacopy}
+\makeatletter
+\begin{document}
+A \citep{b,a}. \@ifpackageloaded{natbib}{Y}{N} \@ifundefined{ifciteindex}{N}{Y} \afterskip
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Able}{Able}{2001}]{a} Able, A. 2001. First.
+\bibitem[\protect\citeauthoryear{Zed}{Zed}{2002}]{b} Zed, B. 2002. Second.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,21 @@
+% mechanism: under `natbibapa` apacite loads natbib with `[longnamesfirst,sort]` (apacite.sty:999-1006): a citation's entries
+%          stand in the list's order; ours loaded it without options
+% witness: 2011.09192, 2010.02634, 1801.08454, 2606.15545
+% oracle:  pdflatex 0 `!`: "A (Able, 2001; Mid, 2003; Zed, 2002); B Able (2001); Mid (2003); Zed (2002); C Able (2001); Zed (2002);
+%          D (see Able, 2001; Mid, 2003, p. 5); N (Zed, 2002; Able, 2001)."
+% engines: rust MAIN080, MAIN1803 the order written: "A (Zed, 2002; Mid, 2003; Able, 2001)"
+% status:  RED (MAIN1803) -> GREEN (SANDSINGLES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A (Able, 2001; Mid, 2003; Zed, 2002); B Able (2001); Mid (2003); Zed (2002); C Able (2001); Zed (2002); D (see Able, 2001; Mid, 2003, p. 5); N (Zed, 2002; Able, 2001).`
+\documentclass{article}
+\usepackage[natbibapa]{apacite}
+\begin{document}
+A \citep{b,c,a}; B \citet{b,c,a}; C \cite{b,a}; D \citep[see][p.~5]{c,a}; N (\citealp{b}; \citealp{a}).
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{Able}{Able}{2001}]{a} Able, A. 2001. First.
+\bibitem[\protect\citeauthoryear{Mid}{Mid}{2003}]{c} Mid, C. 2003. Third.
+\bibitem[\protect\citeauthoryear{Zed}{Zed}{2002}]{b} Zed, B. 2002. Second.
+\end{thebibliography}
+\end{document}
