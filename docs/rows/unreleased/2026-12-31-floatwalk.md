@@ -3,9 +3,11 @@
 v0.8.1:
 
   - SVGFLOATWALK — [perf] the HTML step has the same fault: `is_float_drawing` (`latexml_post/src/svg.rs:1131`, since
-    #1622) reads the whole paragraph of a float again for each picture in it. 1211.2024 to HTML: 1,852 G instructions,
-    133 G of them the XML (0.8.0: 212 G in all); math0701084 314 G (118 G). Cure: remember, for one pass, which lines
-    hold words; 1
+    #1622) reads the whole paragraph of a float again for each picture in it, so 1211.2024 still ends at the 180 s limit
+    in HTML (over 1,018 G instructions; 0.8.0: 212 G), though its XML is read in time. Cure: remember for one document
+    which lines hold words (tried: the same page, a seventh of the instructions); 1
+  - PICTEXXSLTMATCH — [perf] math0701084 to HTML takes 271 G instructions, 118 G in 0.8.0, its XML 78 G: 47 % of it is
+    `xsltGetTemplate`, the stylesheets' template matching; which template is not found yet; 2
 
 ## Notes
 
@@ -19,5 +21,5 @@ v0.8.1:
 ## Closes
 
 - PICTEXFLOATWALK — a float reads each paragraph once for all its images (`latex_constructs::ParagraphLines`), not once
-  for each: a PiCTeX curve of 2,200 dots cost 70.1 G instructions. Witnesses 1211.2024, math0701084. Guard:
+  for each: a PiCTeX curve of 2,200 dots cost 70.1 G instructions. Witnesses 1211.2024, math0701084 (XML; to HTML see SVGFLOATWALK). Guard:
   `perfect_kernel_batchfloatwalk`; control: the rows of `captions-floats/things_of_one_line_share_its_words`.
