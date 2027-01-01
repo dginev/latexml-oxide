@@ -1,0 +1,30 @@
+% mechanism: the \Cref format cleveref derives from `#2\textup{(#1)}#3` errs where a reference prints it (\MakeUppercase takes \textup
+%          alone); held at the \item, it was raised for the labels of the numbered objects in it
+% witness: 2412.10241
+% oracle:  pdflatex 0 errors: i=(1); q=Equation (1); al=Equation (2); am=Equation (3); su=Equation (4); sa=Equation (4a);
+%          tg=Equation (T); f=Figure 1; t=Table 1; p=Proposition 1; lq=(1); li=1; two=Equation (1) and fig. 1; un=(1); n=Equation;
+% engines: rust MAIN1772 = 2 Errors "Argument of \textup has an extra }"; 0.8.0 0
+% status:  RED (MAIN1772) -> GREEN (KNOWNCAUSEB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<item labels="LABEL:i" xml:id="S0.I1.i1"> <tags> <tag>1.</tag> <tag role="crefformat">(1)</tag> <tag role="creftype">item</tag>`
+% row:     has `<equation labels="LABEL:q" xml:id="S0.E1"> <tags> <tag>(1)</tag> <tag role="creflabel">(1)</tag> <tag role="creftype">eq.</tag>`
+% row:     has `q=<ref labelref="LABEL:q" show="crefformatcap|creftypecap~creflabel"/>; al=`
+\documentclass{article}
+\usepackage{amsmath,cleveref}
+\newtheorem{prop}{Proposition}
+\crefformat{enumi}{#2\textup{(#1)}#3}
+\begin{document}
+\begin{enumerate}
+\item\label{i} One \begin{equation}\label{q}x=y\end{equation}
+\begin{align}a&=b\label{al}\\c&=d\label{am}\end{align}
+\begin{subequations}\label{su}\begin{align}a&=b\label{sa}\end{align}\end{subequations}
+\begin{equation}x\tag{T}\label{tg}\end{equation}
+\begin{equation*}x\label{un}\end{equation*}
+\begin{figure}\caption{C}\label{f}\end{figure}
+\begin{table}\caption{C}\label{t}\end{table}
+\begin{prop}\label{p}In\end{prop}
+\end{enumerate}
+i=\cref{i}; q=\Cref{q}; al=\Cref{al}; am=\Cref{am}; su=\Cref{su}; sa=\Cref{sa}; tg=\Cref{tg}; f=\Cref{f}; t=\Cref{t};
+p=\Cref{p}; lq=\labelcref{q}; li=\labelcref{i}; two=\Cref{q,f}; un=\cref{un}; n=\nameCref{q};
+\end{document}

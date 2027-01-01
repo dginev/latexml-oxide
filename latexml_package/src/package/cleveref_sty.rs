@@ -752,7 +752,8 @@ fn note_cref_doc_format(prefix: &str, ctype: &str, kind: &str) {
     let role_family = cref_doc_family(role_prefix, role_kind);
     if role_family == family || (family == "single" && role_family == "label") {
       assign_mapping("type_tag_formatter", role, Some(cref_doc_formatter(role)));
-      assign_mapping("type_tag_deferred", role, Some(true));
+      // (the walk up for it ends at the nearest number: sect11.rs `tie_held_tags`)
+      assign_mapping("type_tag_deferred", role, Some("refnum"));
     }
   }
 }
