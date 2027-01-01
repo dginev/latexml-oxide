@@ -49,7 +49,9 @@ LoadDefinitions!({
   declare_frontmatter_conventions(&FRONTMATTER_CONVENTIONS);
   // Frontmatter environment (Perl PR #2767)
   DefPrimitive!(T_CS!("\\begin{frontmatter}"), None, None);
-  DefPrimitive!(T_CS!("\\end{frontmatter}"), None, None);
+  // (run by name, as documents extend it: 2606.06896; Perl has the environment's end alone)
+  Let!("\\endfrontmatter", "\\@empty");
+  DefMacro!(T_CS!("\\end{frontmatter}"), None, "\\endfrontmatter");
   // The environment's begin macro, which `\newenvironment{frontmatter}{}{\maketitle}` (elsarticle.cls:1303) defines
   // empty: a bare `\frontmatter` before `\maketitle` is a no-op (1111.1604, 2007.04268, 1309.1731), as OmniBus's.
   Let!("\\frontmatter", "\\@empty");
