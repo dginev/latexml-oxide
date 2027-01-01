@@ -31,6 +31,7 @@ LoadDefinitions!({
   // Support macros for RevTeX4 class (APS journals)
 
   let iftex_before = file_loaded("iftex.sty");
+  let hyperref_before = file_loaded("hyperref.sty");
   RequirePackage!("hyperref");
   // The real revtex4-1/4-2.cls never load hyperref, they only test for it (revtex4-2.cls:476); Perl preloads it here
   // (revtex4_support.sty.ltxml:23), so a document's own `\usepackage{hyperref}` did nothing — and phfnote's
@@ -41,7 +42,7 @@ LoadDefinitions!({
   // (the `amsmath` precedent of aa_cls.rs, Perl aa.cls.ltxml:57), and `\@ifpackageloaded{hyperref}` is false.
   unmark_loaded("hyperref.sty");
   // (without it the class's own `\url` and `\href` read an address with `\` other, revtex4-1.cls:1959-1968; 1004.0115)
-  assign_value(ADDRESS_HOLDS_VERB, true, Some(Scope::Global));
+  assign_value(ADDRESS_HOLDS_VERB, !hyperref_before, Some(Scope::Global));
   // So is the iftex the preload loaded, which in LaTeX that load reads first (hyperref.sty:122), resetting `\ifpdf`
   // (iftex.sty:272-291) after a document's `\let\ifpdf\relax`, which hyperref's driver test reads (1808.09428,
   // 1812.07558, 1904.08912, 1906.04729). The other packages it loads stay loaded: a rerun of their bindings is not
@@ -1423,8 +1424,8 @@ fn empty_before_next_call() -> Result<Tokens> {
 }
 
 /// What a contact command shows where its `address` prints nothing: its `label`, as the class prints `#1#2`
-/// (revtex4-1.cls:2383-2401; nucl-th0510012, 1405.5592, 1807.02088, 1810.13286). An e-mail where the label ends in
-/// addresses (`line_is_email_list`), the words before them its name; else a note without a name.
+/// (revtex4-1.cls:2383-2401; nucl-th0510012, 1405.5592, 1807.02088, 1810.13286, 1908.02310). Addresses alone are an e-mail,
+/// an e-mail label before them its name; any other words stay in a note's text, as a page may hide a name (2205.03952).
 fn left_out_contact(role: &str, label: Tokens, address: &Tokens) -> Result<Tokens> {
   // (the default label is ours: the class prints none)
   let ours = T_CS!(s!("\\lx@contact@{role}@name"));
@@ -1432,37 +1433,100 @@ fn left_out_contact(role: &str, label: Tokens, address: &Tokens) -> Result<Token
   if !prints_nothing(address) || prints_nothing(&label) || is_ours {
     return Ok(Tokens!());
   }
-  let words = split_tokens_delimited(label.clone(), vec![
-    T_SPACE!().into(),
-    T_ACTIVE!('~').into(),
-    T_OTHER!(":").into(),
-  ]);
-  let joined = |words: &[(Vec<Token>, Tokens)]| {
-    let tokens = words
-      .iter()
-      .flat_map(|(before, word)| before.iter().chain(word.unlist_ref()));
-    Tokens::new(tokens.copied().collect())
+  let words = label_words(label)?;
+  let from = |at: usize| -> Tokens {
+    let mut text = words[at].1.clone().unlist();
+    text.extend(joined(&words[at + 1..]).unlist());
+    Tokens::new(text)
   };
-  for (at, (before, first)) in words.iter().enumerate() {
-    let mut addresses = first.clone().unlist();
-    addresses.extend(joined(&words[at + 1..]).unlist());
-    let addresses = Tokens::new(addresses);
-    if !prints_nothing(first) && line_is_email_list(&do_expand(addresses.clone())?) {
-      let mut name = joined(&words[..at]).unlist();
-      name.extend(before);
-      let call = Invocation!(T_CS!("\\@email"), vec![
-        Some(Tokens::new(name)),
-        Some(addresses)
-      ]);
-      return Ok(Tokens!(T_CS!("\\begingroup"), call));
-    }
+  let after_label = (1..words.len()).find(|&at| {
+    !prints_nothing(&words[at].1) && line_is_email_list(&from(at)) && is_email_label(&words[..at])
+  });
+  if let Some(at) = after_label.or_else(|| line_is_email_list(&from(0)).then_some(0)) {
+    let mut name = joined(&words[..at]).unlist();
+    name.extend(&words[at].0);
+    let call = Invocation!(T_CS!("\\@email"), vec![
+      Some(Tokens::new(name)),
+      Some(from(at))
+    ]);
+    return Ok(Tokens!(T_CS!("\\begingroup"), call));
   }
-  let role = if role == "altaffiliation" {
+  // (an affiliation that holds an address is an e-mail to the Link step, its words the name)
+  let role = if role == "altaffiliation" && holds_no_address(&joined(&words)) {
     role
   } else {
     "thanks"
   };
-  revtex_footnote_call(s!("role={role},name={{}}"), label, false)
+  let linked: DelimitedPieces = words
+    .into_iter()
+    .map(|(before, word)| Ok((before, address_linked(word)?)))
+    .collect::<Result<_>>()?;
+  revtex_footnote_call(s!("role={role},name={{}}"), joined(&linked), false)
+}
+
+/// The words of a contact's `label`, each with what parts it from the one before; a macro that is a word of its own and
+/// holds addresses (`\myemail`) is written out. The rest stays as typed: expanded, `\{a, b\}@x` is no list to
+/// `line_is_email_list` (`\lx@text@lbrace`).
+fn label_words(label: Tokens) -> Result<DelimitedPieces> {
+  let mut words = split_tokens_delimited(label, vec![
+    T_SPACE!().into(),
+    T_ACTIVE!('~').into(),
+    T_OTHER!(":").into(),
+    T_OTHER!(",").into(),
+    T_OTHER!(";").into(),
+  ]);
+  for (_, word) in &mut words {
+    if word.len() == 1 {
+      let written = do_expand(word.clone())?;
+      if line_is_email_list(&written) {
+        *word = written;
+      }
+    }
+  }
+  Ok(words)
+}
+
+/// `words` with what parts them.
+fn joined(words: &[(Vec<Token>, Tokens)]) -> Tokens {
+  let tokens = words
+    .iter()
+    .flat_map(|(before, word)| before.iter().chain(word.unlist_ref()));
+  Tokens::new(tokens.copied().collect())
+}
+
+/// Whether `words` are an e-mail label ("Email address:"), as the engine reads one glued to an address (`Email:a@b.c`).
+fn is_email_label(words: &[(Vec<Token>, Tokens)]) -> bool {
+  let words = words.iter().flat_map(|(_, word)| word.unlist_ref());
+  let words: Vec<Token> = words.copied().collect();
+  let mut glued = words.clone();
+  glued.extend(ExplodeText!(":a@b.c"));
+  holds_no_address(&Tokens::new(words)) && line_is_email_list(&Tokens::new(glued))
+}
+
+/// Whether `text` prints no `@`.
+fn holds_no_address(text: &Tokens) -> bool {
+  matches!(
+    address_line_reading(text, None),
+    Ok(AddressLineReading::NoAddress)
+  )
+}
+
+/// `word` as its own `mailto:` link where it is one plain address, else as it is.
+fn address_linked(word: Tokens) -> Result<Tokens> {
+  let printed = word.to_string().replace("\\_", "_");
+  let plain = printed.ends_with(char::is_alphanumeric)
+    && printed
+      .chars()
+      .all(|c| c.is_alphanumeric() || "@._+-".contains(c));
+  if !plain || !line_is_email_list(&word) {
+    return Ok(word);
+  }
+  let mut target = ExplodeText!("mailto:");
+  target.extend(word.clone().unlist());
+  Ok(Invocation!(T_CS!("\\href"), vec![
+    Some(Tokens::new(target)),
+    Some(word)
+  ]))
 }
 
 /// A front-matter footnote part as `\thanks`, `\altaffiliation`, `\frontmatter@footnote` and `\@AF@join` call it: the

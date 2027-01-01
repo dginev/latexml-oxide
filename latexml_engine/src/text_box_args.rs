@@ -53,10 +53,9 @@ pub fn digest_stored_entry(entry: Tokens) -> Result<Digested> {
   digested
 }
 
-/// A box opened by a command that TeX expands to its `{` (tex.web §403): `{\textsuperscript{…}}` for a script command, by
-/// any name it was let to (2403.12851, 2406.01188); in a formula `{…}` for a math alphabet (latex.ltx:12641
-/// `\math@bgroup`), `{\textbf{…}}` for a text font (`\hbox \mathrm{for}`: hep-ph9907295, physics9808029, 0903.3397);
-/// `None` for any other token.
+/// A box opened by a command that TeX expands to its `{` (tex.web §403), else `None`: a script command (2403.12851,
+/// 2406.01188); in a formula a math alphabet, `{…}` (latex.ltx:12641 `\math@bgroup`), or a text font, `{\textbf{…}}`
+/// (`\hbox \mathrm{for}`: hep-ph9907295, physics9808029, 0903.3397).
 pub fn font_command_as_box(command: &Token) -> Result<Option<Tokens>> {
   let Some(defn) = lookup_definition(command)? else {
     return Ok(None);

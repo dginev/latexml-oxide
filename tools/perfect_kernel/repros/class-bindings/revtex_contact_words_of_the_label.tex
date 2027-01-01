@@ -1,0 +1,39 @@
+% mechanism: revtex_contact_without_an_address, the words of the optional text: a name, which a page may hide, holds an e-mail label alone;
+%          lists and glued labels give what \email[]{..} gives for the same addresses; any other words are the note
+% witness: 2205.03952 (`Correspondence to: ..`), 1908.02310 (`\strut`)
+% oracle:  pdflatex 0 errors, every label as typed: "a {qa, qb}@b.c", "e E-mail: qj@b.c", "j Correspondence to: qq@b.c"
+% engines: rust MAIN1786 and 0.8.0 = no contact; BINDGAPS4r0 = "{qa, " a name and `mailto:qb}@b.c`, qn@b.c and "Present address: Univ X" in names
+% expect:  a Warning for each address written out of a list, as `\email{\{a, b\}@x}` has (MAIN1786 too)
+% status:  GREEN BINDGAPS4 (revtex4_support_sty.rs `left_out_contact`)
+% row:     errors 0
+% row:     warnings 11
+% row:     has `<personname>NmAa Xx</personname> <contact role="email">qa@b.c</contact> <contact role="email">qb@b.c</contact> <contact name="Affiliation: " role="affiliation">LAa</contact>`
+% row:     has `<personname>NmAb Xx</personname> <contact role="email"><text font="typewriter">qc@b.c</text></contact> <contact role="email"><text font="typewriter">qd@b.c</text></contact> <contact role="email"><text font="typewriter">qe@b.c</text></contact> <contact name="Affiliation: " role="affiliation">LAb</contact>`
+% row:     has `<personname>NmAc Xx</personname> <contact role="email">qf@b.c</contact> <contact role="email">qg@b.c</contact> <contact name="Affiliation: " role="affiliation">LAc</contact>`
+% row:     has `<personname>NmAd Xx</personname> <contact role="email">qh@b.c</contact> <contact role="email">qi@b.c</contact> <contact name="Affiliation: " role="affiliation">LAd</contact>`
+% row:     has `<personname>NmAe Xx</personname> <contact name="E-mail: " role="email">qj@b.c</contact> <contact name="Affiliation: " role="affiliation">LAe</contact>`
+% row:     has `<personname>NmAf Xx</personname> <contact name="email:" role="email">qk@b.c</contact> <contact name="Affiliation: " role="affiliation">LAf</contact>`
+% row:     has `<personname>NmAg Xx</personname> <contact name="E-mail: " role="email">ql@b.c</contact> <contact name="E-mail: " role="email">qm@b.c</contact> <contact name="Affiliation: " role="affiliation">LAg</contact>`
+% row:     has `<personname>NmAh Xx</personname> <contact role="thanks"><ref class="ltx_href" href="mailto:qn@b.c">qn@b.c</ref> and <ref class="ltx_href" href="mailto:qo@e.f">qo@e.f</ref></contact> <contact name="Affiliation: " role="affiliation">LAh</contact>`
+% row:     has `<personname>NmAi Xx</personname> <contact role="thanks">Present address: Univ X, email: <ref class="ltx_href" href="mailto:qp@b.c">qp@b.c</ref></contact> <contact name="Affiliation: " role="affiliation">LAi</contact>`
+% row:     has `<personname>NmAj Xx</personname> <contact role="thanks">Correspondence to: <ref class="ltx_href" href="mailto:qq@b.c">qq@b.c</ref></contact> <contact name="Affiliation: " role="affiliation">LAj</contact>`
+% row:     has `<personname>NmAk Xx</personname> <contact role="thanks">Group leader</contact> <contact name="Affiliation: " role="affiliation">LAk</contact>`
+% row:     has `<personname>NmAl Xx</personname> <contact role="thanks"><ref class="ltx_href" href="mailto:qr@b.c">qr@b.c</ref> (until May), <ref class="ltx_href" href="mailto:qs@e.f">qs@e.f</ref></contact> <contact name="Affiliation: " role="affiliation">LAl</contact>`
+\documentclass[aps,prd,altaffilletter]{revtex4-1}
+\begin{document}
+\title{Ttt}
+\author{NmAa Xx}\email[\{qa, qb\}@b.c]{}\affiliation{LAa}
+\author{NmAb Xx}\email[\texttt{\{qc, qd, qe\}@b.c}]{}\affiliation{LAb}
+\author{NmAc Xx}\altaffiliation[$\lbrace$qf, qg$\rbrace$@b.c]{}\affiliation{LAc}
+\author{NmAd Xx}\email[{$\{$qh, qi$\}$@b.c}]{}\affiliation{LAd}
+\author{NmAe Xx}\email[E-mail:~qj@b.c]{}\affiliation{LAe}
+\author{NmAf Xx}\email[email:qk@b.c]{}\affiliation{LAf}
+\author{NmAg Xx}\altaffiliation[E-mail: \{ql, qm\}@b.c]{}\affiliation{LAg}
+\author{NmAh Xx}\email[qn@b.c and qo@e.f]{}\affiliation{LAh}
+\author{NmAi Xx}\altaffiliation[Present address: Univ X, email: qp@b.c]{}\affiliation{LAi}
+\author{NmAj Xx}\email[Correspondence to: qq@b.c]{}\affiliation{LAj}
+\author{NmAk Xx}\email[Group leader]{\strut}\affiliation{LAk}
+\author{NmAl Xx}\altaffiliation[qr@b.c (until May), qs@e.f]{}\affiliation{LAl}
+\maketitle
+Text
+\end{document}
