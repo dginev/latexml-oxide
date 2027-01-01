@@ -313,29 +313,28 @@ fn answering_binding(name: &str, ext: &str) -> Option<String> {
     })
 }
 
-/// What the file `name`.`ext` the paper ships is: what the binding of a similar name ([`answering_binding`]) makes of it,
-/// and where that is no copy, a copy of a class its header names ([`header_route`]).
-pub(super) fn undeclared_route(name: &str, ext: &str) -> Option<DeclaredFile> {
-  let by_name = matches!(ext, "sty" | "cls")
+/// What the file `name`.`ext` the paper ships is by the binding of a similar name ([`answering_binding`]).
+pub(super) fn route_by_name(name: &str, ext: &str) -> Option<DeclaredFile> {
+  matches!(ext, "sty" | "cls")
     .then(|| answering_binding(name, ext))
     .flatten()
-    .and_then(|binding| route(name, ext, &binding, ext));
-  if ext != "cls" || matches!(by_name, Some(DeclaredFile::Copy(..))) {
-    return by_name;
-  }
-  header_route(name).or(by_name)
+    .and_then(|binding| route(name, ext, &binding, ext))
 }
 
-/// The shipped class `name` as a copy of a bound class its header names, the one that has most of its lines (1009.5642's
-/// jasatex.cls, q-bio0509014's bioeng.cls, 1605.04053's articlestyle.cls); `None` where it is no copy of it, or sets a
-/// title page of its own ([`own_title_page`]), whose words that class's binding would not print.
-fn header_route(name: &str) -> Option<DeclaredFile> {
-  let text = source_text(&shipped_request(name, "cls")?)?;
-  let (class, original) = header_classes(&text)
+/// The shipped `name`.`ext` as a copy of the bound file its header names, the one that has most of its lines (1009.5642, q-bio0509014,
+/// 1605.04053; packages 1501.03461, gr-qc0303091). `None` for a package without half its lines in TeX Live's (1603.04871: 2 of 34),
+/// and for a class with a title page of its own ([`own_title_page`]), whose words the binding would not print.
+pub(super) fn header_route(name: &str, ext: &str) -> Option<DeclaredFile> {
+  if !matches!(ext, "sty" | "cls") {
+    return None;
+  }
+  let text = source_text(&shipped_request(name, ext)?)?;
+  let (bound, original) = header_files(&text, ext)
     .into_iter()
-    .map(|class| {
-      let original = tree_text(&s!("{class}.cls"));
-      (class, original)
+    .filter(|bound| !bound.eq_ignore_ascii_case(file_stem(name)))
+    .map(|bound| {
+      let original = tree_text(&s!("{bound}.{ext}"));
+      (bound, original)
     })
     // (the first of equals)
     .rev()
@@ -344,10 +343,14 @@ fn header_route(name: &str) -> Option<DeclaredFile> {
         .as_ref()
         .map_or(0, |original| shared_lines(&text, original).0)
     })?;
-  if own_title_page(&text, original.as_deref()) {
+  let is_itself = match ext {
+    "cls" => own_title_page(&text, original.as_deref()),
+    _ => original.is_none(),
+  };
+  if is_itself {
     return None;
   }
-  route(name, "cls", &class, "cls").filter(|route| matches!(route, DeclaredFile::Copy(..)))
+  route(name, ext, &bound, ext).filter(|route| matches!(route, DeclaredFile::Copy(..)))
 }
 
 /// Does the class `text` set another title page than `original`: has a line of its `\maketitle` or `\…@maketitle` that is not
@@ -399,22 +402,28 @@ const REVTEX_SOURCES: &[(&str, &[&str])] = &[
   ("ltxfront", &["revtex4-1", "revtex4-2"]),
 ];
 
-/// The bound classes the docstrip header of the class `text`, its comment lines before any code, says it was made as
-/// ("This is file `revtex4.cls'") or of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]).
-fn header_classes(text: &str) -> Vec<String> {
+/// The bound files of type `ext` the docstrip header of `text`, its first comment lines (1303.0681's follow a line of CTeX's), says
+/// it was made as ("This is file `revtex4.cls'") or, a class, of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]);
+/// a package made of another's source is its own (2410.17019's jovcite.sty).
+fn header_files(text: &str, ext: &str) -> Vec<String> {
   static MADE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.cls\b|(\S+)\.dtx\s+\(with options:)",
+      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.(sty|cls)\b|(\S+)\.dtx\s+\(with options:)",
     )
     .expect("a valid pattern")
   });
-  let mut classes: Vec<String> = Vec::new();
+  let mut files: Vec<String> = Vec::new();
   let header = text
     .split(['\n', '\r'])
     .map(str::trim)
+    .skip_while(|line| !line.starts_with('%'))
     .take_while(|line| line.is_empty() || line.starts_with('%'));
   for made in header.filter_map(|line| MADE.captures(line)) {
-    let Some(source) = made.get(1).or_else(|| made.get(2)) else {
+    if made.get(2).is_some_and(|made_as| made_as.as_str() != ext) {
+      continue;
+    }
+    let made_of = made.get(3).filter(|_| ext == "cls");
+    let Some(source) = made.get(1).or(made_of) else {
       continue;
     };
     let source = source.as_str();
@@ -422,15 +431,15 @@ fn header_classes(text: &str) -> Vec<String> {
       .iter()
       .filter(|(shared, _)| shared.eq_ignore_ascii_case(source))
       .flat_map(|(_, classes)| classes.iter().copied());
-    for class in std::iter::once(source).chain(versions) {
-      if let Some(class) = registered_binding(class, "cls")
-        && !classes.contains(&class)
+    for file in std::iter::once(source).chain(versions) {
+      if let Some(file) = registered_binding(file, ext)
+        && !files.contains(&file)
       {
-        classes.push(class);
+        files.push(file);
       }
     }
   }
-  classes
+  files
 }
 
 /// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a

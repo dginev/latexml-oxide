@@ -1411,8 +1411,8 @@ fn input_definitions_impl(
     // ([`provided_binding`]; OXIDIZED_DESIGN_DIVERGENCES #731): ahead of every raw read, as a binding always wins over
     // a shipped copy (user rulings 2026-10-17, 2026-10-20), and of the versioned fallback, which reads no copy.
     // (a file that loads what it declares is an extension of that file, read raw as itself, never routed to a fallback)
-    // (the text alone decides only where a binding of a similar name would answer: a raw file's own request reads the
-    // file, below)
+    // (its name alone decides only where a binding of a similar name would answer: a raw file's own request reads the
+    // file, below, unless the file says what it is, `what_it_says_it_is`)
     let (provides, extension) = match (!options.noltxml && !interpretable)
       .then(|| {
         let by_declaration_only = interpreting && !options.notex;
@@ -1420,7 +1420,7 @@ fn input_definitions_impl(
           Some(route) => route
             .file
             .filter(|_| route.by_declaration || !by_declaration_only),
-          None if by_declaration_only => provided_binding(name, &as_type),
+          None if by_declaration_only => what_it_says_it_is(name, &as_type),
           None => {
             let own = || super::own_file::own_file_of_a_bound_name(name, &as_type);
             shipped_file_route(name, &as_type, own).file
@@ -3471,14 +3471,20 @@ pub fn registered_binding(name: &str, ext: &str) -> Option<String> {
   })
 }
 
-/// What the shipped file behind a request with no binding of its own is: by its declaration ([`provided_binding`]),
-/// else by its text ([`super::own_file`]); `own`: is it the paper's own, sharing only the name?
+/// What the shipped file behind a request says it is, in its declaration ([`provided_binding`]) or else its docstrip header
+/// ([`super::own_file::header_route`]): asked of a raw file's request too (1501.03461's puthesis.cls loads pulongtable.sty).
+fn what_it_says_it_is(name: &str, ext: &str) -> Option<DeclaredFile> {
+  provided_binding(name, ext).or_else(|| super::own_file::header_route(name, ext))
+}
+
+/// What the shipped file behind a request with no binding of its own is: what it says ([`what_it_says_it_is`]), else by the
+/// binding of a similar name ([`super::own_file`]); `own`: is it the paper's own, sharing only the name?
 fn shipped_file_route(name: &str, ext: &str, own: impl FnOnce() -> Option<String>) -> ShippedRoute {
-  let declared = provided_binding(name, ext);
+  let said = what_it_says_it_is(name, ext);
   ShippedRoute {
-    by_declaration: declared.is_some(),
-    file:           declared
-      .or_else(|| super::own_file::undeclared_route(name, ext))
+    by_declaration: said.is_some(),
+    file:           said
+      .or_else(|| super::own_file::route_by_name(name, ext))
       .or_else(|| own().map(DeclaredFile::Extension)),
   }
 }

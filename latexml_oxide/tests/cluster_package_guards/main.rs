@@ -1087,6 +1087,8 @@ mod perfect_kernel_batchpicpost;
 /// PICSVG: a LaTeX picture drawn on one basis (the engine's 100-dpi pixels in a 96-dpi `svg`), a label's
 /// `foreignObject` spanning TeX's box, a `\vbox` label set at its `\hsize` (OD #1332, KPE #1486, #1487).
 mod perfect_kernel_batchpicsvg;
+/// PKGHEADER: a package of its own name that its header says is a bound one is read as that package (OD #1560).
+mod perfect_kernel_batchpkgheader;
 /// PLACEFIX: run 397's placement rulings — a BibTeX month macro warns, a theorem in an abstract dissolves, a nomenclature
 /// keeps its box, a bibliography floats out of a float or heading (OD #1096-#1099).
 mod perfect_kernel_batchplacefix;
