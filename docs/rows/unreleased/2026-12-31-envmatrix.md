@@ -28,8 +28,8 @@ v0.8.2:
     is right (1505.00038). Fix: the number carries its own side. Repro
     `cross-references/leqno_number_stands_on_the_left_red`; 1
   - QEDEQNUMBER — [bindings] `\qedhere` in a numbered `{equation}` prints "∎ (9)", the mark in the formula; amsthm sets it under the
-    number at the margin (amsthm.sty:330-341): 2104.02465. Perl the same. Not to copy: with `\tag{x}` amsthm prints the equation's
-    number for the tag. Repro `package-bindings/theorem_end_mark_and_named_references_red`; 1
+    number at the margin (amsthm.sty:330-341), and under `leqno` at the right end of the formula's line: 2104.02465. Perl the
+    same. Not to copy: with `\tag{x}` amsthm prints the equation's number for the tag. Repro `package-bindings/theorem_end_mark_and_named_references_red`; 1
 
 ## Notes
 
