@@ -1,0 +1,19 @@
+% oracle:  pdflatex 0 errors, no date
+% engines: rust MAIN1772 and KNOWNCAUSEB the same
+% expect:  a title under LaTeX's own `\\` as before, an empty \date no element
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title fontsize="120%"><text fontsize="83%">TitA <break/></text>TitB</title>`
+% row:     lacks `<date`
+% row:     has `<p>Text [XTeB].</p>`
+\documentclass{article}
+\def\brk#1{[X#1]}
+\title{TitA \\ \vspace{1mm}{\large TitB}}
+\author{AuA \\ InstA \\[2pt] \texttt{a@b.c} \and AuB \\ InstB}
+\date{}
+\begin{document}
+\maketitle
+\def\\#1{[X#1]}%
+Text \\{TeB}.
+\end{document}

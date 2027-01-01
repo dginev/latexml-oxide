@@ -1,0 +1,14 @@
+% mechanism: REVTeX sets `\\` for an affiliation (revtex4-1.cls:2900 \let\\\frontmatter@addressnewline)
+% witness: none (synthetic; a sibling of 2502.19049's title)
+% oracle:  pdflatex 0 errors: "AfA AfB"
+% engines: rust KNOWNCAUSEB = "AfA [XAfB]", 2 Warnings (the content check); 0.8.0 the same
+% status:  RED (row AFFILCR)
+\documentclass[aps]{revtex4-2}
+\def\\#1{[X#1]}
+\begin{document}
+\title{TitA \\{TitB}}
+\author{AuA \\{AuX}}\affiliation{AfA \\{AfB}}
+\date{DaA}
+\maketitle
+T.
+\end{document}

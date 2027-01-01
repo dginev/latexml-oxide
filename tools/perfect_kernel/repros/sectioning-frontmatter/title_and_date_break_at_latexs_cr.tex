@@ -1,0 +1,31 @@
+% mechanism: the class sets title and date in a `center`, where `\\` is LaTeX's again (article.cls:240-251, latex.ltx:15407-15410),
+%          a \thanks text under \@parboxrestore (latex.ltx:17663, 16288); ours ran the document's. Body text keeps the document's
+% witness: 2502.19049 (`\def\\#1{\backslash{#1}}`)
+% oracle:  pdflatex 0 errors: "TitA TitB", "DaA DaB", "ThA ThB", "AbA [XAbB]", "SeA [XSeB]", "QuA [XQuB]", "ItA [XItB]"
+% engines: rust MAIN1772 = "TitA [X1mm]TitB", "DaA [XDaB]", a Warning; Perl runs the document's too
+% status:  RED (MAIN1772) -> GREEN (KNOWNCAUSEB)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title fontsize="120%"><text fontsize="83%">TitA <break/></text>TitB</title>`
+% row:     has `<date role="creation">DaA <break/>DaB</date>`
+% row:     has `<pubnote role="thanks">ThA <break/>ThB</pubnote>`
+% row:     has `role="thanks">NoA <break/>NoB</note>`
+% row:     has `<p>AbA [XAbB]</p>`
+% row:     has `SeA [XSeB]</title>`
+% row:     has `<p>Text [XTeB].`
+% row:     has `<p>QuA [XQuB]</p>`
+% row:     has `<p>ItA [XItB]</p>`
+\documentclass{article}
+\def\\#1{[X#1]}
+\title{TitA \\ \vspace{1mm}{\large TitB}\thanks{ThA \\ {ThB}}}
+\author{AuA\thanks{NoA \\ {NoB}} \\ {InstA} \and AuB \\ {InstB}}
+\date{DaA \\ {DaB}}
+\begin{document}
+\maketitle
+\begin{abstract}AbA \\{AbB}\end{abstract}
+\section{SeA \\{SeB}}
+Text \\{TeB}.\footnote{FoA \\{FoB}}
+\begin{center}CeA \\ {CeB}\end{center}
+\begin{quote}QuA \\{QuB}\end{quote}
+\begin{itemize}\item ItA \\{ItB}\end{itemize}
+\end{document}
