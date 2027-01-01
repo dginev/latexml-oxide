@@ -6,8 +6,9 @@ LONG_TAIL:
     answers `\ifx`, `\ifdefined` and `\ifcsname` as defined before the refused command is called, `\@ifundefined` too in the
     document, so a preamble default is lost: `\def\title#1{\gdef\Short{#1}}\ifx\Short\undefined\def\Short{fallback}\fi`, then `\Short`
     (pdflatex "fallback", ours and 0.8.0 nothing). A `\let`'s target answers as undefined, also after the call until it is used:
-    nothing records that a command without a replay (`\enumerate`, `\section`, `\cite`) was called. Synthetic; repro
-    `macro-state/names_a_refused_body_sets_asked_in_the_body`; 2
+    nothing records that a command without a replay (`\enumerate`, `\section`, `\cite`) was called. For the same reason a
+    use of a `\let`'s target before the call reads its source: `\def\maketitle{…\global\let\mac\srcm}`, then `\mac{a}` before
+    `\maketitle` (pdflatex 1 error, 0.8.0 1, ours 0). Synthetic; repro `macro-state/names_a_refused_body_sets_asked_in_the_body`; 2
   - REFUSEDBODYVALUE — [expansion] the store of such a command prints nothing where TeX prints what the body set
     (`\def\aDef{D}`). Synthetic; the same repro (s1, s2); 2
   - REFUSEDBODYFORMS — [expansion] `\chardef`, `\mathchardef`, `\countdef`, `\newcommand`, `\providecommand`, `\@namedef` and

@@ -29,8 +29,6 @@ LoadDefinitions!({
   // paper's copy decides (shipped_class.rs SUBFIGURE_PACKAGES). `\subfigure` was undefined in 123 papers of run 353
   // that rely on the class for it (1507.05726, 1510.01553, 1605.07146). Without a copy, none.
   require_shipped_packages("cls", SUBFIGURE_PACKAGES)?;
-  // array is an edited copy's too: `tabularx` (2210.06270's:139), `array` and `colortbl` (2107.03463's:149, 690).
-  require_shipped_packages("cls", &["array", "tabularx", "colortbl"])?;
   // bmvc2k.cls:222, 245 load geometry (a paper's own `\geometry{…}` was undefined, 2609.00981).
   geometry_sty::set_page_of_copy(None, |_| true)?;
   // bmvc2k.cls's algorithm packages differ by year: `algorithm` with `algorithmic` (2002.09958's copy:132-133,
