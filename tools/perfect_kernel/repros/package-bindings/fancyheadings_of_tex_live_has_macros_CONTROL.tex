@@ -1,0 +1,12 @@
+% mechanism: without an old copy beside the paper `\headrulewidth` is fancyhdr's macro (fancyhdr.sty:291), no length
+% oracle:  pdflatex (TL 2025) 1 `!`, "Missing \begin{document}"; the file's own warning says so
+% status:  GREEN (MAIN1803, SANDSINGLES): the Error is TeX's
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+\documentclass{article}
+\usepackage{fancyheadings}
+\setlength{\headrulewidth}{0pt}
+\begin{document}
+Body.
+\end{document}

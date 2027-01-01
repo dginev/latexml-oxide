@@ -337,12 +337,12 @@ fn apacite_notes_absent_stay_absent() {
 /// and natbib's own stays — `\cite{a}` textual, `\cite[p.~5]{a}` parenthetical (natbib.sty:694-701); the classic
 /// default's parenthetical `\cite` is `apacite_notes_absent_stay_absent`'s A. pdflatex: "A Smith (2001). B (Smith, 2001,
 /// p. 5). C (Smith, 2001). D Smith (2001). E (e.g. Smith, 2001)." Witnesses 2307.11525, 2406.19732 (the review of 68w r3:
-/// every `\cite` was parenthetical).
+/// every `\cite` was parenthetical). apacite loads natbib with `sort` there (:999-1006): the class.
 #[test]
 fn apacite_natbibapa_keeps_natbibs_cite() {
   let xml = clean!("package-bindings/apacite_citation_modes.tex");
-  let bibref = r#"<bibref bibrefs="a" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
-  let textual = r#"<bibref bibrefs="a" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref>"#;
+  let bibref = r#"<bibref bibrefs="a" class="ltx_cite_sort" separator=";" show="AuthorsPhrase1{}{}Year" yyseparator=","> <bibrefphrase>, </bibrefphrase> </bibref>"#;
+  let textual = r#"<bibref bibrefs="a" class="ltx_cite_sort" separator=";" show="Authors Phrase1{}{}YearPhrase2" yyseparator=","> <bibrefphrase>(</bibrefphrase> <bibrefphrase>)</bibrefphrase> </bibref>"#;
   assert_all(&xml, &[&format!(
     r#"<p xml:id="p1.1">A <cite class="ltx_citemacro_cite">{textual}</cite>. B <cite class="ltx_citemacro_cite">({bibref}, p. 5)</cite>. C <cite class="ltx_citemacro_citep">({bibref})</cite>. D <cite class="ltx_citemacro_citet">{textual}</cite>. E <cite class="ltx_citemacro_citep">(e.g. {bibref})</cite>.</p>"#
   )]);
