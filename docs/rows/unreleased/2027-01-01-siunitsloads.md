@@ -6,6 +6,8 @@ v0.8.2:
     but siunitx's unit inside `\unit`: `\newcommand{\Pa}{own}` `\unit{3}{\Pa}` prints "3 Pa" where pdflatex prints "3 own"
     (`six_enable_unit_macros`, siunitx_sty/version2.rs); 0.8.0 the same. Keeping every one of the
     document's would lose the unit markup of a `\newcommand{\um}{\micro\metre}`; synthetic; 0
+  - SIUNITSDECIMALPREFIX — [binding] SIunits' decimal prefixes `\yoctod` … `\kilod` … `\yottad` (SIunits.sty:223-242,
+    `\power{10}{3}`; its manual's prefix table) are undefined: `\unit{5}{\kilod\metre}` is 1 Error, pdflatex "5 10³ m"; synthetic; 0
 
 ## Notes
 

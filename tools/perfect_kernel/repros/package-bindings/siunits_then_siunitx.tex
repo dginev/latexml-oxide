@@ -1,5 +1,6 @@
 % witness: 1605.04692 (SIunits, then siunitx)
-% oracle:  none: siunitx refuses SIunits in TeX (siunitx.sty:55-68 `incompatible-package`)
+% oracle:  pdflatex 4 errors (siunitx.sty:52-71 `incompatible-package` twice, `\unit`, the version 2 column `s`), then
+%          reads siunitx on: array and translations loaded, 1.25 and 12.5 in the column, "5 m/s"
 % engines: rust 0.8.0 and MAIN1796 the same but for siunitx's options, which were dropped: "5 m s⁻¹" under `per-mode=symbol`
 % expect:  siunitx's own request brings its packages, columns, options and commands
 % status:  RED (MAIN1796, the options) -> GREEN (SIUNITSLOADS; OXIDIZED_DESIGN_DIVERGENCES 565)

@@ -3441,8 +3441,8 @@ pub(super) fn load_machinery() -> Result<()> {
   Ok(())
 }
 
-/// siunitx's own request after SIunits' (1605.04692): what [`load_machinery`] left out. TeX stops reading siunitx
-/// there (siunitx.sty:55-68 `incompatible-package`).
+/// siunitx's own request after SIunits' (1605.04692): what [`load_machinery`] left out. TeX errs there
+/// (`incompatible-package`, siunitx.sty:52-71) and reads siunitx on.
 pub(super) fn complete_machinery() -> Result<()> {
   let v2_release = release_requested();
   assign_value("lx@six@v2", v2_release, Some(Scope::Global));
