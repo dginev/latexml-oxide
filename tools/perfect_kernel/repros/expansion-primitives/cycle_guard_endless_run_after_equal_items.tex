@@ -1,0 +1,21 @@
+% mechanism: expansion-primitives; 131,072 boxes of data, then an endless run of the same two: the data is read to its end and the
+%          loop after it stopped
+% witness: synthetic (attack on the plan of PENDINGLOW, `t_two`)
+% oracle:  pdflatex does not end (stopped at 100 s, its list growing)
+% engines: rust 0.8.0, MAIN1810, PENDINGLOW = Fatal:Stomach:Recursion "a window of 2 box(es)", within seconds
+% expect:  the same Fatal: an endless loop's pending input settles at a low, and then the hold runs out (OD #538)
+% status:  CONTROL (Fatal before and after)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     fatals 1
+% row:     lacks `After.`
+\documentclass{article}
+\newcount\n
+% \fill{N}{items}: \toks0 holds the items 2^N times
+\long\def\fill#1#2{\toks0{#2}\n=0 \loop\ifnum\n<#1
+  \toks0\expandafter\expandafter\expandafter{\expandafter\the\expandafter\toks\expandafter0\the\toks0}\advance\n1 \repeat}
+\begin{document}
+\fill{16}{\hbox{a}\kern1pt}\def\x{\hbox{a}\kern1pt\x}
+\edef\next{\the\toks0 \noexpand\x}\next
+After.
+\end{document}
