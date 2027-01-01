@@ -3,7 +3,8 @@
 % engines: rust MAIN1799 and MAIN080 = `\mdflength` a register of 0pt that takes no argument: the key's name is printed;
 %          Perl alike (KNOWN_PERL_ERRORS 1766)
 % expect:  `\mdflength{x}` is the register `\mdf@x@length` (mdframed.sty:572) with the package's default (:192-232), set by its
-%          key in the frame's group (:96-107), a bare number in `defaultunit`s; an unknown name prints nothing
+%          key in the frame's group (:96-107), a bare number in `defaultunit`s; an unknown name prints nothing. The one Warning
+%          is our binding's own, "minimally stubbed"
 % status:  RED (MAIN1799) -> GREEN (SIZEKEYS)
 % row:     errors 0
 % row:     warnings 1
