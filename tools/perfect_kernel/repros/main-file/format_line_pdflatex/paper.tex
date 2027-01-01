@@ -1,0 +1,11 @@
+%&pdflatex
+% witness: synthetic (the first review of MAINPICK)
+% layout:  an archive of this folder: paper.tex (LaTeX, its first line names the format), draft (a LaTeX document without an extension)
+% oracle:  pdflatex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 paper.tex
+% expect:  paper.tex picked: a named file shows a document, so no file of another name is read
+% status:  GREEN (RED on 3ddab936c: draft; GREEN on MAIN1772)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

@@ -1,0 +1,10 @@
+%&plain
+% witness: math9606220, math9710210 (their oldamstex.tex was converted, an empty page)
+% layout:  an archive of this folder: paper.tex (its first line names a format), refer.tex (its macros)
+% oracle:  pdftex paper.tex 0 errors: "CHOSE-MAIN"
+% engines: rust 0.8.0 and MAIN1772 refer.tex; perl refer.tex (its scan stops at the format line, Pack.pm:120-124)
+% expect:  paper.tex picked: what it reads in after that line is its part
+% status:  GREEN (RED on MAIN1772)
+\input refer.tex
+CHOSE-MAIN
+\bye

@@ -1,0 +1,11 @@
+% witness: synthetic: the shape of 2112.13942, the paper asked for in another folder
+% layout:  an archive of this folder: tides.tex (the paper), a_wrapper.tex (a class line and \input{../tides})
+% oracle:  pdflatex -interaction=nonstopmode tides.tex 0 errors: "CHOSE-MAIN"; a_wrapper.tex stops at "File
+%         `../tides.tex' not found"
+% engines: rust MAIN1772 tides.tex
+% expect:  tides.tex picked: a reader that opens no document has no parts
+% status:  GREEN (control: GREEN on MAIN1772)
+\documentclass{article}
+\begin{document}
+CHOSE-MAIN
+\end{document}

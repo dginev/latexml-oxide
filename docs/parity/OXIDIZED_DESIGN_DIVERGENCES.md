@@ -6714,8 +6714,8 @@ Only a LaTeX document has a `\begin{document}` to miss, so the Fatal requires a 
 document class (`document_class_filename`, set when `\documentclass` loads one; batch
 56hh). A source that is all comments, like arXiv's `%auto-ignore` withdrawal
 placeholders (53 papers of sandbox 2605, e.g. 2605.00131, and 28 of 2606), lost nothing. So does a
-plain-TeX file that typesets nothing. Both stay clean, as in Perl. Guard
-`comment_only_source_is_not_a_fatal`.
+plain-TeX file that typesets nothing. Both stay clean, as in Perl, and one `Info:document:empty` says that the page
+is empty (issue 1681). Guard `comment_only_source_is_not_a_fatal`.
 
 ### 257. → #262 (A `{titlepage}` built after body content is a layout paragraph, not a stranded `<titlepage>` (Perl: the element, schema-invalid))
 
@@ -28771,7 +28771,8 @@ scanning use of \@newenv` at `\input{body}`; ours converting it alone: Fatal `Do
 `template.tex`, the archive's one compilable document, is the source. A template's own `.bbl` says nothing of which
 file is the main: a main whose `\begin{document}` sits in its `\input` file, beside a full template, both with a
 `.bbl`, picks the template where Perl and pdflatex take the main (repro `main-file/bbl_tie_break_drops_an_input_main`,
-RED, row MAINBBLINPUT). Perl's named passes keep their precedence: only when they give no candidate scoring above 0
+RED, row MAINBBLINPUT). Perl's named passes keep their precedence while they give a document (below, *Unnamed*); and
+when they give no candidate scoring above 0
 (`TEX_EXT` gives none, and the fallback names give none or only files scoring 0) does every other file holding a
 `\documentclass` line in its first 64 KiB join (1606.05250, ar5iv issue 537), so `paper.latex` or an extension-less
 `paper` (0908.4110's shape) still beats a `b.flt`; a style file, a PDF and a file the mouth refuses as binary (its stand-in for
@@ -28788,16 +28789,43 @@ content_tests_read_a_bounded_stream}`,
 batchmainpickfollow_a_main_decided_past_the_name_cap_logs_no_info}`, cortex_worker's
 `archive_tests::the_worker_picks_the_main_file_by_the_shared_chooser`.
 
+**Scores** (`main_tex.rs` `Scores`, issue 1680; guard as for the tie-breaks below).
+- *Parts of a plain-TeX paper*: a file with no class line is a part of any file that comes to its `\input`, whatever both
+  score (1007.3522); Perl vetoes every file read in (Pack.pm:180-182). The score still protects a `\documentclass` file
+  from its wrapper (2307.13586). A reader that never comes to the `\input` (`\iffalse`, a macro it does not end a job
+  with) has no part in a file that is a document; in a ring of readers no file is a part, where Perl vetoes them all; a
+  file scoring 0 has none; so the vetoes always leave a file. A `.txt` whose only TeX is one `\input` is a note on how to
+  run that paper. After a format line (`%&plain`, `\input harvmac`) the scan goes on for the file's `\input`s, where Perl
+  stops (Pack.pm:120-154; math9606220, hep-th9111038).
+- *Unnamed*: only when no named file shows a document are the files of other names read, and those that are documents
+  join: a macro file named `.tex` hid the paper (quant-ph0701082's main.latex, cond-mat9609197's zhoupaper.rev,
+  astro-ph9408078, 1705.09460's ms). A named file shows one, whatever it scores, by `\begin{document}`, a class line
+  anywhere on a line, `\enddocument`, `\bye` or `\end` (before a blank, `%`, `}` or the line's end) outside its comments, also
+  in a part (2503.12837's class line stands in an input). Perl asks for other names only where there is no `.tex` at all (Pack/Dir.pm:43-47). A
+  `%auto-ignore` file keeps them unread. A style or its source, a backup and a README are asked last, where nothing else
+  is a candidate. A plain-TeX paper without a sign still loses to an unnamed LaTeX file (repro
+  `main-file/plain_paper_ended_in_an_unread_file`, RED, row MAINNOBYE).
+- *Read as arXiv does*: a byte-order mark hides no class line (2611.04420; utf8.def defines U+FEFF); what a
+  `00README.json` marks `ignore` is no candidate, as Perl has it for the `00README.XXX` alone (Pack.pm:68-97). A
+  supplement so marked is still joined to its paper (2508.01119).
+
 **Further tie-breaks** (`main_tex/ties.rs`, OWNFILE), in this order; guard
 `main_tex::ties::tests::each_archive_picks_its_main_file` over the folders of `repros/main-file/`.
 - *Parts*: a candidate another reads in is its part (before the `.bbl` filter; 1902.03515, 1906.09200). A `.bbl` that is a
   BibTeX style is none (2405.21016).
 - *Wrapper*: a reader with no `\begin{document}` but other candidates' own is their wrapper and loses (2112.13942).
-- *Missing*: after the `\begin{document}` cut, one whose `\input` is nowhere, or that has none of its several `\include`s,
-  loses (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245). Nowhere is where
+- *Stops*: after the `\begin{document}` cut, one where TeX has to ask the terminal loses to one it runs through: with
+  nobody to answer, TeX ends there without a PDF (tex.web §484). It asks at a `\typein` (latex.ltx:1198-1215), as the test
+  files and guides of a style do that authors ship beside their paper (1801.01836's reftest4-1.tex, 1310.6316's
+  aipguide.tex), unless the document gives `\typein` another meaning; and at an `\input` that is nowhere
+  (latex.ltx:9731-9737). One that has none of its several `\include`s loses too (2104.11299, 1303.0639; an `\input` in a `comment` or verbatim environment is none, 2309.17245). Nowhere is where
   the conversion would not find it: not in another letter case (`pathname::in_another_case`; 2212.01042), not in the TeX
   tree, not among the bindings (`\input psfig`, astro-ph0002132). It counts only where TeX certainly reads it, outside
-  every brace and conditional of its file (1911.01251, 2011.12177); neither count goes below 0.
+  every brace and conditional of its file (1911.01251, 2011.12177); neither count goes below 0. So does the `\typein`.
+- *Wrong folder*: where every file a document lacks is another candidate by its file name, those are its parts and it
+  stays (1812.09978's `\import{sections/}{supp_info}`, the file beside it), but for a supplement asking for its paper
+  (2206.08929). A name that leaves the source (`../x`, an absolute one) counts for nothing here, as in every lookup of the
+  choice. A `\subfile` name is looked up from the candidate's folder too, as the conversion finds it (2008.07611).
 - *Supplement*: by name or title (2502.08012), `SI` or `SM` only added to another candidate's name (2404.11442). A
   title's note, an appendix the paper comes with ("with", "including", "and an") and "Supplement Series" say nothing
   (2103.11207, astro-ph9901175).

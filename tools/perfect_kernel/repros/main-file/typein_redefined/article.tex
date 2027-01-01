@@ -1,0 +1,12 @@
+% witness: synthetic: a question given another meaning in a file the document reads in
+% layout:  an archive of this folder: article.tex (the paper), its macros.tex, tides.tex (a second document)
+% oracle:  pdflatex -interaction=nonstopmode article.tex 0 errors: "CHOSE-MAIN"
+% engines: rust MAIN1772 article.tex
+% expect:  article.tex picked: the document's own \typein asks nothing
+% status:  GREEN (control: GREEN on MAIN1772)
+\documentclass{article}
+\input{macros}
+\begin{document}
+CHOSE-MAIN
+\typein{x}
+\end{document}

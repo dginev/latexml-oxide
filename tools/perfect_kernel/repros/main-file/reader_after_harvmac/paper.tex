@@ -1,0 +1,10 @@
+% witness: hep-th9111038 (phyzzx), hep-lat9512021, cond-mat9601048 (lanlmac): a macro file was converted
+% layout:  an archive of this folder: paper.tex (it reads harvmac first), refer.tex (its macros)
+% oracle:  pdftex paper.tex, "b" and a return typed at harvmac's question: "CHOSE-MAIN"
+% engines: rust 0.8.0 and MAIN1772 refer.tex; perl refer.tex (Pack.pm:152-154)
+% expect:  paper.tex picked, as in reader_after_a_format_line
+% status:  GREEN (RED on MAIN1772)
+\input harvmac
+\input refer.tex
+CHOSE-MAIN
+\bye
