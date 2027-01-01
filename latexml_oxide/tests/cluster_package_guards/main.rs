@@ -596,6 +596,8 @@ mod perfect_kernel_batchdateleg;
 mod perfect_kernel_batchdel3;
 /// After any Fatal, later Errors are ignored as Perl ignores them.
 mod perfect_kernel_batchdigfatalmute;
+/// DISPLAYNOTES: a footnote beside the rows of a display reaches the page, once, in the row it belongs to.
+mod perfect_kernel_batchdisplaynotes;
 mod perfect_kernel_batchdrawtext;
 mod perfect_kernel_batchdtl1;
 mod perfect_kernel_batche0;

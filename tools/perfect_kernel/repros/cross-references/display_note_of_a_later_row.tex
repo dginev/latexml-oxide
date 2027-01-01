@@ -1,0 +1,14 @@
+% witness: 2502.11323 (the fourth row of four in an `{aligned}`); synthetic for the other two
+% oracle:  latex.ltx:17673-17688 `\footnotemark` sets the raised mark where it stands. pdflatex (TL 2025) 0 `!`: 11 after
+%          b, 12 after f, 13 alone on its row
+% expect:  11 in the second row, 12 in the second row, 13 in a row of its own
+% status:  RED (rows ALIGNEDNOTEROW and EQNROWINK: 11 in the first row and 12 in the last, where MAIN1769 and 0.8.0 lose
+%          both; 13 lost with its row, as there and not by the join of rows)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\begin{equation}\begin{aligned} a &= 1 \\ b &= 2 \footnotemark[11] \\ c &= 3 \end{aligned}\end{equation}
+\begin{eqnarray*} d &=& e \\ &=& f \footnotemark[12] \\ &=& g \end{eqnarray*}
+\begin{align} h &= 1 \\ \footnotemark[13] \\ i &= 2 \end{align}
+\end{document}

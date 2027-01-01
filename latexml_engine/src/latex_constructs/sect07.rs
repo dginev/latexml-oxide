@@ -409,22 +409,31 @@ pub(crate) fn load() -> Result<()> {
   // `{displaymath}`, `{equation}` and `{equation*}` run `\lx@mathdisplay@hook` where they begin, inside the display's
   // group (latex_constructs_rust_only.rs, which also has `\[` run it).
   DefEnvironment!("{displaymath}",
-  "<ltx:equation xml:id='#id'><ltx:Math mode='display'><ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
+  "<ltx:equation xml:id='#id'>#tags<ltx:Math mode='display'><ltx:XMath>#body</ltx:XMath></ltx:Math></ltx:equation>",
   mode       => "display_math",
   before_digest => {
-    // latex.ltx:15734 `\def\displaymath{\[}`, amsmath's `{equation*}`, clears `\if@eqnsw` (amsmath.sty:2943; OD #1226).
+    // latex.ltx:15734 `\def\displaymath{\[}`, amsmath's `{equation*}`, clears `\if@eqnsw` (amsmath.sty:2943; OD #1226)
+    // and takes a `\tag` (KNOWN_PERL_ERRORS 1754; 2003.05642, 1810.07972). A `$$` still ends the display itself.
     if amsmath_nonumber() {
       ams_mathdisplay_begin(false)?;
+      prepare_equation_counter(stored_map!("preset" => true));
+      before_equation()?;
+      Let!("\\lx@begin@display@math", "\\lx@saved@begin@display@math");
+      Let!("\\lx@end@display@math", "\\lx@saved@end@display@math");
     }
     mathdisplay_hook()?;
   },
-  after_digest_body => {
+  after_digest_body => sub[whatsit] {
     if amsmath_nonumber() {
+      after_equation(Some(whatsit))?;
       ams_mathdisplay_end()?;
     }
   },
   after_construct => sub[_document, _whatsit] { clear_carried_label(); },
-  properties   => { ref_step_id("equation") },
+  properties   => {
+    // (`before_equation` stepped amsmath's)
+    if amsmath_nonumber() { Ok(SymHashMap::default()) } else { ref_step_id("equation") }
+  },
   locked     => true);
   DefEnvironment!("{math}",
     "<ltx:Math mode=\"inline\"><ltx:XMath>#body</ltx:XMath></ltx:Math>",

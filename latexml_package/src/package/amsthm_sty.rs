@@ -17,6 +17,22 @@ pub const COPY_NEEDLES: &[&str] = &["\\@xnthm", "\\newtheoremstyle", "\\proofnam
 /// (asl.cls:5200 ⊣, 0705.0395; nyjm.cls:1822 `\textsquare`, 1410.0062), `\qed`; not amsthm's `\openbox` (Perl's Let,
 /// icmart.cls:1361, math0512035) nor `\mathqed` (icmart.cls:1195, 1404.5236: costs the math parse; row AMSTHMMATHQED).
 pub const COPY_MARKS: &[&str] = &["\\qedsymbol", "\\qed", "\\textsquare"];
+
+/// Whether a `{split}` here stands in amsmath's `{equation}` under `fleqn`, which sets the display in an `\hbox`
+/// (amsmath.sty:2804-2809): `\ifinner` makes the `{split}` an `{aligned}` (:2385), and the equation prints its number.
+/// A row of `{align}` or `{gather}` (the numbering's `aligned`) gives its number up to the QED there too.
+fn split_in_fleqn_box() -> bool {
+  let in_a_row = with_value(
+    "EQUATION_NUMBERING",
+    |v| matches!(v, Some(Stored::HashStored(n)) if matches!(n.get("aligned"), Some(&Stored::Bool(true)))),
+  );
+  !in_a_row
+    && if_condition(&T_CS!("\\if@fleqn"))
+      .ok()
+      .flatten()
+      .unwrap_or(false)
+}
+
 #[rustfmt::skip]
 LoadDefinitions!({
   // A borrow (`require_package_borrowed`: theorem_sty.rs, ntheorem_sty.rs) loads amsthm where LaTeX has none, so it
@@ -239,6 +255,11 @@ LoadDefinitions!({
   Let!("\\qedsymbol",  "\\qed");
   Let!("\\openbox",    "\\qed");
 
+  // amsthm.sty:348-352 `\split@qed` redefines `\endsplit` in the cell's group: only the last row's reaches the end.
+  DefMacro!(
+    "\\lx@amsthm@split@qed",
+    r"\let\lx@amsthm@endsplit\endsplit\def\endsplit{\nonumber\lx@amsthm@endsplit}"
+  );
   DefMacro!("\\qedhere", sub[_args] {
     let t = pop_value("QED@stack");
     let _ = push_value("QED@stack", Stored::Tokens(Tokens!()));
@@ -246,9 +267,14 @@ LoadDefinitions!({
       // (amsthm.sty:354-363 `\align@qed`: in a row of `{align}` or in a `{split}`, and in no other numbered display, the
       // symbol takes the place of the number, but not from a `\text`; 2208.06467)
       let environment = Expand!(Tokens!(T_CS!("\\@currenvir"))).to_string();
-      if !tokens.is_empty() && matches!(environment.as_str(), "align" | "split") {
+      let no_number = match environment.as_str() {
+        "align" => Some(T_CS!("\\nonumber")),
+        "split" if !split_in_fleqn_box() => Some(T_CS!("\\lx@amsthm@split@qed")),
+        _ => None,
+      };
+      if let Some(no_number) = no_number.filter(|_| !tokens.is_empty()) {
         let mut row = tokens.unlist();
-        row.extend([T_CS!("\\ifmmode"), T_CS!("\\nonumber"), T_CS!("\\fi")]);
+        row.extend([T_CS!("\\ifmmode"), no_number, T_CS!("\\fi")]);
         return Ok(Tokens::new(row));
       }
       Ok(tokens)
