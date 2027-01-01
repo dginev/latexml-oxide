@@ -2,7 +2,7 @@
 %   text, any other a formula, in which the first input decimal marker prints the output's, `\pm` is no unit, and the `>{…}` stands too
 % witness: 2602.13723 (version 3's column)
 % oracle:  pdflatex TL 2025, 0 errors: n(1) 1.5; Time/x Cost/y; Word Text; 1.2 ± 0.3, 1.2(3); 2.5; 3.762 s(2); 6,25 Mac; 7,5 Zed; Pn(4) Uk;
-%          PQ Ul; n(5); m 4.5
+%          PQ Ul; n(5) 12.34 56.78 z = n(6); m 4.5
 % engines: rust MAIN1770: Fatal PushbackLimit; 0.8.0: 13 errors
 % status:  RED (MAIN1770) -> GREEN (SCELLDIRECT)
 % row:     errors 0
@@ -25,6 +25,9 @@
 % row:     has `tex="\mathsf{P}{Q}" text="P * Q"`
 % row:     has `>Ul</td>`
 % row:     has `tex="n(5)" text="n@(5)"`
+% row:     has `tex="12.34" text="12.34"`
+% row:     has `tex="56.78" text="56.78"`
+% row:     has `tex="z={n(6)}" text="z = n@(6)"`
 % row:     has `tex="\mathrm{m}" text="meter"`
 % row:     has `tex="4.5" text="4.5"`
 % row:     has `Text after.`
@@ -46,6 +49,7 @@ F & 3,762 & \multicolumn{1}{S[parse-numbers=false]}{\mystar*{2}} \\
 \begin{tabular}{S[output-decimal-marker={,}] l}\myrow 7.5 & Zed \\\end{tabular}
 \begin{tabular}{>{\mathsf{P}}S l} \mystar{4} & Uk \\ {Q} & Ul \end{tabular}
 \tablenum{\mystar{5}}}
+\tablenum[parse-numbers=false]{12,34} \tablenum{56,78} $z=\tablenum[parse-numbers=false]{\mystar{6}}$
 \begin{tabular}{s S}\metre & 4.5 \\\end{tabular}
 Text after.
 \end{document}

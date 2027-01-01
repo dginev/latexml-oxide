@@ -4052,7 +4052,20 @@ LoadDefinitions!({
     Ok(result)
   });
 
-  Let!("\\tablenum", "\\num");
+  // (with `parse-numbers = false` a cell that runs as it comes: siunitx-v2.sty `\tablenum`)
+  DefMacro!("\\tablenum OptionalKeyVals:SIX {}", sub[(kv, number)] {
+    six_begin_processing(kv.as_ref());
+    let parsed = six_get_bool_sym(six_pin!("parse-numbers"));
+    six_end_processing();
+    let options = kv.map(|kv| kv.revert()).transpose()?;
+    let options = options.map_or_else(Tokens::default, |keys| Tokens!(T_OTHER!("["), keys, T_OTHER!("]")));
+    Ok(if parsed {
+      Tokens!(T_CS!("\\num"), options, T_BEGIN!(), number, T_END!())
+    } else {
+      Tokens!(T_CS!("\\leavevmode"), T_BEGIN!(), T_CS!("\\lx@si@column@prep"), options, T_CS!("\\lx@SI@column@parse"), number,
+        T_CS!("\\lx@si@column@end"), T_END!())
+    })
+  });
 
   // siunitx v3 \qty[options]{number}{units} — v3 spelling of v2 \SI.
   // Witness 2406.20067, 2407.03167.
