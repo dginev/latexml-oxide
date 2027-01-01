@@ -4,11 +4,14 @@
 %          Next x1, 7 eVee, 3 µm and 5 kgK end."
 % engines: Perl 0 Errors; our argument ended the formula since PR 1746 ("Missing $ inserted", then the closing `$` opened one)
 % expect:  the words after each unit are text, and a whole formula in a unit stays a unit
-% status:  GREEN (SANDSINGLES)
+% status:  RED (MAIN1814: 2 Errors, "is due. Next" in math letters) -> GREEN (SANDSINGLES)
 % row: errors 0
-% row: has `is due. Next`
-% row: has `end.</p>`
-% row: lacks `<XMTok role="UNKNOWN"`
+% row: warnings 0
+% row: count 3 `<Math `
+% row: has `<p>Peak at 6 keV<sub><text font="italic">ee</text></sub> is due. Next <Math mode="inline" tex="x_{1}" text="x _ 1" `
+% row: has `</Math>, 7 eV<sub><text font="italic">ee</text></sub>, 3 <Math mode="inline" tex="\mu" text="mu" `
+% row: has `</Math>m and <Math mode="inline" tex="5\,\mathrm{kgK}" text="5 * kgK" `
+% row: has `</Math> end.</p>`
 \documentclass{article}
 \usepackage[tight]{units}
 \begin{document}

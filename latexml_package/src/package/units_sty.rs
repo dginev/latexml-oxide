@@ -48,7 +48,10 @@ LoadDefinitions!({
       match token.get_catcode() {
         Catcode::BEGIN => level += 1,
         Catcode::END => level -= 1,
-        Catcode::MATH if level == 0 => open = !open,
+        _ if level != 0 => {},
+        _ if token.defined_as(&T_MATH!()) => open = !open,
+        _ if token.defined_as(&T_CS!("\\(")) => open = true,
+        _ if token.defined_as(&T_CS!("\\)")) => open = false,
         _ => {},
       }
     }

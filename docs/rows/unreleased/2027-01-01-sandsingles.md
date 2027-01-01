@@ -7,6 +7,19 @@ v0.8.1:
     (2605.02247: 34 Errors, 23 in 0.8.0, none in pdflatex). `protected => true` on both cures it, but the reader of a `.bib` address
     (bibtex/identifier.rs `expand_unexecuted`) opens no protected macro and loses `url={\textcolor{blue}{https://…}}`
     (guard index-bib/amsrefs_url_behind_a_size_command): both in one change; 3
+  - OPENMATHARG — [binding] an argument that the package sets bare ends a formula left open in it, as `\unit`'s did. Each file is
+    `Xa … Xb.`, pdflatex 0 `!`, Errors on 0.8.0 and on main 1814: natbib `\citetext{see 6 keV$_{ee}}$` (natbib.sty:739) 1 and 2,
+    "Xb" in math letters; amsrefs `\MR{5$^{b}}$` 0 and 2, a regression against 0.8.0, and "MathReviews" printed for "MR5b";
+    eurosym `\EUR{5$^{b}}$` (eurosym.sty:59) 1 and 1; colordvi `\Color{1 0 0 0}{5$^{b}}$` 1 and 1; and `\unit[6]{\kee}$` with
+    `\def\kee{keV$_{ee}}`, the formula opened inside a macro, 0 and 2. All synthetic; 2
+  - TBLREMPTYMATH — [binding] `\begin{tblr}{colspec={cp{1cm}c},column{2}={mode=math}} a & b & c \\ g & & i \\ \end{tblr}`: the empty
+    cell of a middle `p` or `m` column gives "Missing $ inserted", 1 Error on 0.8.0 and main 1814, none in pdflatex; synthetic; 1
+  - ELSENDFM — [binding] `{frontmatter}` of the Elsevier classes, what the files' lock under elsart does not reach; synthetic, no
+    paper in the census: under autart a `.sty` whose `\endfrontmatter` runs the class's internals (1 Error on every build, none in
+    pdflatex beside a paper's autart.cls; the pair there is OmniBus's); under elsart the same text in the document itself (3
+    Errors, 0 on main 1814), and a `.sty` that extends the command by `\edef` or a pair of its own, whose addition is refused;
+    under elsarticle `\renewenvironment{frontmatter}{\begin{center}}{\end{center}}`, whose end half alone runs (2 Errors on
+    every build, none in pdflatex); 1
 
 v0.8.2:
 
