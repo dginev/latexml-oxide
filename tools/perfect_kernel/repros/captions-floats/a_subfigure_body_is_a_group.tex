@@ -1,0 +1,30 @@
+% witness: synthetic (2402.06231's shape under subfigure.sty)
+% oracle:  pdflatex 0 errors (subfigure.sty:245 `\hbox{#4}`): every panel in its cell, no caption bold or italic, k=1(c)
+% engines: rust 0.8.0 and MAIN1799 22 errors
+% expect:  0 errors; as pdflatex
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     count 1 `<caption><tag close=" "><text fontsize="80%">(a)</text></tag><text fontsize="80%">One</text></caption>`
+% row:     count 1 `<caption><tag close=" "><text fontsize="80%">(c)</text></tag><text fontsize="80%">Two</text></caption>`
+% row:     count 1 `<caption><tag close=" "><text fontsize="80%">(a)</text></tag><text fontsize="80%">Three</text></caption>`
+% row:     has `<text font="bold">C</text>`
+% row:     has `<text font="italic">D</text>`
+% row:     page `k=1(c);`
+\documentclass{article}
+\usepackage{subfigure}
+\begin{document}
+\begin{figure}
+\begin{tabular}{cc}
+\subfigure[One]{\let\amp=&A} & \subfigure{\let\amp=&B}\\
+\subfigure[Two]{\label{k}\bfseries\let\amp=&C} & c\\
+\end{tabular}
+\caption{F}
+\end{figure}
+\begin{table}
+\caption{T}
+\begin{tabular}{cc}
+\subtable[Three]{\itshape\let\amp=&D} & c\\
+\end{tabular}
+\end{table}
+k=\ref{k};
+\end{document}

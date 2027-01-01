@@ -550,9 +550,10 @@ LoadDefinitions!({
     }
     Ok(Tokens::new(tokens))
   });
+  // (the body a group, as the `\hbox{#4}` of caption.sty:463 and subcaption.sty:294 for `\subfloat`; 2402.06231)
   DefMacro!("\\@@subcaptionbox{} OptionalMatch:* []{} [][]{}",
     "\\begingroup\\lx@subcaption@parbox\\lx@subcaption@opens{#1}{#5}\
-     #7\
+     {#7}\
      \\caption#2{#4}\
      \\if\\relax\\detokenize{#3}\\relax\\else\\lx@subcaption@addinlist{#3}\\fi\
      \\csname lx@subcaption@endsub#1\\endcsname\\endgroup"
@@ -619,7 +620,9 @@ fn subfloat_tokens(list: Tokens, caption: Option<Tokens>, body: Tokens) -> Resul
     T_CS!("\\lx@subfloat@restore"),
     T_CS!("\\lx@panel@stated"),
   ]);
+  tokens.push(T_BEGIN!());
   tokens.extend(body.unlist());
+  tokens.push(T_END!());
   match caption {
     Some(caption) => {
       tokens.extend([T_CS!("\\caption"), T_BEGIN!()]);

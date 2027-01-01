@@ -1,0 +1,25 @@
+% witness: synthetic (2402.06231's shape under subcaption)
+% oracle:  pdflatex 0 errors (caption.sty:463, subcaption.sty:294 `\hbox{#4}`): every panel in its cell, no caption bold or italic, also
+%          with a width, k=1b (subcaption's `\subfloat` itself errs on a bare `&`, so that one stands in an `\hbox`)
+% engines: rust 0.8.0 13 errors, MAIN1799 12
+% expect:  0 errors; as pdflatex
+% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% row:     errors 0
+% row:     count 1 `<caption><tag close=" "><text fontsize="90%">(a)</text></tag><text fontsize="90%">One</text></caption>`
+% row:     count 1 `<caption><tag close=" "><text fontsize="90%">(b)</text></tag><text fontsize="90%">Two</text></caption>`
+% row:     count 1 `<caption><tag close=" "><text fontsize="90%">(c)</text></tag><text fontsize="90%">Three</text></caption>`
+% row:     has `<text font="bold">A</text>`
+% row:     has `<text font="bold">B</text>`
+% row:     page `k=1b;`
+\documentclass{article}
+\usepackage{subcaption}
+\begin{document}
+\begin{figure}
+\begin{tabular}{cc}
+\subcaptionbox{One}{\bfseries\let\amp=&A} & \subcaptionbox{Two\label{k}}[3cm]{\bfseries\let\amp=&B}\\
+\subfloat[Three]{\itshape\hbox{\let\amp=&C}} & \subfloat{\itshape D}\\
+\end{tabular}
+\caption{F}
+\end{figure}
+k=\ref{k};
+\end{document}
