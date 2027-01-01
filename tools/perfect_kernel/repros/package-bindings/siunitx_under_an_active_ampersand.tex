@@ -1,0 +1,30 @@
+% mechanism: our layer over siunitx 3 tested two flags with `&&`; quantikz makes `&` active (tikzlibraryquantikz.code.tex:125, the
+%          first line here), and the layer is read after it. siunitx.sty writes `\bool_lazy_and:nn`, no `&`
+% witness: 2507.08570, 2506.15426
+% oracle:  pdflatex 0 errors, every number as without the first line
+% engines: rust MAIN1772 = 73 Errors, 40 Warnings; 0.8.0 0
+% status:  RED (MAIN1772) -> GREEN (KNOWNCAUSEB)
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>T <Math mode="inline" tex="1\text{\,}\mathrm{m}\text{ to }2\text{\,}\mathrm{m}" text="range@(1 * meter, 2 * meter)"`
+% row:     has `tex="3\text{ to }4" text="range@(3, 4)"`
+% row:     has `tex="1\text{, }2\text{ and }3" text="list@(1, 2, 3)"`
+% row:     has `tex="2\times 3" text="2 * 3"`
+% row:     has `text="list@(4, 5)"`
+% row:     has `text="range@(7, 8)"`
+% row:     count 2 `text="range@(1 * meter, 2 * meter)"`
+\documentclass{article}
+\def\temp{&}\catcode`&=\active \let&=\temp
+\usepackage{siunitx}
+\catcode`&=4
+\title{T \qtyrange{1}{2}{\m}}\author{A}\date{}
+\begin{document}\maketitle
+\section{S \numrange{3}{4}}
+A \num{1.5}, \numlist{1;2;3}, \numrange{1}{2}, \numproduct{2 x 3}.
+B \qty{1}{\m}, \qtylist{1;2}{\m}, \qtyproduct{2 x 3}{\m}, \SIrange[range-units=single]{1}{2}{\m}.
+C \ang{1;2;3}, \qty{1 +- 2}{\m}, \qtyrange{1 +- 2}{3 +- 4}{\m}, \qtylist[list-units=single]{1 +- 2;3 +- 4}{\m}.
+D \complexnum{1+2i}, $\qtyrange{1}{2}{\m}$.\footnote{N \numlist{4;5}.}
+\begin{table}\caption{Cap \qtyrange{5}{6}{\m}}
+\begin{tabular}{lS[table-format=1.1]}a & {h}\\ \numrange{7}{8} & 1.5\end{tabular}\end{table}
+\end{document}

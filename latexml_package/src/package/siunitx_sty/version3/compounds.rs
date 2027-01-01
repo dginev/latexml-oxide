@@ -11,10 +11,12 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
     \tl_set:Nn \l_lxs_kind_tl { range } }
 \cs_new_eq:NN \lxs_product_aux: \__siunitx_product_aux: \cs_set_protected:Npn \__siunitx_product_aux: {
     \lxs_product_aux: \tl_set:Nn \l_lxs_kind_tl { product } }
-% brackets round `1.2 \pm 0.1` only where the item has its own unit (siunitx.sty:4322)
+% brackets round `1.2 \pm 0.1` only where the item has its own unit (siunitx.sty:4322). No `&&`: quantikz makes `&`
+% active (tikzlibraryquantikz.code.tex:125; 2507.08570, 2506.15426)
 \bool_new:N \l_lxs_item_bool
 \cs_new_protected:Npn \lxs_item:
-  { \bool_set_true:N \l_lxs_item_bool \bool_set:Nn \l_lxs_bracket_bool { \l__siunitx_compound_unit_bool && \l__siunitx_compound_unit_repeat_bool } }
+  { \bool_set_true:N \l_lxs_item_bool \bool_set:Nn \l_lxs_bracket_bool
+      { \bool_lazy_and_p:nn { \l__siunitx_compound_unit_bool } { \l__siunitx_compound_unit_repeat_bool } } }
 \cs_set_protected:Npn \__siunitx_compound_parsed_aux:n #1
   {
     \lxs_item:
@@ -132,12 +134,14 @@ pub(super) const COMPOUNDS: &str = r#"\ExplSyntaxOn
     \exp_args:NV \text \l_lxs_n_tl
   }
 \cs_generate_variant:Nn \lxs_sep:n { V }
-% `range-open-phrase = {from }`, set as text (siunitx.sty:4299); the default asks for a translation
+% `range-open-phrase = {from }`, set as text as it comes (siunitx.sty:4670-4678); the default (:5046-5062) tests a
+% translation and mostly prints nothing, so it is expanded to know that
 \cs_set_protected:Npn \__siunitx_compound_print_boundary:n #1
   {
     \bool_if:NTF \l__siunitx_compound_boundary_text_bool
       {
-        \protected@edef \l_lxs_n_tl {#1}
+        \str_if_in:nnTF {#1} { \GetTranslation }
+          { \protected@edef \l_lxs_n_tl {#1} } { \tl_set:Nn \l_lxs_n_tl {#1} }
         \tl_if_blank:VF \l_lxs_n_tl { \lx@wrap [ role=PUNCT, rpadding=0pt ] { \exp_args:NV \lxs_text:n \l_lxs_n_tl } }
       }
       { \tl_if_blank:nF {#1} { \siunitx_print_number:n {#1} } }
