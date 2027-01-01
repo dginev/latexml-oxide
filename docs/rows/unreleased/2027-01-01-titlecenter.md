@@ -2,7 +2,7 @@
 
 v0.8.2:
 
-  - TITLEPAGEPRINTHIDDEN — a title page that holds the abstract, in a document whose own `\title` and `\author` print: the
+  - TITLEPAGEPRINTHIDDEN — a `{titlepage}` of the document's own that holds the abstract, in a document whose own `\title` and `\author` print: the
     print is lifted into the title block, which the HTML hides beside the `<titlepage>`, so title and authors are not on the
     page (0.8.0 alike). `settle_covers_beside_the_title` mends it only after a `\maketitle`. Repro
     `sectioning-frontmatter/titlepage_printing_setters_and_abstract_hide_the_title.tex`; no paper seen; 1

@@ -130,6 +130,29 @@ fn lift_titlepage_out(document: &mut Document, mut page: Node) -> Result<()> {
   }
   normalize_titlepage_layout_children(document, &page)?;
   top.add_prev_sibling(&mut page)?;
+  // It stands for the title block, which the HTML then hides, only when it prints it all
+  // ([`settle_covers_beside_the_title`], which reads a document with `\maketitle`).
+  place_frontmatter(document, false, FrontmatterAnchor::Top)?;
+  let words_of = |document: &mut Document, node: &Node| {
+    let mut text = String::new();
+    let notes = document.findnodes(".//ltx:note", Some(node));
+    text_outside(node, &notes, &mut text);
+    net_content_words(&text)
+  };
+  let printed = words_of(document, &page);
+  let fields = document.findnodes(
+    "/ltx:document/ltx:title | /ltx:document/ltx:creator[@role='author']/ltx:personname",
+    None,
+  );
+  for field in fields {
+    if !words_of(document, &field)
+      .iter()
+      .all(|word| printed.contains(word))
+    {
+      document.add_class(&mut page, CONTINUED_TITLEPAGE)?;
+      break;
+    }
+  }
   Ok(())
 }
 

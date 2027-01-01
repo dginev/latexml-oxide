@@ -1,10 +1,11 @@
 % mechanism: a title page that holds the abstract, in a document whose own `\title` prints: the print is lifted into
 %   `<title>` and its creators, and the page, a `<titlepage>` with ink, hides both in the HTML (LaTeXML-structure-xhtml.xsl,
-%   `f:titlepage-stands`); `settle_covers_beside_the_title` mends this only after a `\maketitle`. The same in `{center}`
+%   `f:titlepage-stands`); `settle_covers_beside_the_title` mends this only after a `\maketitle`
 % witness: synthetic (TITLECENTER, sibling of cond-mat9409092)
 % status:  RED (row TITLEPAGEPRINTHIDDEN): the page lacks "A Big Title" and "Ann Able"
 % oracle:  pdflatex 0 errors: "A Big Title", "Ann Able", "Acme University", "Abstract", "We abstract.", "Body text."
-% engines: rust TITLECENTER and MAIN1784: page "Acme University We abstract. Body text."; 0.8.0 in `{center}` the same
+% engines: rust TITLECENTER and MAIN1784: page "Acme University We abstract. Body text."; 0.8.0 the same; begun in
+%   `{center}`, TITLECENTER shows both (`lift_titlepage_out`)
 % expect:  0 errors; the page shows title and author
 % preload: ar5iv.sty
 \documentclass{article}

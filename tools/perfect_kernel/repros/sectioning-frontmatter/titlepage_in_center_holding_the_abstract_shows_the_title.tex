@@ -1,0 +1,23 @@
+% mechanism: as titlepage_in_center_holding_the_abstract.tex, with a `\title` and an `\author` the page does not print: it is no
+%   stand-in for the title block, so the HTML shows both (`ltx_titlepage_continued`; field_ink.rs `lift_titlepage_out`)
+% witness: synthetic (TITLECENTER, sibling of cond-mat9409092)
+% status:  RED -> GREEN (TITLECENTER)
+% oracle:  pdflatex 0 errors: "Preprint 93/1", "Abstract", "We abstract.", "Body text." (an unprinted `\title` is kept as
+%   the document's title)
+% engines: rust MAIN1784: 1 error, and 0.8.0: 1 warning, both without title and author on the page
+% expect:  0 errors, 0 warnings; title, author, cover line, abstract
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<titlepage class="ltx_titlepage_continued" 
+% row:     page `A Big Title Ann Able Preprint 93/1 We abstract. Body text.`
+\documentclass{article}
+\begin{document}
+\begin{center}
+\titlepage
+\title{A Big Title}\author{Ann Able}
+Preprint 93/1
+\begin{abstract}We abstract.\end{abstract}
+\end{center}
+Body text.
+\end{document}
