@@ -1,0 +1,74 @@
+% mechanism: in aa.cls v6.1 and v7.0 the first argument of `\longtab`, `\longtabL`, `\onllongtab`, `\onltab` and
+%   `\onlfig` is the float's number, set before the float and after it (v7.0 :956-965). The binding knew it only as
+%   digits, so `\value{table}` was set as the table, the table itself left in two columns (longtable's Error), and
+%   `\longtab{N}{…}` dropped its N. A brace group after the first argument makes it the number.
+% witness: 1312.4534 (`\longtab{\value{table}}{…}`), 0902.4694 (`\onltab{\value{c}}{\longtab{\value{c}}{…}}`);
+%   aa.cls v7.0, v6.1
+% oracle:  pdflatex (TL 2025, -no-shell-escape): 0 `!`; "Table N. Name" as in the rows,
+%   "See 5 7 9 10 11 12 1 A.2.", "End: two."
+% engines: rust MAIN1801 5 Errors (longtable not in 1-column mode), 5 Warnings, wrong numbers; 0.8.0 0 Errors, the same
+%   numbers. Perl's aa binding drops the first argument of `\longtab` and has none of the others
+% expect:  0 errors, 0 warnings, each float with the number TeX gives it
+% status:  RED (MAIN1801) -> GREEN (AATABLES)
+% row:     errors 0
+% row:     has `<table inlist="lot" labels="LABEL:digit" xml:id="S0.T5"> <tags> <tag>Table 5</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:adigit" xml:id="S0.T6"> <tags> <tag>Table 6</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:value" xml:id="S0.T7"> <tags> <tag>Table 7</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:the" xml:id="S0.T9"> <tags> <tag>Table 9</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:land" xml:id="S0.T10"> <tags> <tag>Table 10</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:afirst" xml:id="A1.T1"> <tags> <tag>Table A.1</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:app" xml:id="A1.T2"> <tags> <tag>Table A.2</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:onl" xml:id="A1.T11"> <tags> <tag>Table 11</tag>`
+% row:     has `<table inlist="lot" labels="LABEL:onll" xml:id="A1.T12"> <tags> <tag>Table 12</tag>`
+% row:     has `<figure inlist="lof" labels="LABEL:fig" xml:id="A1.F1"> <tags> <tag>Figure 1</tag>`
+% row:     count 5 `<tr> <td align="left">c</td> <td align="left">one</td> </tr>`
+% row:     has `<td align="left"><text fontsize="90%">one</text></td>`
+% row:     has `<p>End: two.</p>`
+\begin{filecontents*}[overwrite]{aa.cls}
+\ProvidesClass{aa}[2010/20/02 v7.0]
+\LoadClass[twocolumn]{article}
+\RequirePackage{longtable}
+\long\def\onlfig#1#2{\AtEndDocument{\setcounter{figure}{#1}\addtocounter{figure}{-1}#2}\setcounter{figure}{#1}}
+\long\def\onltab#1#2{\AtEndDocument{\setcounter{table}{#1}\addtocounter{table}{-1}#2}\setcounter{table}{#1}}
+\long\def\onllongtab#1#2{\AtEndDocument{\setcounter{table}{#1}%
+\addtocounter{table}{-1}\onecolumn\small#2\twocolumn\normalsize}\setcounter{table}{#1}}
+\long\def\longtab#1#2{\setcounter{table}{#1}\addtocounter{table}{-1}\onecolumn\small#2\twocolumn\normalsize\setcounter{table}{#1}}
+\long\def\longtabL#1#2{\setcounter{table}{#1}\addtocounter{table}{-1}\onecolumn\small#2\twocolumn\normalsize\setcounter{table}{#1}}
+\let\appendix\relax\newenvironment{appendix}{\par\setcounter{section}{0}\setcounter{table}{0}%
+  \renewcommand\thesection{\@Alph\c@section}\renewcommand\thetable{\@Alph\c@section.\@arabic\c@table}}{}
+\end{filecontents*}
+\documentclass{aa}
+\makeatletter\newcommand\colflag{\if@twocolumn two\else one\fi}\makeatother
+\newcommand\LT[2]{\begin{longtable}{ll}\caption{#1}\label{#2}\\c&\colflag\\\end{longtable}}
+\newcommand\FL[3]{\begin{#1}\caption{#2}\label{#3}\end{#1}}
+\newcounter{kept}\newcounter{keptfig}
+\newcommand\twelve{12}
+\begin{document}
+See \ref{digit} \ref{value} \ref{the} \ref{land} \ref{onl} \ref{onll} \ref{fig} \ref{app}.
+
+\longtab{5}{\LT{Digit}{digit}}
+
+\FL{table}{After digit}{adigit}
+
+\addtocounter{table}{1}\longtab{\value{table}}{{\small\LT{Value}{value}}}
+
+\addtocounter{table}{2}\longtab{\thetable} {\LT{The}{the}}
+
+\addtocounter{table}{1}\longtabL{\value{table}}{\LT{Landscape}{land}}
+
+\setcounter{kept}{\value{table}}\stepcounter{kept}%
+\onltab{\value{kept}}{\FL{table}{Online}{onl}}
+
+\onllongtab{\twelve}{\LT{Online long}{onll}}
+
+\setcounter{keptfig}{1}\onlfig{\value{keptfig}}{\FL{figure}{Online figure}{fig}}
+
+\begin{appendix}
+\section{App}
+\FL{table}{First of A}{afirst}
+
+\addtocounter{table}{1}\longtab{\value{table}}{\LT{Long of A}{app}}
+\end{appendix}
+
+End: \colflag.
+\end{document}
