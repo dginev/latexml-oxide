@@ -208,6 +208,7 @@ struct Step {
   /// By `\refstepcounter`, whose number a `\label` names.
   labels:  bool,
   always:  bool,
+  by_one:  bool,
   /// The step again, without the label's part.
   again:   Vec<Token>,
 }
@@ -230,8 +231,6 @@ impl Titled {
     let mut left = Left::default();
     read.enter(&mut left, definition, 0)?;
     let (mut steps, mut opened, mut branched) = (Vec::new(), false, false);
-    // (where each open conditional starts in `steps`, and its branch being read)
-    let mut conditionals: Vec<(usize, usize)> = Vec::new();
     for _ in 0..TOKENS {
       let Some((t, depth)) = left.next_command() else {
         read.by_hand = numbered_by_hand(heading, steps).filter(|_| !opened);
@@ -281,22 +280,14 @@ impl Titled {
         // (the two tokens it compares, tex.web §507, do not run)
         left.0.pop()?;
         left.0.pop()?;
-        conditionals.push((steps.len(), steps.len()));
         branched = true;
-      } else if is("\\else") || is("\\or") || is("\\fi") {
-        if let Some((start, branch)) = conditionals.pop() {
-          join_branch(&mut steps, start, branch);
-          if !is("\\fi") {
-            conditionals.push((start, steps.len()));
-          }
-        }
       } else if lookup_conditional(&t).is_some() {
-        conditionals.push((steps.len(), steps.len()));
         branched = true;
       } else if is("\\ifthenelse") {
         // (ifthen.sty: its test, then two branches)
         left.argument()?;
-        left.pass_branches(2)?;
+        left.pass_plain_arguments(2)?;
+        branched = true;
       } else if is("\\__cmd_start:nNNnnn") {
         // (ltcmd's `{<spec>}\cs\<cs code>{<grabbers>}{}{}`, whose arguments are optional ones, `enter`)
         let args = left.arguments(6)?;
@@ -327,13 +318,12 @@ impl Titled {
               read.enter(&mut left, &defn, depth + 1)?;
             },
             _ => {
-              let chooses = chooses(&defn, 1);
-              left.pass_arguments(defn.get_parameters(), chooses)?;
-              branched |= chooses;
+              left.pass_arguments(defn.get_parameters())?;
+              branched = branched || chooses(&defn, 1);
             },
           },
-          Some(Stored::Constructor(defn)) => left.pass_arguments(defn.get_parameters(), false)?,
-          Some(Stored::Primitive(defn)) => left.pass_arguments(defn.get_parameters(), false)?,
+          Some(Stored::Constructor(defn)) => left.pass_arguments(defn.get_parameters())?,
+          Some(Stored::Primitive(defn)) => left.pass_arguments(defn.get_parameters())?,
           Some(_) => {},
           None => return None,
         }
@@ -385,6 +375,10 @@ fn unknown() -> Token { T_OTHER!("#") }
 impl Step {
   /// `\stepcounter{<counter>}`, or `\addtocounter{<counter>}{<by>}`.
   fn new(counter: String, by: Option<Tokens>, always: bool) -> Self {
+    let by_one = by.as_ref().is_none_or(|by| match by.unlist_ref()[..] {
+      [by] => by.defined_as(&T_OTHER!("1")) || by.defined_as(&T_CS!("\\@ne")),
+      _ => false,
+    });
     let command = if by.is_some() {
       "\\addtocounter"
     } else {
@@ -400,31 +394,30 @@ impl Step {
       counter,
       labels: false,
       always,
+      by_one,
       again,
     }
   }
 }
 
-/// The steps of a conditional's branch that ends, from `branch` on, go where an earlier one, from `start`, makes them too:
-/// TeX runs one branch.
-fn join_branch(steps: &mut Vec<Step>, start: usize, branch: usize) {
-  let ended = steps.split_off(branch);
-  let mut earlier: Vec<Vec<Token>> = steps[start..]
-    .iter()
-    .map(|step| step.again.clone())
-    .collect();
-  for step in ended {
-    if let Some(same) = earlier.iter().position(|again| *again == step.again) {
-      earlier.swap_remove(same);
-    } else {
-      steps.push(step);
-    }
+/// Of the steps that may not run, only the last of a kind stands: TeX makes the one of the branch it takes, whatever
+/// command chooses among them.
+fn one_of_each_choice(steps: Vec<Step>) -> Vec<Step> {
+  let mut made: Vec<Step> = Vec::new();
+  for step in steps {
+    made.retain(|earlier| {
+      let by_one = earlier.by_one && step.by_one && earlier.counter == step.counter;
+      earlier.always || step.always || !by_one && earlier.again != step.again
+    });
+    made.push(step);
   }
+  made
 }
 
 /// The heading of `unit` whose definition takes these `steps`: a `\label` names the last `\refstepcounter`'s number
 /// (latex.ltx:14956-14967); without one, the heading has its own counter's, or the first. The others are stepped beside it.
-fn numbered_by_hand((unit, numbers): (&str, bool), mut steps: Vec<Step>) -> Option<ByHand> {
+fn numbered_by_hand((unit, numbers): (&str, bool), steps: Vec<Step>) -> Option<ByHand> {
+  let mut steps = one_of_each_choice(steps);
   let at = steps
     .iter()
     .rposition(|step| step.labels)
@@ -595,8 +588,8 @@ impl Left {
 
   /// Passes a command that is not read: what it defines is gone (`\def\x#1{…}`), its other arguments stay, to be read as
   /// the code they may be (`\textbf{\refstepcounter{…}}`, `\ifthenelse`'s branches, `\futurelet`'s macro). `None` where
-  /// one is missing, before the end of the definition or of a branch. Of a command that `chooses` they are the branches.
-  fn pass_arguments(&mut self, parameters: Option<&Parameters>, chooses: bool) -> Option<()> {
+  /// one is missing, before the end of the definition or of a branch.
+  fn pass_arguments(&mut self, parameters: Option<&Parameters>) -> Option<()> {
     let parameters = parameters.map_or(&[][..], |p| p.get_parameters());
     if parameters.is_empty() {
       return Some(());
@@ -626,36 +619,18 @@ impl Left {
         self.0.last()?;
       }
     }
-    self.put_back(&here, kept, chooses);
-    Some(())
-  }
-
-  /// Passes a command whose `n` arguments are the branches it chooses from.
-  fn pass_branches(&mut self, n: usize) -> Option<()> {
-    let here = self.0.clone();
-    let mut kept = Vec::new();
-    for _ in 0..n {
-      let before = self.0.len();
-      self.argument()?;
-      kept.push(self.0.len()..before);
-    }
-    self.put_back(&here, kept, true);
-    Some(())
-  }
-
-  /// The arguments `kept`, which stand so in `here`, are read next; as the branches of a conditional where it `chooses`.
-  fn put_back(&mut self, here: &[(Token, u8)], kept: Vec<std::ops::Range<usize>>, chooses: bool) {
-    let chooses = chooses && kept.len() > 1;
-    for (after, argument) in kept.into_iter().rev().enumerate() {
-      if chooses {
-        let end = if after == 0 { "\\fi" } else { "\\else" };
-        self.0.push((T_CS!(end), 0));
-      }
+    for argument in kept.into_iter().rev() {
       self.0.extend_from_slice(&here[argument]);
     }
-    if chooses {
-      self.0.push((T_CS!("\\iftrue"), 0));
-    }
+    Some(())
+  }
+
+  /// As [`Self::pass_arguments`], of a command with `n` plain arguments.
+  fn pass_plain_arguments(&mut self, n: usize) -> Option<()> {
+    let here = self.0.clone();
+    self.arguments(n)?;
+    self.0 = here;
+    Some(())
   }
 
   /// The command `\csname <characters>\endcsname` names.
