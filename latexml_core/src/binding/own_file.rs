@@ -1023,44 +1023,36 @@ pub(super) fn adds_nothing(text: &str, file: &str) -> bool {
 /// The code lines TeX reads of `text` without what names and dates the file (`\Provides…`, `\NeedsTeXFormat`, and the macros
 /// `\GetFileInfo` names, doc.sty's `\filedate`), and the definitions of those macros. A comment goes, its `%` stays: it ends the line.
 fn undated_code(text: &str) -> (String, Vec<String>) {
+  static COMMENT: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?m)((?:^|[^\\])(?:\\\\)*%).*$").expect("a valid pattern"));
   static NAMES: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(concat!(
       r"\\ProvidesExpl(?:Class|Package|File)(?:[\s%]*\{[^{}]*\}){1,4}",
       r"|\\(?:Provides(?:Class|Package|File)|NeedsTeXFormat)[\s%]*\{[^{}]*\}(?:[\s%]*\[[^\]]*\])?",
-      r"|\\def\s*\\file(?:date|version|info)\s*\{[^{}]*\}",
     ))
     .expect("a valid pattern")
   });
-  let code: Vec<&str> = text
+  static DATES: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"\\def\s*\\file(?:date|version|info)\s*\{[^{}]*\}").expect("a valid pattern")
+  });
+  let read: Vec<&str> = text
     .split(['\n', '\r'])
     .take(read_code_lines(text).len())
-    .map(uncommented)
     .collect();
-  let code = code.join("\n");
-  let dates = NAMES
+  let read = read.join("\n");
+  let code = COMMENT.replace_all(&read, "$1");
+  let dates = DATES
     .find_iter(&code)
-    .map(|found| found.as_str().to_string())
-    .filter(|found| found.starts_with("\\def"))
+    .map(|date| date.as_str().to_string())
     .collect();
-  let undated = NAMES.replace_all(&code, "");
+  let unnamed = NAMES.replace_all(&code, "");
+  let undated = DATES.replace_all(&unnamed, "");
   let lines: Vec<&str> = undated
     .lines()
     .map(str::trim)
     .filter(|line| !matches!(*line, "" | "%"))
     .collect();
   (lines.join("\n"), dates)
-}
-
-/// `line` up to its first `%` that no backslash escapes, that one included.
-fn uncommented(line: &str) -> &str {
-  let mut escaped = false;
-  for (at, c) in line.char_indices() {
-    if c == '%' && !escaped {
-      return &line[..=at];
-    }
-    escaped = c == '\\' && !escaped;
-  }
-  line
 }
 
 /// The lines of `text` TeX reads as code, trimmed, the empty ones left out.

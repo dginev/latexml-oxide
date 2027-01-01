@@ -7559,13 +7559,10 @@ pub(super) fn version_in_text(text: &str) -> Option<String> {
   let Some(declared) = declared_text(text).filter(|declared| !declared.is_empty()) else {
     return Some(String::new());
   };
-  // (`\space` as `\ `, which no letter of the macro's text after it can lengthen: beton.sty's `\space\fileversion`)
-  expand_declared(
-    &MACRO.replace_all(&declared, |cs: &regex::Captures| match &cs[1] {
-      "\\space" => "\\ ".to_string(),
-      name => macro_in_text(text, name).unwrap_or_else(|| cs[0].to_string()),
-    }),
-  )
+  // (another macro keeps a space, so that no letter after it lengthens its name: beton.sty's `\space\fileversion`)
+  expand_declared(&MACRO.replace_all(&declared, |cs: &regex::Captures| {
+    macro_in_text(text, &cs[1]).unwrap_or_else(|| s!("{} ", &cs[1]))
+  }))
 }
 
 /// The `[<date> <version> <info>]` a package or class declares with
