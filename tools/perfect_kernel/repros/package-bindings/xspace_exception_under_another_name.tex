@@ -1,0 +1,17 @@
+% mechanism: xspace.sty:114-123 compares what follows with each exception by `\ifx`, so a command `\let` to one is one; a
+%   command that merely prints nothing (`\rel`, `\emp`) is none
+% oracle:  pdflatex 0 errors: "Ours1 a. Ours2 b. Oursc. Ours d. Ours e. Ours f."
+% engines: rust MAIN1784: "Ours 1", "Ours 2", "Ours c"; Perl compares names (xspace.sty.ltxml:27-34)
+% expect:  0 errors, the spaces of pdflatex
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `Ours<note `
+% row:     has `b. Oursc. Ours d. Ours e. Ours f.</p>`
+\documentclass{article}
+\usepackage{xspace}
+\newcommand\ours{Ours\xspace}
+\let\fn\footnote \let\fm\footnotemark \let\itc\/ \let\spc\space \let\rel\relax \def\emp{}
+\begin{document}
+\ours\fn{x} a. \ours\fm{} b. \ours\itc c. \ours\spc d. \ours\rel e. \ours\emp f.
+\end{document}

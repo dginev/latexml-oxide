@@ -1,0 +1,13 @@
+% mechanism: xspace.sty:106-109 `\expandafter\@xspace` expands a `\protected` macro too, and the kernel's `\empty`, `\string`
+%   and `\csname`; ours expands conditionals, `\expandafter` and the document's or a raw file's unprotected macros
+% oracle:  pdflatex 0 errors: "Ours. Ours. Ours. Ours."
+% engines: rust MAIN1784 and STANDIN2: "Ours . Ours . Ours . Ours ."
+% expect:  "Ours." four times
+% status:  RED (row XSPACEEXPAND)
+\documentclass{article}
+\usepackage{xspace}
+\newcommand\ours{Ours\xspace}
+\protected\def\pdot{.}
+\begin{document}
+\ours\pdot{} \ours\empty. \ours\string. \ours\csname pdot\endcsname
+\end{document}

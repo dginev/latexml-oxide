@@ -210,7 +210,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\lx@sv@institute@email{} Semiverbatim:typeset",
-    "\\lx@add@email[label={fuzzy:#1},name={\\emailname: }]{\\lx@address@textfont{#2}}"
+    "\\lx@add@email[label={fuzzy:#1},name={\\emailname: }]{\\lx@address@textfont{#2\\lx@empty}}"
   );
   // A labelled piece's text, without the `\at` sentinel `\lx@sv@institute` appended (the `Until:\done` part keeps it):
   // `\at` is `\relax` here, but a document may define its own (`\newcommand\at[2]{\left.#1\right|_{#2}}`, allowed as
@@ -261,12 +261,24 @@ LoadDefinitions!({
     "\\lx@request@frontmatter@annotation[affiliation]{#1}"
   );
 
-  // \email should be used within \institute, (but CAN be used anywhere; it only formats); svjour3 sets the address
-  // in the current font (svjour3.cls:303 `\emailname: #1`), as svmult's prints (2101.02062, 1901.06371)
+  // `\email` (in `\institute`, or anywhere) sets the address in the current font, unbraced: svjour3.cls:303, svmult.cls:2304
+  // (2101.02062, 1901.06371); a last command reads on, here `\lx@empty` (`\email\texttt{…}`: 0910.4836, 0910.4865,
+  // 1104.4874, 1912.10952, 2106.08878, 2209.14271).
   DefMacro!(
     "\\email Semiverbatim:typeset",
-    "\\lx@add@email[name={\\emailname: }]{\\lx@address@textfont{#1}}"
+    "\\lx@add@email[name={\\emailname: }]{\\lx@address@textfont{#1\\lx@empty}}"
   );
+  // (braced, where a last command errs: svjour.cls:256 `{e-mail: \tt#1}`, svproc.cls:915 `{\tt#1}`, 2010.10850, 2307.08888)
+  if class_loaded("svjour") || class_loaded("svproc") {
+    DefMacro!(
+      "\\email Semiverbatim:typeset",
+      "\\lx@add@email[name={\\emailname: }]{\\lx@address@textfont{#1}}"
+    );
+    DefMacro!(
+      "\\lx@sv@institute@email{} Semiverbatim:typeset",
+      "\\lx@add@email[label={fuzzy:#1},name={\\emailname: }]{\\lx@address@textfont{#2}}"
+    );
+  }
 
   // Are these actually defined in svjour?
   DefMacro!(

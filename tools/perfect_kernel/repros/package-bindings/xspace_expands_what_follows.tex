@@ -1,0 +1,34 @@
+% mechanism: xspace.sty:92-111 `\@xspace` expands an expandable token behind it and looks again (`\fi`, `\else`, the
+%   document's macros), and its exceptions (:47-52) hold braces under a name, `\footnote` and `\textit`'s `\check@icr`
+% oracle:  pdflatex 0 errors: "Ours. Ours word, Oursg, Ours ,x.", "Ours. Ours, Ours.", "Ours. Ours, Ours q.", "Ours. Ours1 q.",
+%          "Ours q Ours [1] Ours x." (an optional argument and a robust command end the expansion: a space)
+% engines: rust MAIN1784: "Ours .", "Ours ,", "Ours 1"; Perl reads one token (xspace.sty.ltxml:27-34)
+% expect:  0 errors, the spaces of pdflatex
+% status:  RED (MAIN1784) -> GREEN (STANDIN2)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>Macros: Ours. Ours word, Ours<text font="italic">g</text>, Ours ,x.</p>`
+% row:     has `<p>Switches: Ours. Ours, Ours.</p>`
+% row:     has `<p>Fonts: <text font="italic">Ours</text>. <emph font="italic">Ours</emph>, <text font="bold">Ours</text> q.</p>`
+% row:     has `Signs: Ours. Ours<note mark="1" role="footnotemark"`
+% row:     has `Robust: Ours <text font="bold">q</text> Ours <cite`
+\documentclass{article}
+\usepackage{xspace}
+\newcommand\ours{Ours\xspace}
+\newcommand\period{.}
+\newcommand\word{word}
+\newcommand\ital[1]{{\itshape #1}}
+\newcommand\opt[1][x]{,#1}
+\let\point=.
+\begin{document}
+Macros: \ours\period{} \ours\word, \ours\ital{g}, \ours\opt.
+
+Switches: \ifnum1=1 \ours\fi. \ifnum1=1 \ours\else no\fi, \bgroup\ours\egroup.
+
+Fonts: \textit{\ours}. \emph{\ours}, \textbf{\ours} q.
+
+Signs: \ours\point{} \ours\footnotemark{} q.
+
+Robust: \ours\textbf{q} \ours\cite{k} \ours$x$.
+\begin{thebibliography}{9}\bibitem{k} K.\end{thebibliography}
+\end{document}

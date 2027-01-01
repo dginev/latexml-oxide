@@ -1,0 +1,42 @@
+% mechanism: latex.ltx:16028, :16143: every list whose `\makelabel` adds no brace sets a token after the label in the label's
+%   box: `description` (enumitem's `\newlist` too), `list`, `trivlist`, nested, in a minipage, a theorem, a cell
+% oracle:  pdflatex 0 errors: "A() a B¡¿ b Ours c D d E() e F¡¿ f G() g H¡¿ h I() i 1. j K() k L l • m N() n Theorem 1 O() o P() p"
+% engines: rust MAIN1784: 22 errors, every "()" and "¡¿" lost
+% expect:  0 errors; `\ours`'s `\xspace` puts its space in the box, as in TeX
+% status:  RED (MAIN1784) -> GREEN (STANDIN2); the `L`, `•` and `1.` items are the controls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag><text font="bold">A()</text></tag>`
+% row:     has `<tag><text font="bold">B¡¿</text></tag>`
+% row:     has `<tag><text font="bold">Ours </text></tag>`
+% row:     has `<tag><text font="bold">D</text></tag>`
+% row:     has `<tag><text font="bold">E()</text></tag>`
+% row:     has `<tag><text font="bold">F¡¿</text></tag>`
+% row:     has `<tag><text font="bold">K()</text></tag>`
+% row:     has `<tag><text font="bold">N()</text></tag>`
+% row:     has `<tag><text font="bold">O()</text></tag>`
+% row:     has `<tag><text font="bold">P()</text></tag>`
+% row:     has `<tag>G()</tag>`
+% row:     has `<tag>H¡¿</tag>`
+% row:     has `<tag>I()</tag>`
+% row:     has `<tag>1.</tag>`
+% row:     has `<tag>L</tag>`
+% row:     has `<tag>•</tag>`
+\documentclass{article}
+\usepackage{enumitem,xspace}
+\newcommand\one[1]{(#1)}
+\DeclareRobustCommand\rob[1]{<#1>}
+\newcommand\ours{Ours\xspace}
+\newlist{terms}{description}{2}\setlist[terms]{leftmargin=1em}
+\newtheorem{thm}{Theorem}
+\begin{document}
+\begin{description}\item[A\one] a \item[B\rob] b \item[\ours] c \item[D] d\end{description}
+\begin{terms}\item[E\one] e \begin{terms}\item[F\rob] f\end{terms}\end{terms}
+\begin{list}{}{}\item[G\one] g \item[H\rob] h\end{list}
+\begin{trivlist}\item[I\one] i\end{trivlist}
+\begin{enumerate}\item j \begin{description}\item[K\one] k\end{description}\end{enumerate}
+\begin{itemize}\item[L] l \item m\end{itemize}
+\noindent\begin{minipage}{5cm}\begin{description}\item[N\one] n\end{description}\end{minipage}
+\begin{thm}\begin{description}\item[O\one] o\end{description}\end{thm}
+\begin{tabular}{p{5cm}}\begin{description}\item[P\one] p\end{description}\end{tabular}
+\end{document}

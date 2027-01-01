@@ -1,0 +1,14 @@
+% mechanism: paralist.sty:219, :233, :296, :310 `\def\makelabel##1{##1}`: no brace after the label of a compact or
+%   as-paragraph list; ours opens them as `itemize` and `enumerate`, whose label is braced (latex.ltx:16061, :16072)
+% oracle:  pdflatex 0 errors: "A() a B() b C() c"
+% engines: rust MAIN1784 and STANDIN2: 6 errors, "A a B b C c"
+% expect:  0 errors, the labels whole
+% status:  RED (row STANDINLISTS)
+\documentclass{article}
+\usepackage{paralist}
+\newcommand\one[1]{(#1)}
+\begin{document}
+\begin{compactenum}\item[A\one] a\end{compactenum}
+\begin{compactitem}\item[B\one] b\end{compactitem}
+\begin{asparaitem}\item[C\one] c\end{asparaitem}
+\end{document}

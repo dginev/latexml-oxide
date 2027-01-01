@@ -185,12 +185,10 @@ LoadDefinitions!({
   // informs4.cls:1377-1387 (informs3.cls:1412-1422): `{Trivlist}`, a trivlist without the space around it (3 papers:
   // 1408.4711), on which the class's `\proof` is built; the spacing is print layout.
   RawTeX!(r"\let\Trivlist\trivlist\let\endTrivlist\endtrivlist");
-  // informs4.cls:1829-1830 (informs3.cls:1864-1865) `\def\proof#1{\Trivlist\item[\hspace*{1em}\hskip\labelsep{\it #1
-  // \enskip }]…}`: the proof's head is its argument, in italics, as written (`\proof{Proof.}`, `\begin{proof}{Proof of
-  // Theorem 1.}` — 229 and 87 of the 456 inventory papers), and no end mark (the papers write `\Halmos`). amsthm's
-  // proof took the argument as its first text: "Proof. Proof." (1301.2609). A constructor pair, as autart's `{pf}`
-  // (autart_cls.rs): the body stays in the mode around it.
-  RawTeX!(r"\def\proof#1{\lx@informs@proof{{\itshape #1}}}");
+  // informs4.cls:1829-1830, informs3.cls:1864 `\def\proof#1{\Trivlist\item[…{\it #1\enskip }]…}`: the head is the argument
+  // (amsthm's took it as text: 1301.2609), `\lx@empty` the `\enskip` a lone command reads (`\begin{proof}\textbf{Proof.}`:
+  // 1810.09062, 2204.02954). No end mark (`\Halmos` is the papers'); a constructor pair, as autart's `{pf}`.
+  RawTeX!(r"\def\proof#1{\lx@informs@proof{{\itshape #1\lx@empty}}}");
   DefConstructor!(
     "\\lx@informs@proof{}",
     "<ltx:proof><ltx:title>#1</ltx:title>"
