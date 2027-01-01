@@ -1,0 +1,28 @@
+% witness: 0909.3056, 1611.06697, 1507.02405; the form of subeqnarray's manual (subeqnarray-sample.tex)
+% oracle:  TeX steps the sub-number at the end of the row above (`\@@subeqncr`), so `\thesubequation` is the coming row's;
+%          pdflatex (TL 2025) 0 `!`, "See 1a, 1b, 1c; 3, 4."
+% expect:  0 errors; every label names the row it stands in, at its start or its end
+% status:  GREEN (MAIN080, MAIN1756), control for the lookup by number of an amsmath display
+% requires: subeqnarray.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:a" xml:id="S0.E1.1">`
+% row:     has `<equation labels="LABEL:b" xml:id="S0.E1.2">`
+% row:     has `<equation labels="LABEL:c" xml:id="S0.E1.3">`
+% row:     has `<equation labels="LABEL:d" xml:id="S0.E3">`
+% row:     has `<equation labels="LABEL:e" xml:id="S0.E4">`
+\documentclass{article}
+\usepackage{subeqnarray}
+\begin{document}
+\begin{subeqnarray}
+\slabel{a} x &=& 1 \\
+\slabel{b} y &=& 2 \\
+z &=& 3 \slabel{c}
+\end{subeqnarray}
+\begin{equation} u = v \end{equation}
+\begin{eqnarray}
+\slabel{d} x &=& 1 \\
+\slabel{e} y &=& 2
+\end{eqnarray}
+See \ref{a}, \ref{b}, \ref{c}; \ref{d}, \ref{e}.
+\end{document}

@@ -1,0 +1,20 @@
+% witness: none (form row; no-regression control of `amsmath_gather_label_emptied_by_a_display_in_a_box`)
+% oracle:  ntheorem's `[thmmarks]` makes `\[` a `$$` of its own (ntheorem.sty:85), which empties nothing; pdflatex (TL 2025) 0 `!`, "See 2."
+% expect:  a stays on its row, which prints the section's 2
+% status:  GREEN (MAIN1756 and AMSLABELRULE)
+% preload: ar5iv.sty
+% requires: ntheorem.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:a" xml:id="S2.Ex2">`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage[amsmath,thmmarks]{ntheorem}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{gather*}
+x \label{a} \begin{minipage}{3cm}text \[ z = 2 \] text\end{minipage}
+\end{gather*}
+See \ref{a}.
+\end{document}

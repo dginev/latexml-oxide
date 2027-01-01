@@ -19571,7 +19571,8 @@ never reads the aux file back, so every `\ref`/`\eqref` to an `\slabel` dangles 
 See (\ref{bl}).      % pdflatex "See (1a)."; Perl a dangling reference
 ```
 
-Fixed in Rust (80f): subeqnarray_sty.rs makes `\slabel` the row's `\label` (each row is a subnumbered equation),
+Fixed in Rust (80f): subeqnarray_sty.rs makes `\slabel` the row's `\label` (each row is a subnumbered equation), in an
+amsmath display that of the equation above (OD 1647),
 locked over the raw file. Repro cross-references/subeqnarray_slabel_names_the_row; guard
 `perfect_kernel_batch80a::a_subeqnarray_slabel_names_the_row`.
 

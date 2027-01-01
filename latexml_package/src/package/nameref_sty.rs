@@ -42,8 +42,12 @@ LoadDefinitions!({
   DefMacro!("\\Nameref", "\\nameref"); //\def\Nameref#1{‘\nameref{#1}’ on page~\pageref{#1}}
   DefMacro!("\\Sectionformat{}{}", "#1");
   DefMacro!("\\Ref", "\\ref"); // can be improved if "varioref.sty" is loaded?
-  //The original nameref docs say: "Overload an AMS LaTEX command, which uses \newlabel. Sigh!"
-  DefMacro!("\\slabel", "\\label");
+  // "Overload an AMS LaTEX command, which uses \newlabel. Sigh!", only where one exists (nameref.sty:152-153; KPE 1749):
+  // 1810.12343 defines its own symbol, 1006.4955 uses one it never defines, an Error in TeX too. subeqnarray's is
+  // already the one nameref writes (:154-176, `\thesubequation`).
+  if is_defined("\\slabel") && !package_loaded("subeqnarray") {
+    DefMacro!("\\slabel", "\\label");
+  }
   // We can improve if we had \vpageref
   DefMacro!("\\vnameref", "\\nameref");
   // nameref.sty:189-192, defined unconditionally: the title-capture hook. The

@@ -811,6 +811,39 @@ pub fn display_labels_wait_for_a_tag() {
   assign_value(RAW_REFSTEP_DISPLAY_WAITS, true, Some(Scope::Local));
 }
 
+/// The rows of `{gather}`: their own `\label` is made on its row, but amsmath's `\df@label` keeps it
+/// until the tag, so a `\[` or `{equation}` in the display empties it. Local to the display.
+const RAW_REFSTEP_DISPLAY_EMPTIABLE: &str = "raw_refstep_display_emptiable";
+
+/// The display starting now is a `{gather}` ([`display_label_may_be_emptied`]). Called after
+/// [`hold_raw_refstep_for_display`].
+pub fn display_labels_may_be_emptied() {
+  assign_value(RAW_REFSTEP_DISPLAY_EMPTIABLE, true, Some(Scope::Local));
+}
+
+/// The label the display's own `\label` is making ([`mark_display_label`]) is lost if a `\[` or `{equation}` follows it
+/// before the row's tag (amsmath.sty:2800, :2817; math9912133).
+pub fn display_label_may_be_emptied() -> bool {
+  lookup_bool(RAW_REFSTEP_DISPLAY_LABEL)
+    && lookup_bool(RAW_REFSTEP_DISPLAY_EMPTIABLE)
+    && matches!(lookup_value(RAW_REFSTEP_DISPLAY), Some(Stored::Bool(true)))
+}
+
+/// Internal attribute of an align-family or `{gather}` group: the `\[` and `{equation}` in it do not empty its label.
+pub const LABEL_KEPT_ATTRIBUTE: &str = "_label_kept_past_inner_displays";
+
+/// Set by the binding of AMS-LaTeX 1.x's amstex.sty.
+const DISPLAY_LABELS_AT_ONCE: &str = "display_labels_at_once";
+
+/// The displays are AMS-LaTeX 1.x's (amstex.sty, under `\documentstyle`), whose `\label` writes `\@currentlabel` where
+/// it stands (amstex.sty:218-222, no `\df@label`), as the kernel's `{eqnarray}` does.
+pub fn set_display_labels_at_once() {
+  assign_value(DISPLAY_LABELS_AT_ONCE, true, Some(Scope::Global));
+}
+
+/// Whether [`set_display_labels_at_once`] holds: the display keeps the `\label` it finds.
+pub fn display_labels_at_once() -> bool { lookup_bool(DISPLAY_LABELS_AT_ONCE) }
+
 /// The label the display's own `\label` is making ([`mark_display_label`]) waits for the next tagged row of an
 /// align-family display ([`display_labels_wait_for_a_tag`]); a paragraph box in it ([`leave_display_for_parbox`])
 /// labels at once.

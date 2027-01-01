@@ -1,0 +1,24 @@
+% witness: none (form rows); the rows SUBEQNARRAYLABEL, SILENTWRONGREF, DISPLAYMATHTAG
+% oracle:  `\label` in `{subeqnarray}` names the group; its sub-number is stepped after the last row, not after a
+%          `\nonumber` row; `{gather}` labels on its `\notag` rows too (amsmath.sty:1624); `{displaymath}` is `\[`,
+%          so it takes `\tag`; `{multline}` steps at its last line (:2645). pdflatex (TL 2025) 0 `!`: sl1 sl2 1, sl3
+%          1c, sl4 2b, ss1 ss2 3a, ss3 3, gn1 2, gn2 3, dm1 T, mn1 3.
+% expect:  these numbers; ours: sl1 1a, sl2 1b, sl3 1, sl4 2a, ss3 3a, gn1 gn2 4, dm1 2, mn1 5
+% status:  RED (MAIN080, MAIN1756, AMSLABELRULE alike; no errors)
+% preload: ar5iv.sty
+% requires: subeqnarray.sty
+\documentclass{article}
+\usepackage{amsmath,subeqnarray}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{subeqnarray} \label{sl1} x &=& 1 \\ y &=& 2 \label{sl2} \end{subeqnarray}\slabel{sl3}
+\begin{subeqnarray} x &=& 1 \\ y &=& 2 \nonumber\slabel{sl4} \end{subeqnarray}
+\begin{subeqnarray*} x &=& 1 \slabel{ss1} \\ \slabel{ss2} y &=& 2 \label{ss3} \end{subeqnarray*}
+\begin{gather} x = 1 \notag\label{gn1} \\ y = 2 \label{gn2} \end{gather}
+\begin{displaymath} x = 1 \tag{T}\label{dm1} \end{displaymath}
+\begin{multline} \slabel{mn1} x \\ = 1 \end{multline}
+
+See sl1=\ref{sl1}; sl2=\ref{sl2}; sl3=\ref{sl3}; sl4=\ref{sl4}; ss1=\ref{ss1}; ss2=\ref{ss2}; ss3=\ref{ss3};
+gn1=\ref{gn1}; gn2=\ref{gn2}; dm1=\ref{dm1}; mn1=\ref{mn1};
+\end{document}

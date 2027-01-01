@@ -1,0 +1,20 @@
+% witness: none (form row)
+% oracle:  `{gather}` keeps the label in `\df@label` too until its tag, and the `\[` empties it (amsmath.sty:2800, :2817); pdflatex (TL 2025) 0 `!`, "See ?? and 1."
+% expect:  a is on no row (it named the first), b on its own
+% status:  RED (MAIN1756: a on the first row, no error) -> GREEN (AMSLABELRULE)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `labels="LABEL:a`
+% row:     has `<equation labels="LABEL:b" xml:id="S2.E1"> <tags> <tag>(1)</tag> <tag role="refnum">1</tag> </tags>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+\section{One}
+\section{Two}
+\begin{gather}
+\label{a} \begin{minipage}{3cm}\[ z = 2 \]\end{minipage} \\
+y = 2 \label{b}
+\end{gather}
+See \ref{a} and \ref{b}.
+\end{document}
