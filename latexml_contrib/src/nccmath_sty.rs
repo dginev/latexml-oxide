@@ -10,4 +10,11 @@ LoadDefinitions!({
 \newcommand*{\lx@nccmath@eqs}[1]{\@ifnextchar[{\lx@nccmath@eqs@{#1}}{\lx@nccmath@eqs@{#1}[]}}
 \long\def\lx@nccmath@eqs@#1[#2]#3{\begin{#1}#3\end{#1}\ignorespaces}"
   );
+  // Its eqnarray ends a row with amsmath's `\\` (`\Let@`, nccmath.sty:393-395; amsmath.sty:1174-1180), which looks for a
+  // `[` without skipping a space: `\\ [\Theta]` starts the next row (2508.19732).
+  RawTeX!(
+    r"\let\lx@nccmath@newline\lx@eqnarray@newline
+\def\lx@eqnarray@newline{\@ifstar\lx@nccmath@cr\lx@nccmath@cr}
+\def\lx@nccmath@cr{\new@ifnextchar[\lx@nccmath@newline{\lx@nccmath@newline[\z@]}}"
+  );
 });
