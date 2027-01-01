@@ -5,6 +5,11 @@ v0.8.2:
   - ALPHABETBEFOREAMP — [binding] `\Bbb &` at the start of an array cell in LaTeX 2e (pdflatex 101 `!`) is no Error now, as
     `\mathbb &` and `a\Bbb &` already were: an alphabet with no argument before `&`, `\\` or `$` is silent. The structure is
     right. Minimal: `\usepackage{amssymb}` then `$\begin{array}{cc}\Bbb&b\end{array}$`; no paper seen; 1
+  - REVTEX209BBB — [binding] `\documentstyle[aps,amssymb]{revtex}`, `$\Bbb{R}$ and $x{\Bbb} C$`: 6 Errors and the `C` is lost, 0 in
+    0.8.0. `revsymb_sty.rs` has a `\Bbb{}` of its own, which does not read as amsfonts' (`ObsoleteAlphabet`). TeX Live has no
+    `revtex.cls`: read RevTeX 3.1's own `\Bbb` first (arXiv's old trees have it). No paper of 468 searched; 1
+  - ACCENTINTEXTTWICE — [diagnostics] `A \hat x Z` under amsmath gives amsmath's Error (:829) and our older Warning for one fault;
+    in a `\section` title the Error comes twice. The Warning should give way where the Error was raised; 1
 
 LONG_TAIL:
 
@@ -24,5 +29,8 @@ LONG_TAIL:
 
 ## Closes
 
+- MATHACCENT — H (an alphabet of LaTeX 2.09 alone after its first use), I (amsmath's accents have no parameter), J (an accent
+  last in an accent): the nine papers have 0.8.0's Errors again. Guards: the rows of `fonts-nfss/alphabet_alone_*` and
+  `ams-internals/{accent_last_in_an_accent_has_an_empty_nucleus,accents_command_copied_under_another_name,mathaccentv_*}`.
 - EDEFHATMESSAGE — `\edef\x{\hat}` names `\mathaccentV`, as TeX does (OD 1310). The rows of
   `ams-internals/accent_in_a_plain_edef_errs_CONTROL` hold the count, TeX's 4; the name was read in the log.

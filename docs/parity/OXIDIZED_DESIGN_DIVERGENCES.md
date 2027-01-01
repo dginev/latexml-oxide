@@ -29031,7 +29031,7 @@ errs ("Argument of \mathaccentV has an extra }", 4 `!`).
 :758, for amsmath's 11 accents. `\mathaccentV` reads the accentee (:811). With an accent's own name and slot it is
 LaTeXML's accent over that argument (`\lx@ams@accent`, through #721's reader), from `\hat` or written out; with another
 slot it is amsmath's `\mathaccent` (a document's `\mathaccentV{bar}0xx`, 1503.00176); outside math it gives amsmath's
-error (:829). So a copy of accents.sty that expands `\grave␣` in an `\xdef` gets what it gets from amsmath (1310.4568,
+error (:829). A document's own `\def\mathaccentV` is what every accent then calls, with TeX's errors. So a copy of accents.sty that expands `\grave␣` in an `\xdef` gets what it gets from amsmath (1310.4568,
 22 Errors → 0), and an accent that stands last in another accent's argument has an empty nucleus, as `\macc@nested`
 gives it (1409.2586 `\tilde{\nabla\tilde}`). The undefine is required: the dump's `\hat␣` (latex.ltx's
 `\DeclareMathAccent`) would make `\MakeRobust` a no-op. `\Tilde`… are bound by `Let!` after them, each its own wrapper

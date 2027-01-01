@@ -2647,11 +2647,9 @@ LoadDefinitions!({
   Let!("\\Breve", "\\breve");
   Let!("\\Bar", "\\bar");
   Let!("\\Vec", "\\vec");
-  // amsmath.sty:811-831. With an accent's own name and slot, from `\hat` or written out (a revtex bibnote's `.bbl`:
-  // 2008.11212, 1309.7027, 2004.12163, 1811.07295), it is LaTeXML's accent (`\lx@ams@accent`). A document's own accent
-  // (`\edef\bar{\unexpanded{\protect\mathaccentV{bar}}\number\symboldoperators16}`; 1503.00176, 1710.11113) is, in math,
-  // the slot's accent in the family's font (:822), never the macro the name names, which is that `\bar` itself. The
-  // depth test and `\macc@nested` (:814-826) are left out: they change only TeX's kerning.
+  // amsmath.sty:811-831: LaTeXML's accent for an accent's own name and slot (`\lx@ams@accent`; bibnotes: 2008.11212,
+  // 1309.7027, 2004.12163, 1811.07295), else the slot's accent, never the macro so named (1503.00176, 1710.11113). The
+  // depth test (:814-826) is left out: but for the empty nucleus (:870) it changes only TeX's kerning.
   DefMacro!(
     "\\mathaccentV{}{}{}{}{}",
     "\\lx@ams@accent{#1}{#2}{#3}{#4}{#5}{\\ifmmode\\mathaccent\"\\accentclass@#2#3#4{#5}\\else\\expandafter\\nonmatherr@\\csname #1\\endcsname\\fi}"
