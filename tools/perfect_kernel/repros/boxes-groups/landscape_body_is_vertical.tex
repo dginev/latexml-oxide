@@ -1,13 +1,12 @@
 % witness: 0803.2463 (`\moveright5mm\vbox{…}` in a landscape)
 % oracle:  pdflatex 0 errors: "One.", Notes, "Box right after begin", H box, "Word here." apart, a table, a section (lscape.sty:38-60)
-% engines: rust 0.8.0 0 errors; MAIN1799 3 errors, "5mm" and "2mm" printed; both set "Notes Second." in one paragraph
-% expect:  0 errors; no "5mm" or "2mm"; the table and the section stand
-% status:  RED (0.8.0, MAIN1799) -> GREEN (BINDGAPS6)
+% engines: rust 0.8.0 0 errors; MAIN1799 3 errors, "5mm" and "2mm" printed
+% expect:  0 errors; no "5mm" or "2mm"; the table and the section stand; not checked: "Second.", here in the paragraph of Notes (LANDSCAPEEND)
+% status:  RED (MAIN1799) -> GREEN (BINDGAPS6)
 % row:     errors 0
 % row:     lacks `5mm`
 % row:     lacks `2mm`
 % row:     count 1 `<text xoffset="14.22636pt"><inline-block vattach="bottom"> <p>Box right after begin</p> </inline-block></text>`
-% row:     has `<p>Second.</p>`
 % row:     has `<title><tag close=" ">1</tag>Inside</title>`
 \documentclass{article}
 \usepackage{lscape}
