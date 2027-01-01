@@ -342,7 +342,7 @@ LoadDefinitions!({
 \def\inslogo@{}\def\logo@{}");
   // :515-543 `\endtopmatter`: what a document stored itself (math0312500), then its text in a hook (:526-542;
   // math9201256, math9204222). Only such text sets the front matter here, and out of the preamble, where `\par` does
-  // nothing (math0006230's e-mail is two lines).
+  // nothing (math0006230's e-mail is two lines); its font ends there, as `\document`'s `\tenpoint` has it (:549).
   DefPrimitive!("\\lx@amsppt@in@document", { AssignValue!("inPreamble" => false); });
   DefPrimitive!("\\lx@amsppt@hand@over", { unread(stored_topmatter()?); });
   RawTeX!(r"\newbox\lx@amsppt@titlebox \newbox\lx@amsppt@authorbox \newbox\lx@amsppt@affilbox
@@ -354,7 +354,7 @@ LoadDefinitions!({
   \lx@amsppt@box\authorbox@\lx@amsppt@authorbox{\lx@add@author{\unvbox\lx@amsppt@authorbox}}%
   \lx@amsppt@box\affilbox@\lx@amsppt@affilbox{\lx@add@affiliation{\unvbox\lx@amsppt@affilbox}}%
   \lx@amsppt@box\abstractbox@\lx@amsppt@abstractbox{\lx@add@abstract[name={}]{\unvbox\lx@amsppt@abstractbox}}}
-\def\lx@amsppt@hook#1{\ifx#1\relax\else\ifx#1\empty@\else \lx@amsppt@set@here#1\par\fi\fi}
+\def\lx@amsppt@hook#1{\ifx#1\relax\else\ifx#1\empty@\else \lx@amsppt@set@here#1\par\tenpoint\fi\fi}
 \def\lx@amsppt@set@here{\lx@amsppt@in@document\lx@frontmatterhere}
 \def\endtopmatter{\lx@amsppt@deliver \lx@amsppt@hook\pretitle \lx@amsppt@hook\preauthor
   \lx@amsppt@hook\preaffil \lx@amsppt@hook\predate \lx@amsppt@hook\preabstract \lx@amsppt@hook\prepaper}
