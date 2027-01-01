@@ -1,0 +1,19 @@
+% mechanism: REVTeX's Reviews of Modern Physics style sets the date in a paragraph (apsrmp4-2.rtx:75-80), its other
+%            societies and journals in an \hbox (display_in_a_revtex_date_still_errs_CONTROL)
+% witness: synthetic
+% oracle:  pdflatex (TeX Live 2025) 0 errors, the formula on a line of its own
+% engines: rust MAIN1784 1 error, the formula text; 0.8.0 right
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<date role="creation">May <inline-block> <equation xml:id="S0.Ex1"> <Math mode="display" tex="x=1" text="x = 1" xml:id="S0.Ex1.m1">`
+% row:     has `</Math> </equation> <p>words</p> </inline-block></date>`
+\documentclass[rmp]{revtex4-2}
+\begin{document}
+\title{Title words}
+\author{Ann Able}
+\affiliation{Univ A}
+\date{May \[x=1\] words}
+\maketitle
+Body words.
+\end{document}

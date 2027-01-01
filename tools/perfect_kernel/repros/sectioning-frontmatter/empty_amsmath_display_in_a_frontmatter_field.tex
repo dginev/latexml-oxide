@@ -1,0 +1,23 @@
+% mechanism: as in empty_display_in_a_frontmatter_field, for amsmath's `\[`, an {equation*} (amsmath.sty:2950), in a title,
+%            inside a font command and in the {IEEEkeywords} environment; in an abstract the display parts the paragraph
+% witness: synthetic
+% oracle:  pdflatex (TeX Live 2025) 0 errors
+% engines: rust MAIN1784 and 0.8.0 no error, title and keywords in ltx:inline-blocks
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold"><text font="medium"> Big </text>Title words</title>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abs one</p> <p>abs two</p> </abstract>`
+% row:     has `<keywords name="Index Terms: ">Key one key two</keywords>`
+% row:     lacks `<inline-block`
+% row:     lacks `<equation`
+\documentclass[journal]{IEEEtran}
+\usepackage{amsmath}
+\begin{document}
+\title{\[ \vspace{-2cm} \] Big \textbf{Title \[ \] words}}
+\author{Ann Able}
+\maketitle
+\begin{abstract}Abs one \[ \vspace{1mm} \] abs two\end{abstract}
+\begin{IEEEkeywords}Key one \[ \vspace{1mm} \] key two\end{IEEEkeywords}
+Body words.
+\end{document}

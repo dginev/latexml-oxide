@@ -1,0 +1,21 @@
+% mechanism: a display that prints nothing, a way to move the title up, builds nothing: no equation, and no ltx:inline-block
+%            around what follows it
+% witness: hep-ph0205172, hep-ph0107327, hep-th0312249, 0902.1775
+% oracle:  pdflatex (TeX Live 2025) 0 errors, "Rep 1", "Rep 2" and "Big Title" with no formula between them
+% engines: rust MAIN1784 4 errors, the title flat; 0.8.0 no error, the title's lines in an ltx:inline-block that overlap
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title> Rep 1 Rep 2 Big Title </title>`
+% row:     has `<date role="creation">May 2026</date>`
+% row:     lacks `<inline-block`
+% row:     lacks `<equation`
+% row:     lacks `role="thanks"`
+\documentclass{article}
+\begin{document}
+\title{\[ \vspace{-2cm} \] \noindent\hfill\hbox{\rm Rep 1} \vskip 1pt \noindent\hfill\hbox{\rm Rep 2} \vskip 10pt Big Title $$ \vspace{1cm} $$\thanks{\[ \]}}
+\author{Ann Able}
+\date{May 2026\[ \vspace{1cm} \]}
+\maketitle
+Body words.
+\end{document}

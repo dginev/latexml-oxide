@@ -1,6 +1,6 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
-use crate::{acknowledgements::headed_by, prelude::*};
+use crate::{acknowledgements::headed_by, engine::base_utilities::FIELD_IN_HBOX, prelude::*};
 
 /// This binding's frontmatter conventions (the observer's, OXIDIZED_DESIGN_DIVERGENCES #837), declared at its load
 /// (`declare_frontmatter_conventions`, user ruling 2026-10-28: each binding declares its own):
@@ -1051,7 +1051,12 @@ pub(crate) fn define_footnote_symbols(post: &str) -> Result<()> {
   {
     return Ok(());
   }
-  let (society, _) = selected_journal(post)?;
+  let (society, journal) = selected_journal(post)?;
+  // (every society prints the date `\hbox\bgroup(`…, where a display is illegal: aps4-2.rtx:227, aip4-2.rtx:300,
+  // sor4-2.rtx:263, aps.rtx:173; but `rmp`, apsrmp4-2.rtx:75-80)
+  if society != "apsrmp" && journal != "rmp" {
+    assign_value(&s!("{FIELD_IN_HBOX}ltx:date"), true, Some(Scope::Global));
+  }
   let symbols = match (post, society.as_str()) {
     ("4-1", "aps") => 8,
     (_, "aps") => 15,

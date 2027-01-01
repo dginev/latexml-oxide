@@ -1,0 +1,33 @@
+% mechanism: a title, a date, a \thanks and a footnote of the title are paragraphs (article.cls:180-190), where `\[` and
+%            `$$` open a display (tex.web §1138); they were digested as an \hbox, where both are empty formulas
+% witness: 1603.00963, 1204.6096 (titles); `$$` synthetic
+% oracle:  pdflatex (TeX Live 2025) 0 errors, each formula on a line of its own, the equation in the body (1)
+% engines: rust MAIN1784 6 errors ("Attempt to end mode display_math"), the formulas text in text italic, those of `$$`
+%          too, without an error; 0.8.0 the `\[` ones right, the `$$` ones lost
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>Tone <inline-block> <equation xml:id="S0.Ex1"> <Math mode="display" tex="a=1" text="a = 1" xml:id="S0.Ex1.m1">`
+% row:     has `</Math> </equation> <p>ttwo <text font="bold">tthree</text></p> <equation xml:id="S0.Ex2"> <Math mode="display" tex="b=2" text="b = 2" xml:id="S0.Ex2.m1">`
+% row:     has `</Math> </equation> <p><text font="bold">tfour</text> tfive</p> <equation xml:id="S0.Ex3"> <Math mode="display" tex="c=3" text="c = 3" xml:id="S0.Ex3.m1">`
+% row:     has `</Math> </equation> <p>tsix</p> </inline-block></title>`
+% row:     has `<note class="ltx_note_frontmatter ltx_thanks_note" mark="‡" role="thanks">Aone <equation xml:id="S0.Ex7a"> <Math mode="display" tex="g=7" text="g = 7" xml:id="S0.Ex7.m1a">`
+% row:     has `</Math> </equation> atwo</note>`
+% row:     has `<date role="creation">Done <inline-block> <equation xml:id="S0.Ex8"> <Math mode="display" tex="h=8" text="h = 8" xml:id="S0.Ex8.m1">`
+% row:     has `</Math> </equation> <p>dtwo</p> <equation xml:id="S0.Ex9"> <Math mode="display" tex="i=9" text="i = 9" xml:id="S0.Ex9.m1">`
+% row:     has `</Math> </equation> <p>dthree</p> </inline-block></date>`
+% row:     has `<pubnote role="thanks">None <inline-block> <equation xml:id="S0.Ex4"> <Math mode="display" tex="d=4" text="d = 4" xml:id="S0.Ex4.m1">`
+% row:     has `</Math> </equation> <p>ntwo</p> <equation xml:id="S0.Ex5"> <Math mode="display" tex="e=5" text="e = 5" xml:id="S0.Ex5.m1">`
+% row:     has `</Math> </equation> <p>nthree</p> </inline-block></pubnote>`
+% row:     has `<pubnote>Fone <inline-block> <equation xml:id="S0.Ex6"> <Math mode="display" tex="f=6" text="f = 6" xml:id="S0.Ex6.m1">`
+% row:     has `</Math> </equation> <p>ftwo</p> </inline-block></pubnote>`
+\documentclass{article}
+\begin{document}
+\title{Tone \[a=1\] ttwo \textbf{tthree \[b=2\] tfour} tfive $$c=3$$ tsix\thanks{None \[d=4\] ntwo $$e=5$$ nthree}\footnote{Fone \[f=6\] ftwo}}
+\author{Ann Able\thanks{Aone \[g=7\] atwo}}
+\date{Done \[h=8\] dtwo $$i=9$$ dthree}
+\maketitle
+Body words
+\begin{equation}z\label{z}\end{equation}
+see \ref{z}.
+\end{document}

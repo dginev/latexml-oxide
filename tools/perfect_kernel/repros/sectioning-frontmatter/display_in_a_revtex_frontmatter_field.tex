@@ -1,0 +1,30 @@
+% mechanism: as in display_in_a_frontmatter_field, for REVTeX's affiliation, notes and keywords, paragraphs too
+%            (revtex4-2.cls `\frontmatter@affiliation@produce`); the date of its APS styles is an \hbox: see
+%            display_in_a_revtex_date_still_errs_CONTROL
+% witness: synthetic (shape of the q-bio affiliations of study titleabs_display)
+% oracle:  pdflatex (TeX Live 2025) 0 errors, each formula on a line of its own
+% engines: rust MAIN1784 4 errors, every formula text; 0.8.0 the `\[` ones right, the `$$` one lost
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<contact name="Alternate Affiliation: " role="altaffiliation">Lone <inline-block> <equation xml:id="S0.Ex1a"> <Math mode="display" tex="a=1" text="a = 1" xml:id="S0.Ex1.m1a">`
+% row:     has `</Math> </equation> <p>ltwo</p> </inline-block></contact>`
+% row:     has `<contact name="Affiliation: " role="affiliation">Uone <inline-block> <equation xml:id="S0.Ex2a"> <Math mode="display" tex="b=2" text="b = 2" xml:id="S0.Ex2.m1a">`
+% row:     has `</Math> </equation> <p>utwo</p> <equation xml:id="S0.Ex3a"> <Math mode="display" tex="c=3" text="c = 3" xml:id="S0.Ex3.m1a">`
+% row:     has `</Math> </equation> <p>uthree</p> </inline-block></contact>`
+% row:     has `<contact name="Thanks: " role="thanks">None <inline-block> <equation xml:id="S0.Ex4a"> <Math mode="display" tex="d=4" text="d = 4" xml:id="S0.Ex4.m1a">`
+% row:     has `</Math> </equation> <p>ntwo</p> </inline-block></contact>`
+% row:     has `<keywords name="Keywords: ">Kone <inline-block> <equation xml:id="S0.Ex5"> <Math mode="display" tex="e=5" text="e = 5" xml:id="S0.Ex5.m1">`
+% row:     has `</Math> </equation> <p>ktwo</p> </inline-block></keywords>`
+\documentclass[showkeys]{revtex4-2}
+\begin{document}
+\title{Title words}
+\author{Ann Able}
+\altaffiliation{Lone \[a=1\] ltwo}
+\affiliation{Uone \[b=2\] utwo $$c=3$$ uthree}
+\thanks{None \[d=4\] ntwo}
+\date{May 2026}
+\keywords{Kone \[e=5\] ktwo}
+\maketitle
+Body words.
+\end{document}

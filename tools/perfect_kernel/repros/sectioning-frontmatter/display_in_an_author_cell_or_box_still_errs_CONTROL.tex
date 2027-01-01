@@ -1,0 +1,21 @@
+% mechanism: article's \author is a tabular (article.cls:182), so the name's line and the lines under it are cells, and an
+%            \mbox in a title is an \hbox: `\[` is an empty formula there, `\]` an error; a `$$` is an empty formula, and
+%            the line after it is no formula (1108.2918 `Hong Huang$$ \\ \small School`)
+% witness: 1108.2918, 1712.02394
+% oracle:  pdflatex (TeX Live 2025) 2 errors ("Bad math environment delimiter"), "Univ x V" in roman but for the x
+% engines: rust MAIN1784 2 errors; 0.8.0 none, a display in each
+% status:  GREEN
+% row:     errors 2
+% row:     warnings 0
+% row:     has `<title>Title box y end</title>`
+% row:     has `<creator role="author"> <personname>Hong Huang</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Math</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ x V</contact> </creator>`
+% row:     lacks `<equation`
+% row:     lacks `<inline-block`
+\documentclass{article}
+\begin{document}
+\title{Title \mbox{box \[y\] end}}
+\author{Hong Huang$$ \\ School of Math\\ Univ \[x\] V}
+\date{May 2026}
+\maketitle
+Body words.
+\end{document}

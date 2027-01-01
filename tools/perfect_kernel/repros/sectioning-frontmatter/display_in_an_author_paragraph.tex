@@ -1,0 +1,15 @@
+% mechanism: elsarticle, REVTeX, llncs, IEEEtran's journal style and authblk set the author in a paragraph, where a display is
+%            legal; a name is digested as article's tabular cell for every class
+% witness: hep-th0303065
+% oracle:  pdflatex (TeX Live 2025) 0 errors, the formula on a line of its own
+% engines: rust MAIN1784 1 error, the formula text in the name; 0.8.0 a display
+% status:  RED (row FRONTDISPLAYAUTHOR)
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{Title words}
+\author{Ann Able \[x=1\] Jr}
+\address{Univ A}
+\end{frontmatter}
+Body words.
+\end{document}
