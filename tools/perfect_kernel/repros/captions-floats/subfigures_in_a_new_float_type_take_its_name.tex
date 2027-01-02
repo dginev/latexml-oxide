@@ -1,0 +1,32 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 0 `!`, the page rows' numbers and names: `\autoref` names a sub-figure by its type
+%          (caption3.sty:1792, newfloat.sty:83); `\DeclareCaptionSubType*` keeps its own number form
+% engines: rust MAIN1839 = 0 errors, "Scheme 1.0", "fig. 1.1b", "Figure 2.1a"; MAIN080 = "Scheme 1.1", then the same
+% expect:  0 errors; the numbers within a chapter, beside a wrapfigure's; `\cref` and `\autoref` with the type's name
+% status:  RED (MAIN1839) -> GREEN (SINGLES17)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `Chapter 1 One X (a) saa X (b) sab Scheme 1.1: SA X (a) waa Figure 1.1: WA Text text text. X (1.1.1) laa Listing 1.1: LA Chapter 2 Two X (a) sba Scheme 2.1: SB X Figure 2.1: FC`
+% row:     page `See sa=1.1; sa2=1.1b; wa=1.1; wa1=1.1a; la=1.1; la1=1.1.1; sb=2.1; sb1=2.1a; fc=2.1; csa=scheme 1.1; csb=scheme 1.1b; cla=listing 1.1.1; asa=Scheme 1.1; asb=Scheme 2.1a; awa=Figure 1.1a;`
+\documentclass{book}
+\usepackage{caption,wrapfig,subcaption}
+\DeclareCaptionType[within=chapter]{scheme}[Scheme]
+\DeclareCaptionType{listing}[Listing]
+\DeclareCaptionSubType*[arabic]{listing}
+\usepackage{hyperref,cleveref}
+\crefname{scheme}{scheme}{schemes}\crefname{subscheme}{scheme}{schemes}\crefname{sublisting}{listing}{listings}
+\begin{document}
+\chapter{One}
+\begin{scheme}\begin{subfigure}{3cm}X\caption{saa}\label{sa1}\end{subfigure}\begin{subfigure}{3cm}X\caption{sab}\label{sa2}\end{subfigure}\caption{SA}\label{sa}\end{scheme}
+\begin{wrapfigure}{r}{5cm}\begin{subfigure}{2cm}X\caption{waa}\label{wa1}\end{subfigure}\caption{WA}\label{wa}\end{wrapfigure}
+Text text text.
+
+\begin{listing}\begin{subfigure}{3cm}X\caption{laa}\label{la1}\end{subfigure}\caption{LA}\label{la}\end{listing}
+\chapter{Two}
+\begin{scheme}\begin{subfigure}{3cm}X\caption{sba}\label{sb1}\end{subfigure}\caption{SB}\label{sb}\end{scheme}
+\begin{figure}X\caption{FC}\label{fc}\end{figure}
+\clearpage
+See sa=\ref{sa}; sa2=\ref{sa2}; wa=\ref{wa}; wa1=\ref{wa1}; la=\ref{la}; la1=\ref{la1}; sb=\ref{sb}; sb1=\ref{sb1}; fc=\ref{fc};
+csa=\cref{sa}; csb=\cref{sa2}; cla=\cref{la1}; asa=\autoref{sa}; asb=\autoref{sb1}; awa=\autoref{wa1};
+\end{document}

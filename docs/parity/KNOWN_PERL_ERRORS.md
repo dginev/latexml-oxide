@@ -13465,6 +13465,8 @@ Fixed in Rust (64zd, OD #504): `sectioning-frontmatter/revtex3_section_numbers_a
 
 latex_constructs.pool.ltxml:1168: `\begin{titlepage}\begin{centering}x\end{centering}\end{titlepage}` gives
 `Error:undefined:{centering}` (pdflatex: centred text). Fixed in Rust (64x).
+A `\\` after `\centering` ends the row of a `p` cell, not the line: `\begin{titlepage}\begin{tabular}{p{4cm}p{2cm}}\centering A \\ B & C\\ D & E\\
+\end{tabular}\end{titlepage}` has three rows (pdflatex two). Fixed in Rust (SINGLES17).
 
 ## 589. `\lx@mung@bibliography` ends the list holding the `\bibitem`s, losing the list's local definitions
 

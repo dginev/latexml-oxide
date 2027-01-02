@@ -1311,6 +1311,17 @@ LoadDefinitions!({
 \def\lx@caption@settitle#1#2{\expandafter\long\expandafter\def\csname format@title@#1\endcsname##1{\lx@tag[][#2]{\lx@fnum@@{#1}}##1}}
 \def\lx@caption@addfont#1#2{\@ifundefined{#1}{\@namedef{#1}{}}{}\expandafter\l@addto@macro\csname #1\endcsname{#2}}");
 
+  // caption3.sty:1757-1773 `\ForEachCaptionType`: its code runs for each float type newfloat knows, those it declares
+  // later included (`\newfloat@hook`, newfloat.sty:302, :310-320); before newfloat, for the kernel's two.
+  RawTeX!(r"\newcommand*\ForEachCaptionType{\@ifstar{\caption@foreach@type\@gobble}{\caption@foreach@type\@iden}}
+\newcommand\caption@foreach@type[2]{%
+  \ifdefined\ForEachFloatingEnvironment\ForEachFloatingEnvironment*{#2}\else
+    \def\@elt##1{#2}\ifdefined\c@figure\@elt{figure}\fi\ifdefined\c@table\@elt{table}\fi\let\@elt\relax\fi
+  #1{\newfloat@addtohook{#2}}}
+\providecommand\newfloat@addtohook[1]{\toks@=\expandafter{\newfloat@hook{##1}#1}%
+  \edef\@tempa{\def\noexpand\newfloat@hook####1{\the\toks@}}\@tempa}
+\providecommand*\newfloat@hook[1]{}");
+
   // caption3.sty:1774-1806 `\DeclareCaptionSubType*[<numbering>]{<type>}`: the sub-type `sub<type>`, its counter
   // reset by the type's (`\newcounter{sub<type>}[<type>]`) unless a package made it — caption's error, the
   // numbering still set — its number `\<numbering>{sub<type>}` referenced after the type's (`\p@sub<type>`) or, starred,
@@ -1519,19 +1530,17 @@ fn caption_current_type() -> Result<Option<String>> {
 }
 
 /// Why `\setcaptionsubtype` does not enter `subtype` (caption.sty:353-360 `\caption@checksubtype`): caption or
-/// subcaption has not declared it, its counter subfig's (`\newsubfloat`) or nobody's. With subcaption loaded the
-/// sub-types are its own whoever made the counter (2605.20200).
-fn refused_subtype(subtype: &str) -> Result<Option<String>> {
+/// subcaption has not declared it, its counter subfig's (`\newsubfloat`) or nobody's (a float.sty `\newfloat` type's).
+/// With subcaption loaded the sub-types are its own whoever made the counter (2605.20200).
+pub(crate) fn refused_subtype(subtype: &str) -> Result<Option<String>> {
   let declared = do_expand(T_CS!("\\caption@subtypelist"))?.to_string();
-  Ok(
-    if package_loaded("subcaption") || declared.split(',').any(|name| name.trim() == subtype) {
-      None
-    } else if has_meaning(&T_CS!(s!("\\c@{subtype}"))) {
-      Some(s!("The counter `{subtype}' was defined by another package"))
-    } else {
-      Some(s!("Undefined counter `{subtype}'"))
-    },
-  )
+  Ok(if !has_meaning(&T_CS!(s!("\\c@{subtype}"))) {
+    Some(s!("Undefined counter `{subtype}'"))
+  } else if package_loaded("subcaption") || declared.split(',').any(|name| name.trim() == subtype) {
+    None
+  } else {
+    Some(s!("The counter `{subtype}' was defined by another package"))
+  })
 }
 
 /// A caption setting for float type `ty`: the type's own (`\captionsetup[figure]{…}`), else the enclosing type's

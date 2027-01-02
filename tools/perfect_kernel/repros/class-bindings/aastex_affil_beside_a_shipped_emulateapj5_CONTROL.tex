@@ -1,0 +1,28 @@
+% The control of aasms4_affil_beside_a_stubbed_affiliation: a paper's copy of emulateapj5.sty has an `\affil` of its own.
+% mechanism: aas_support_sty.rs `\affil` is a definition, not a `\let` to `\affiliation`: a shipped copy's own definition
+%   takes the place of a name the binding only `\let` (`owned_by_the_semantic_layer`, state.rs)
+% witness: astro-ph0202081 (emulateapj5.sty:392)
+% oracle:  none here (aastex.cls is not in TeX Live 2025); the package prints each address under its names
+% engines: rust MAIN1834 = the same; with the `\let` both addresses stood in the text, no author's
+% expect:  each name with the address of its group
+% status:  GREEN (MAIN1834, SINGLES20), no-regression
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Department of Astronomy, College Park</contact> </creator>`
+% row:     has `<personname>Cid Case</personname> <contact name="Affiliation: " role="affiliation">Department of Astronomy, College Park</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Department of Physics, Alabama</contact> </creator>`
+\begin{filecontents*}[overwrite]{emulateapj5.sty}
+\ProvidesPackage{emulateapj5}[2001/12/11 cut from the package, its line 392]
+\def\affil#1{\vspace{2pt}{\centering \footnotesize #1\par}}
+\end{filecontents*}
+\documentclass{aastex}
+\usepackage{emulateapj5}
+\begin{document}
+\title{A Title}
+\author{Ann Able, Cid Case}
+\affil{Department of Astronomy, College Park}
+\author{Bob Baker}
+\affil{Department of Physics, Alabama}
+Text.
+\end{document}

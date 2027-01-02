@@ -305,68 +305,12 @@ LoadDefinitions!({
   // spells, else the one carrier its mark or its group names, else the block (`insert::link_entry_addresses`,
   // `entry_address_owners`), the empty entry dropped (OXIDIZED_DESIGN_DIVERGENCES #992). The binding's own token readers
   // of those lines (`placed_email_line_calls`, `take_placed_line_emails`, `labelled_email_line`) are deleted (Z18l).
-  DefMacro!("\\affiliation{}", sub[(content)] {
-    // (lines set with one-argument line wrappers, `\affil{\centerline{$^{1}$Univ A}\centerline{$^{2}$Univ B}}`, are
-    // those lines, read below as `\\` lines are: `relocate::wrapped_lines_as_lines`, REVTeX's call the same)
-    let mut content = wrapped_lines_as_lines(&content).unwrap_or(content);
-    // (a block of `\\` lines, each entry led by a label a queued `\altaffilmark` requests, an unlabelled line the
-    // entry's before it: each entry labelled so — 1610.06611's one `\affil{$^{1}$ Jet Propulsion Laboratory … \\
-    // $^{2}$ Space Radiation Laboratory … \\ …}`, astro-ph0108212's `\affil{\scriptsize 5) Space Telescope Science
-    // Institute, … \\ Affiliated with …}`)
-    let lines: Vec<&[Token]> = split_top_level_lines(content.unlist_ref())
-      .into_iter()
-      .filter(|line| line.iter().any(|t| *t != T_SPACE!()))
-      .collect();
-    let name_marks = queued_name_marks();
-    let (altaffil, sup) = &*name_marks;
-    let mut entries: Vec<(String, Vec<Token>)> = Vec::new();
-    for line in &lines {
-      let line = Tokens::new(line.to_vec());
-      match leading_line_label(&line) {
-        // (one entry: no further mark on the line, `\affil{$^1$Univ A, $^2$Univ B}`, 0909.3044)
-        Some((label, _, rest))
-          if altaffil.contains(&label)
-            && !sup.contains(&label)
-            && !prints_marks(&rest, "aas \\affiliation")? =>
-        {
-          entries.push((label, rest.unlist()));
-        },
-        Some(_) => {
-          entries.clear();
-          break;
-        },
-        None => match entries.last_mut() {
-          Some((_, entry)) => {
-            entry.push(T_CS!("\\\\"));
-            entry.extend(line.unlist());
-          },
-          None => break,
-        },
-      }
-    }
-    if !entries.is_empty() {
-      let mut calls = Vec::new();
-      for (label, rest) in entries {
-        let keyvals = mouth::tokenize_internal(TeXString::assembled(s!("label={{altaffil:{label}}}")));
-        calls.extend(
-          Invocation!(T_CS!("\\lx@add@affiliation"), vec![Some(keyvals), Some(Tokens::new(rest))]).unlist(),
-        );
-      }
-      return Ok(Tokens::new(calls));
-    }
-    // (a hand-printed number a queued `$^{N}$` requests: that mark, 0909.0058)
-    if let Some((label, true, rest)) = leading_line_label(&content).filter(|_| lines.len() <= 1)
-      && sup.contains(&label)
-    {
-      let mut marked = mouth::tokenize_internal(TeXString::assembled(s!("$^{{{label}}}$"))).unlist();
-      marked.extend(rest.unlist());
-      content = Tokens::new(marked);
-    }
-    let annotate = if run_names_show_a_mark()? { "new" } else { "run" };
-    revtex4_support_sty::group_or_marked_affiliation(content, annotate)
-  });
+  DefMacro!("\\affiliation{}", sub[(content)] { aas_affiliation(content) });
   DefMacro!("\\altaffiliation{}", "\\lx@add@altaffiliation{#1}");
-  DefMacro!("\\affil",            "\\affiliation");
+  // (a definition of its own: a paper's own `\affiliation`, Scientific Word's `\@ifundefined{affiliation}{\def
+  // \affiliation#1{}}{}` under aasms4, leaves it alone, astro-ph0003117; a `\let` a shipped copy's own `\affil` takes
+  // the place of, emulateapj5.sty:392, astro-ph0202081)
+  DefMacro!("\\affil{}", sub[(content)] { aas_affiliation(content) });
   DefMacro!("\\authoraddr{}",     "\\lx@add@address{#1}");
   // AASTeX 7 `\email[show]{…}` (aastex701.cls:13341 `\@ifnextchar[\@email{\@email[]}`; `show` prints it in the
   // title footnote "Email: …", :2455-2456): the option is no part of the address (2608.21320; Perl's `\email{}`,
@@ -1632,4 +1576,75 @@ fn aas_fig_dispatch(arg: Tokens, test: Token, panel: &str) -> Result<Tokens> {
   } else {
     Tokens!(T_CS!(panel))
   })
+}
+
+/// The calls of an `\affiliation{content}` or `\affil{content}`, by the lines, labels and marks of `content`.
+fn aas_affiliation(content: Tokens) -> Result<Tokens> {
+  // (lines set with one-argument line wrappers, `\affil{\centerline{$^{1}$Univ A}\centerline{$^{2}$Univ B}}`, are
+  // those lines, read below as `\\` lines are: `relocate::wrapped_lines_as_lines`, REVTeX's call the same)
+  let mut content = wrapped_lines_as_lines(&content).unwrap_or(content);
+  // (a block of `\\` lines, each entry led by a label a queued `\altaffilmark` requests, an unlabelled line the
+  // entry's before it: each entry labelled so — 1610.06611's one `\affil{$^{1}$ Jet Propulsion Laboratory … \\
+  // $^{2}$ Space Radiation Laboratory … \\ …}`, astro-ph0108212's `\affil{\scriptsize 5) Space Telescope Science
+  // Institute, … \\ Affiliated with …}`)
+  let lines: Vec<&[Token]> = split_top_level_lines(content.unlist_ref())
+    .into_iter()
+    .filter(|line| line.iter().any(|t| *t != T_SPACE!()))
+    .collect();
+  let name_marks = queued_name_marks();
+  let (altaffil, sup) = &*name_marks;
+  let mut entries: Vec<(String, Vec<Token>)> = Vec::new();
+  for line in &lines {
+    let line = Tokens::new(line.to_vec());
+    match leading_line_label(&line) {
+      // (one entry: no further mark on the line, `\affil{$^1$Univ A, $^2$Univ B}`, 0909.3044)
+      Some((label, _, rest))
+        if altaffil.contains(&label)
+          && !sup.contains(&label)
+          && !prints_marks(&rest, "aas \\affiliation")? =>
+      {
+        entries.push((label, rest.unlist()));
+      },
+      Some(_) => {
+        entries.clear();
+        break;
+      },
+      None => match entries.last_mut() {
+        Some((_, entry)) => {
+          entry.push(T_CS!("\\\\"));
+          entry.extend(line.unlist());
+        },
+        None => break,
+      },
+    }
+  }
+  if !entries.is_empty() {
+    let mut calls = Vec::new();
+    for (label, rest) in entries {
+      let keyvals =
+        mouth::tokenize_internal(TeXString::assembled(s!("label={{altaffil:{label}}}")));
+      calls.extend(
+        Invocation!(T_CS!("\\lx@add@affiliation"), vec![
+          Some(keyvals),
+          Some(Tokens::new(rest))
+        ])
+        .unlist(),
+      );
+    }
+    return Ok(Tokens::new(calls));
+  }
+  // (a hand-printed number a queued `$^{N}$` requests: that mark, 0909.0058)
+  if let Some((label, true, rest)) = leading_line_label(&content).filter(|_| lines.len() <= 1)
+    && sup.contains(&label)
+  {
+    let mut marked = mouth::tokenize_internal(TeXString::assembled(s!("$^{{{label}}}$"))).unlist();
+    marked.extend(rest.unlist());
+    content = Tokens::new(marked);
+  }
+  let annotate = if run_names_show_a_mark()? {
+    "new"
+  } else {
+    "run"
+  };
+  revtex4_support_sty::group_or_marked_affiliation(content, annotate)
 }
