@@ -1,0 +1,20 @@
+% A call that defines locally what a later call's argument reads: the calls of the block all run ahead of the names and again
+%          at them, since this one's definition ends with its name's run (left there alone, "As \lastm" is undefined on Baker).
+% oracle:  pdflatex 0 errors, Able∗, Baker† "As 1, …", Cole‡, each address once
+% engines: MAIN080, MAIN1827 and now Able§, Baker¶ "As 3, …", each address twice, 0 Errors
+% status:  RED, no paper known: the definition must outlive its name's run before its call can run once
+% preload: ar5iv.sty
+\documentclass{article}
+\makeatletter
+\def\adress#1{\footnotemark
+  \protected@xdef\@adress{\@adress\protect\footnotetext[\the\c@footnote]{#1}}%
+  \edef\lastm{\the\c@footnote}}
+\def\@adress{}
+\def\maketitle{\begingroup\def\thefootnote{\fnsymbol{footnote}}\@maketitle\@adress\endgroup}
+\makeatother
+\begin{document}
+\title{T}
+\author{{\sc A. Able\adress{Zebraword0 University}, B. Baker\adress{As \lastm, Zebraword1 University}, C. Cole\adress{Zebraword2 University}}}
+\maketitle
+Body.
+\end{document}

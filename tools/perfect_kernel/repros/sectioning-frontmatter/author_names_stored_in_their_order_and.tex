@@ -1,0 +1,20 @@
+% The same stores with \and between the authors: the cells run from left to right too.
+% oracle:  pdflatex 0 errors, "Ann Able et al.", Ann Able; Bob Baker; Carl Cole, ann; bob; carl
+% engines: MAIN080, MAIN1827 the same order, the stores run twice (row LASTNAMECALL); with the last call alone run ahead "Carl Cole et al."
+% status:  GREEN (MAIN1827) -> RED (first build of PRO12ADRESS) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Cite as: Ann Able et al. All: Ann Able; Bob Baker; Carl Cole. Mails: ann; bob; carl;`
+\documentclass{article}
+\makeatletter
+\newcounter{qa}
+\def\mails{}
+\newcommand{\au}[2]{#1\stepcounter{qa}\expandafter\gdef\csname q\theqa\endcsname{#1}\g@addto@macro\mails{#2; }}
+\makeatother
+\begin{document}
+\title{T}
+\author{\au{Ann Able}{ann} \and \au{Bob Baker}{bob} \and \au{Carl Cole}{carl}}
+\maketitle
+Cite as: \csname q1\endcsname\ et al. All: \csname q1\endcsname; \csname q2\endcsname; \csname q3\endcsname. Mails: \mails
+\end{document}
