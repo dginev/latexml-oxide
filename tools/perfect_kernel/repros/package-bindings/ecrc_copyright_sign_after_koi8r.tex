@@ -1,0 +1,24 @@
+% mechanism: as unicode-catcodes/our_code_keeps_its_characters_under_8bit_encodings, for the `©` our ecrc writes in
+%   `\CopyrightLine`'s name; with the optional argument only, and inputenc read before ecrc.
+% witness: synthetic
+% oracle:  none: TeX Live has no ecrc.sty; v1.2a:244-266 prints "Published by © 2025 Elsevier"
+% engines: rust MAIN1837 1 E (inputenc: undefined character), `name="Published by"`
+% expect:  0 errors; the sign in the name
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: t2aenc.def
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<date name="Published by ©" role="copyright">2025 Elsevier</date>`
+\documentclass{elsarticle}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[koi8-r]{inputenc}
+\usepackage{ecrc}
+\CopyrightLine[Published by]{2025}{Elsevier}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{A. Lee}
+\begin{abstract}Abs.\end{abstract}
+\end{frontmatter}
+Body.
+\end{document}

@@ -1,0 +1,11 @@
+% oracle:  latex and pdflatex (latex209.def keeps plain.tex's `\proclaim`) 0 errors: "Theorem 1. Text. After."
+% engines: rust 0.8.0 and MAIN1844 0 errors, "Theorem 1 Text."
+% expect:  0 errors; the title is "Theorem 1."
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `<title font="bold">Theorem 1.</title>`
+\documentstyle{article}
+\begin{document}
+\proclaim Theorem 1. Text.\par
+After.
+\end{document}

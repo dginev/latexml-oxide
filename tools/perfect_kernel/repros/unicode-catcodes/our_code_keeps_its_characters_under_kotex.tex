@@ -1,0 +1,17 @@
+% mechanism: as our_code_keeps_its_characters_under_8bit_encodings, where the mouth reads bytes: `é` (U+00E9) was taken for the
+%   first byte of a three-byte character and took the two letters after it.
+% witness: synthetic
+% engines: rust MAIN1837 22 E, 2 W: "3 f赲ier 2020, é5103510 3é, …"
+% expect:  0 errors, 0 warnings; the text of the PDF
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: kotex.sty numprint.sty french.ldf
+% row:     errors 0
+% row:     has `<p>3 février 2020, é<text class="ltx_number">5×10<sup>3</sup></text>é, 3 août 2020, 한<text class="ltx_number">7×10<sup>2</sup></text>한.</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{kotex}
+\usepackage{numprint}\npproductsign{\times}
+\usepackage[french]{babel}
+\begin{document}
+\day=3 \year=2020 \month=2 \today, é\numprint{5e3}é, \month=8 \today, 한\numprint{7e2}한.
+\end{document}

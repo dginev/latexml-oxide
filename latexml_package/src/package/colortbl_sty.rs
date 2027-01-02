@@ -89,14 +89,14 @@ LoadDefinitions!({
   // letter) holds the body and the DefMacro only supplies the optional signature.
   RawTeX!(
     r"\long\def\lxcolumncolorbody#1#2{%
-      \if@@rowcolored\else\ifx.#1.\pagecolor{#2}\else\pagecolor[#1]{#2}\fi\@setcellcolor\fi}"
+      \if@@rowcolored\else\ifx.#1.\lx@pagecolor{#2}\else\lx@pagecolor[#1]{#2}\fi\@setcellcolor\fi}"
   );
   DefMacro!("\\columncolor[]{}[][]", "\\lxcolumncolorbody{#1}{#2}");
 
   RawTeX!(r"\def\cellcolor{\@ifnextchar[\lx@cellcolor@ii{\lx@cellcolor@ii[]}}");
   RawTeX!(
     r"\long\def\lx@cellcolor@ii[#1]#2{%
-    \ifx.#1.\pagecolor{#2}\else\pagecolor[#1]{#2}\fi
+    \ifx.#1.\lx@pagecolor{#2}\else\lx@pagecolor[#1]{#2}\fi
     \@setcellcolor}"
   );
 
@@ -110,7 +110,7 @@ LoadDefinitions!({
   RawTeX!(
     r"\long\def\lx@rowcolor@body#1#2{%
     \lx@hidden@noalign{\lx@CT@keep@font
-      \ifx.#1.\pagecolor{#2}\else\pagecolor[#1]{#2}\fi
+      \ifx.#1.\lx@pagecolor{#2}\else\lx@pagecolor[#1]{#2}\fi
       \@setrowcolor\lx@CT@kept@font}}"
   );
   DefPrimitive!("\\lx@CT@keep@font", {

@@ -186,7 +186,7 @@ fn scantokens_group(raw: Tokens) -> Vec<Token> {
 LoadDefinitions!({
   // `\outer\long\def\cprotect{\icprotect}` + `\newcommand{\icprotect}[2][om]`
   // (cprotect.sty, `\icprotect` / `\CPT@read@args`): an OPTIONAL argument
-  // signature, then the command token itself, then that command's own arguments
+  // signature, then the command (a macro argument), then that command's own arguments
   // read per the signature.
   //
   // The optional is read here rather than declared as a `[om]` parameter so the
@@ -200,10 +200,16 @@ LoadDefinitions!({
     let Some(command) = read_non_space()? else {
       return Ok(Tokens!());
     };
-    // `command` was read (brace-counted) and re-enters via our expansion:
-    // retract (tex.web back_input flavor).
-    retract_scanned_brace(&command);
-    let mut out = vec![command];
+    // cprotect.sty:135-137 `\def\CPT@cs{#2}`: a macro argument, a group without its braces (`\cprotect{\href{u}}{\verb|x|}`;
+    // 1902.07623, 2206.14824, 2305.04311, 2411.08699, 2411.11928, 2411.01936, 2412.16613)
+    let mut out = if command.get_catcode() == Catcode::BEGIN {
+      read_balanced(ExpansionLevel::Off, false, false)?.unlist()
+    } else {
+      // `command` was read (brace-counted) and re-enters via our expansion:
+      // retract (tex.web back_input flavor).
+      retract_scanned_brace(&command);
+      vec![command]
+    };
     for arg_kind in argsig.chars() {
       match arg_kind {
         // `\CPT@read@o` = `\CPT@read@d[]`: protect a `[...]` when present,

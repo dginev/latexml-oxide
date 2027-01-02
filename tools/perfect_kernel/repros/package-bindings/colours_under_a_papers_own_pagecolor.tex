@@ -1,0 +1,24 @@
+% mechanism: as colorbox_model_under_pagecolor, with no package: the paper's own `\pagecolor` is the paper's, and no box, cell or
+%   title calls it.
+% oracle:  pdflatex 0 `!`; "MYPC(,i)" once, each box and cell its colour
+% engines: rust MAIN1837: 0 errors, no colour, "MYPC(gray,.7)a" in every box, cell, formula and title; perl the same
+% expect:  0 errors; each colour; "MYPC(,i)" once
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+% requires: adjustbox.sty
+% row:     count 1 `MYPC`
+% row:     has `<p>MYPC(,i)</p>`
+% row:     has `<p><text backgroundcolor="#B3B3B3">a</text> <text backgroundcolor="#FFFF00">b</text> <text backgroundcolor="#FF0000">c <text backgroundcolor="#808080">d</text></text> <Math mode="inline" tex="x\hbox{\pagecolor[gray]{.7}$y$}z" text="x * y * z"`
+% row:     has `<tr> <td align="center" backgroundcolor="#CCCCCC"><text backgroundcolor="#CCCCCC">e</text></td> <td align="center">f</td> </tr> <tr backgroundcolor="#E6E6E6"> <td align="center"><text backgroundcolor="#E6E6E6">g</text></td> <td align="center" backgroundcolor="#FF0000"><text backgroundcolor="#FF0000">h</text></td> </tr>`
+% row:     has `<p><text backgroundcolor="#CCCCCC" cssstyle="display:block;margin:-8pt -8pt 8pt -8pt;padding:8pt">Title</text>Body.</p>`
+\documentclass{article}
+\usepackage{xcolor,colortbl,adjustbox,framed}
+\definecolor{TFFrameColor}{rgb}{0.8,0.8,0.8}\definecolor{TFTitleColor}{rgb}{0,0,0}
+\renewcommand\pagecolor[2][]{MYPC(#1,#2)}
+\begin{document}
+\colorbox[gray]{.7}{a} \colorbox{yellow}{b} \adjustbox{bgcolor={rgb}{1,0,0}}{c \colorbox[gray]{.5}{d}} $x\colorbox[gray]{.7}{$y$}z$
+
+\begin{tabular}{>{\columncolor[gray]{.8}}c c}e & f\\ \rowcolor[gray]{.9}g & \cellcolor[rgb]{1,0,0}h\\\end{tabular}
+
+\begin{titled-frame}{Title}Body.\end{titled-frame}
+\pagecolor{i}
+\end{document}

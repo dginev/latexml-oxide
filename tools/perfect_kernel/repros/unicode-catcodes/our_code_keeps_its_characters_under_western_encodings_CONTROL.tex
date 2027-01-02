@@ -1,0 +1,29 @@
+% mechanism: control of our_code_keeps_its_characters_under_8bit_encodings: encodings whose byte is the same character.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: the same line after each name
+% engines: rust MAIN1837 as TeX
+% expect:  green before, stays green
+% status:  GREEN (MAIN1837), a control
+% requires: siunitx.sty+layer numprint.sty french.ldf t2aenc.def
+% row:     errors 0
+% row:     count 4 `text="12.5°"`
+% row:     count 4 `>°</XMText>`
+% row:     count 4 `<text class="ltx_number">5×10<sup>3</sup></text>, 3 février 2020, 3 août 2020.</p>`
+% row:     page `latin1: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `utf8: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `cp1252: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `latin9: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+\documentclass{article}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[latin1]{inputenc}
+\usepackage{siunitx}
+\usepackage{numprint}\npproductsign{\times}
+\usepackage[french]{babel}
+\newcommand{\try}[1]{\inputencoding{#1}#1: \ang{12.5}, \ang{1;2;3}, \SI[unit-font-command=\textup]{6}{\degree},
+  \numprint{5e3}, {\day=3 \year=2020 \month=2 \today, \month=8 \today}.\par}
+\begin{document}
+\try{latin1}
+\try{utf8}
+\try{cp1252}
+\try{latin9}
+\end{document}

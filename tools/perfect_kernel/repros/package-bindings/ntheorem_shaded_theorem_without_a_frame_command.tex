@@ -1,0 +1,16 @@
+% oracle:  latex (dvips) 0 errors, "Shaded 1 A shaded." (ntheorem.sty:911 `\let\theoremframecommand\relax`, :930 the test for it)
+% engines: rust 0.8.0 and MAIN1844 1 error, `undefined:\theoremframecommand`
+% expect:  0 errors; the theorem (its shade: row NTHMSHADECMD)
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% requires: pstricks.sty framed.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>Shaded 1</tag>`
+% row:     has `<text font="italic">A shaded.`
+\documentclass{article}
+\usepackage{pstricks,framed}
+\usepackage[framed]{ntheorem}
+\newshadedtheorem{sha}{Shaded}
+\begin{document}
+\begin{sha} A shaded.\end{sha}
+\end{document}
