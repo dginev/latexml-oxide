@@ -152,12 +152,15 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
     let mut text = String::new();
     text_outside(&cover, &[], &mut text);
     let printed: HashSet<String> = net_content_words(&text).into_iter().collect();
+    // (the addresses read twice: two in neighbouring elements stand apart, one set in pieces is whole)
+    let mut addresses = addresses_of(&text_as_set(&cover, false));
+    addresses.extend(addresses_of(&text_as_set(&cover, true)));
     if fields
       .iter()
       .all(|words| words.iter().all(|w| printed.contains(w)))
       && !annotations
         .iter()
-        .any(|annotation| lacks_annotation(&text, &printed, annotation))
+        .any(|annotation| lacks_annotation(&printed, &addresses, annotation))
     {
       continue;
     }
@@ -171,22 +174,49 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   Ok(())
 }
 
-/// Whether a cover whose text is `cover`, its words `printed`, does not print `annotation`, an author's contact or note:
-/// more than half of its words are not there (a cover may spell "Univ." out), or an e-mail address in it is not.
-fn lacks_annotation(cover: &str, printed: &HashSet<String>, annotation: &str) -> bool {
+/// Whether a cover with the words `printed` and the e-mail `addresses` does not print `annotation`, an author's contact
+/// or note: more than half of its words are not there (a cover may spell "Univ." out), or an address in it is not.
+fn lacks_annotation(printed: &HashSet<String>, addresses: &[String], annotation: &str) -> bool {
   let words = net_content_words(annotation);
   let absent = words.iter().filter(|word| !printed.contains(*word)).count();
-  let printed_addresses: Vec<String> = addresses_of(cover);
   2 * absent > words.len()
     || addresses_of(annotation)
       .iter()
-      .any(|address| !printed_addresses.contains(address))
+      .any(|address| !addresses.contains(address))
 }
 
 /// The e-mail addresses `text` prints, `{ann,bob}@x.org` one each, in lower case.
 fn addresses_of(text: &str) -> Vec<String> {
   let addresses = resolver::addresses_in(text);
   addresses.iter().map(|a| a.to_lowercase()).collect()
+}
+
+/// The text of `node` with a space on either side of each element in it; where `joined`, none at an inline one, so that an
+/// address set in pieces is read whole (`{\tt ann}@uio.no`, `ann$@$uio.no`), but at a raised mark before it.
+fn text_as_set(node: &Node, joined: bool) -> String {
+  fn walk(node: &Node, joined: bool, out: &mut String) {
+    for child in node.get_child_nodes() {
+      if child.get_type() != Some(NodeType::ElementNode) {
+        out.push_str(&child.get_content());
+        continue;
+      }
+      let name = child.get_name();
+      // (a formula's own parts, an address in one or a part of it; a raised mark is `ltx:sup` only once it is parsed)
+      let inline = joined
+        && (model::is_node_in_schema_class("Inline", &child)
+          || name == "verbatim"
+          || name.starts_with("XM"))
+        && name != "sup"
+        && child.get_attribute("role").as_deref() != Some("FLOATSUPERSCRIPT");
+      let space = if inline { "" } else { " " };
+      out.push_str(space);
+      walk(&child, joined, out);
+      out.push_str(space);
+    }
+  }
+  let mut text = String::new();
+  walk(node, joined, &mut text);
+  text
 }
 
 /// A frontmatter element set after `\maketitle` placed the frontmatter (`frontmatter_push`): queued after

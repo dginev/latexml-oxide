@@ -1,8 +1,10 @@
 % The control of cover_without_contacts_or_notes_stands_for_no_title: a cover with the address spelled out ("University" for
-% "Univ."), the e-mail in a braced list, and no "Corresponding author" keeps standing: no second title block.
-% witness: synthetic (R23 V02, V06, V08)
+% "Univ."), the e-mails in a braced list, in pieces (`{\tt bob}@x`, `cid$@$x`, `$\{$dan,eve$\}$@x`) or side by side in two
+% fonts, and no "Corresponding author" keeps standing: no second title block.
+% mechanism: cover_order.rs `text_as_set`: the cover is read for its addresses once with its elements apart, once joined
+% witness: synthetic (R23 V02, V06, V08; the review's m04-m06)
 % oracle:  pdflatex 0 errors: both pages print title, name, address and e-mail
-% engines: rust MAIN1834 = the same
+% engines: rust MAIN1834 = the same; the first cut of SINGLES20 shows the title block too, for the addresses in pieces
 % expect:  the cover unclassed
 % status:  GREEN (MAIN1834, SINGLES20), no-regression
 % preload: ar5iv.sty
@@ -10,10 +12,14 @@
 % row:     lacks `ltx_titlepage_`
 \documentclass{article}
 \begin{document}
-\begin{titlepage}\begin{center}My Title\par Ann Able\par Department of Physics, University of Alpha\par
-\{ann,bob\}@univa.edu\end{center}\end{titlepage}
+\begin{titlepage}\begin{center}My Title\par Ann Able, Bob Baker, Cid Case, Dan Dale, Eve Eaton, Fay Ford, Guy Gold\par
+Department of Physics, University of Alpha\par
+\{ann,al\}@univa.edu, $^2${\tt bob}@univa.edu, cid$@$univa.edu\\ $\{$dan,eve$\}$@univa.edu\par
+{\tt fay@univa.edu}{\sf guy@univa.edu}\end{center}\end{titlepage}
 \title{My Title}
-\author{Ann Able\thanks{Corresponding author: Ann@univa.edu} \\ Dept.\ of Physics, Univ.\ of Alpha, Physics}
+\author{Ann Able\thanks{Corresponding author: Ann@univa.edu} \\ Dept.\ of Physics, Univ.\ of Alpha, Physics
+  \and Bob Baker \\ bob@univa.edu \and Cid Case \\ cid@univa.edu \and Dan Dale \\ dan@univa.edu
+  \and Eve Eaton \\ eve@univa.edu \and Fay Ford \\ fay@univa.edu \and Guy Gold \\ guy@univa.edu}
 \maketitle
 Text.
 \end{document}
