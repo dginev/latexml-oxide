@@ -1,0 +1,20 @@
+% mechanism: what keeps the links the ar5iv preload supplies: `\newcommand{\href}[2]{#2}` and `\newcommand{\url}` would drop the address
+%   (`additions::KEPT`, #1553), and a `\providecommand` keeps url.sty's `\path` and `\urlstyle`, as a `.bbl` writes it
+% witness: hep-th0109149 (199 links), 0907.0200, 2108.11790 (`\href`); 2605.07373 (the `.bbl`)
+% oracle:  pdflatex 0 `!`: "A text, V(http://d.e/f), PROV(g/h)PROV(same)." (the links are ours, ruled)
+% engines: rust MAIN1849 and 0.8.0: 0 Errors, the same text (a control)
+% status:  GREEN (control of LATERNAMES)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `href="http://a.b/c">text</ref>`
+% row:     has `href="http://d.e/f">http://d.e/f</ref>`
+% row:     has `>g/h</ref>.</p>`
+\documentclass{article}
+\begin{document}
+\newcommand{\href}[2]{#2}
+\newcommand{\url}[1]{V(#1)}
+\providecommand{\path}[1]{PROV(#1)}
+\providecommand{\urlstyle}[1]{PROV(#1)}
+A \href{http://a.b/c}{text}, \url{http://d.e/f}, \path{g/h}\urlstyle{same}.
+\end{document}

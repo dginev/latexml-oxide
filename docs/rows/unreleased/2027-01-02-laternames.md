@@ -1,4 +1,23 @@
+## Rows
+
+v0.8.1:
+
+  - LATERNAMEROBUST — [binding] (with TLYBINDINGREQUIRE, whose plan has the first) `\newrobustcmd` (`etoolbox_sty.rs` near :244),
+    `\newcommandx` (`xargs_sty.rs:52`) and `\newcommandtwoopt` (`twoopt_sty.rs:15`) ask `is_definable`, so they refuse a name marked as
+    a later release's (`\usepackage{siunitx,etoolbox}\newrobustcmd\unit[1]{U(#1)}`), which `\newcommand` takes. Cure:
+    `is_definable_latex`; 1
+
+v0.8.2:
+
+  - BBLPATHAFTEROWN — [binding] under the ar5iv preload, after a paper's own `\path` an elsarticle-num `.bbl` prints it before the doi
+    ("π doi:10.1/x"): the `.bbl` defines `\path` only where `\href` is undefined, and ours is supplied. No paper known; 1
+  - SIUV2NUMINPOWER — [binding] `\usepackage{siunitx}[=v2]` and `\si{\kelvin\tothe{\num{2}}}`: 1 Error, `\lx` undefined (an internal
+    name read where `@` is no letter), 0.8.0 the same; pdflatex 0 `!`. Version 3 is right. No paper known; 1
+
 ## Closes
 
 - QTYBIDHOUR — the nine names siunitx 3 took yield to the paper's definition after the package (OXIDIZED_DESIGN_DIVERGENCES 1650). Guards
   `package-bindings/siunitx_later_names_*`.
+- HREFRENEW — `\href` without arguments is the paper's symbol; with arguments our link stays. Guard
+  `package-bindings/ar5iv_supplied_url_names_are_the_papers.tex`.
+- AR5IVURLYIELD — the same for `\path`, `\urlstyle`, `\urldef`, `\Url` that the preload supplies.

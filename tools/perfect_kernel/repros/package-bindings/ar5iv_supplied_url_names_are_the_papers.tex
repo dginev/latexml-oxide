@@ -1,0 +1,24 @@
+% mechanism: the ar5iv preload supplies hyperref's `\href` and url.sty's `\path`, `\urlstyle`, `\urldef`, `\Url` at `\begin{document}` to a
+%   paper that loads neither, as arXiv's build tried; where arXiv dropped hyperref the names were free, so the paper's own `\newcommand` in the body
+%   takes them, `\href` only without arguments, a symbol (a mechanism of LaTeXML's own, as OD 588 is)
+% witness: 1111.0711, 1604.00464, 1709.05884, 1906.12082, 2003.02870, 2309.01468 (`\path`); 1910.03865 (`\href`)
+% oracle:  pdflatex 0 `!`: "A P_1, d(x, h), h_2, W_3." and "(E) S."
+% engines: rust MAIN1849: 4 Errors; 0.8.0: 2
+% status:  GREEN (LATERNAMES, HREFRENEW; OD 1650)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="P_{1}"`
+% row:     has `tex="d(x,h)"`
+% row:     has `tex="h_{2}"`
+% row:     has `tex="W_{3}"`
+% row:     has `(E) S.</p>`
+\documentclass{article}
+\AtBeginDocument{\newcommand{\Url}{W}}
+\begin{document}
+\newcommand{\path}{P}
+\newcommand{\href}{h}
+A $\path_1$, $d(x,\href)$, $\href_2$, $\Url_3$.
+
+{\newenvironment{urldef}{(}{)}\begin{urldef}E\end{urldef}} {\newcommand{\urlstyle}{S}\urlstyle}.
+\end{document}
