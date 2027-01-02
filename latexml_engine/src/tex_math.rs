@@ -2837,11 +2837,11 @@ fn typesets_a_symbol(token: Token) -> Result<bool> {
   }
   // A trial: its diagnostics are dropped whole (Perl's `IGNORE_ERRORS` probing scope), as the command is digested
   // again, and reports them, where it is used (65d review r3: `\left\hline` reported "\noalign" twice).
-  let ignoring = set_ignore_diagnostics(true);
+  let quiet = IgnoreDiagnosticsScope::new();
   begingroup();
   let digested = digest_as_delimiter(|| digest(Tokens!(token)));
   let closed = endgroup();
-  set_ignore_diagnostics(ignoring);
+  drop(quiet);
   closed?;
   Ok(carries_a_symbol(&digested?))
 }

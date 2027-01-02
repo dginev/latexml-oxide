@@ -814,8 +814,8 @@ do not block the E/F rerun.
 - **A `\thanks` opening with `\label` sits on a nameless creator (94a r9 residual P5; 94b r4 and on)**: llncs's `\author{Ann Able\thanks{\protect\label{fn1}Funded.}\inst{1} \and Bob Baker\inst{2}}` keeps "Funded." on a creator of no name after the two authors, not on Ann Able: inside a frontmatter item `\label` is `\lx@set@frontmatter@label` (Base_Utility.pool.ltxml:330, :565), so the note is an annotation labelled `LABEL:fn1` that no entry requests.
 - Perl drops the text with a Warning (KNOWN_PERL_ERRORS #1204).
 - Review rev94a r8 pl/p02.
-- RED catalog repro `llncs_thanks_label_on_a_nameless_creator`
-- State: OPEN
+- Repro `llncs_thanks_label_on_a_nameless_creator`; guard `labelled_author_note_stays_with_its_author`
+- State: CLOSED (the note is Ann Able's)
 
 ### A `\footnotemark` after a name's mark invents a superscript (94a r9 residual P6)
 
