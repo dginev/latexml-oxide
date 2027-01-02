@@ -2137,7 +2137,9 @@ pub(crate) fn begin_mode_for(mode: &str, noframe: bool, names: &[Token]) -> Resu
     // Display math gets \everydisplay, inline math gets \everymath (not both). Perl reads them
     // only when they are registers (`$ereg->isRegister`), quietly: a package that redefines
     // `\everymath` as a macro does not warn at every formula.
-    if bound_mode.contains("math") {
+    // Only on a change of the bound mode (Stomach.pm:514; tex.web §1145, at `$$`, never inside the display): AMS-TeX's
+    // `\multline` binds display math in its display (math0409607, math9906120).
+    if prevbound != bound_mode && bound_mode.contains("math") {
       let is_display = bound_mode == "display_math";
       let reg_name = if is_display {
         "\\everydisplay"

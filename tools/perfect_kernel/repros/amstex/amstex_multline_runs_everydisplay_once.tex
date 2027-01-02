@@ -1,0 +1,15 @@
+% witness: math9906120, math0409607 (amams.sty:585, a macro that reads to `$$` in `\everydisplay`)
+% oracle:  pdftex (TL 2025) 0 `!`, "Runs: 1.": tex.web 1145 inserts `\everydisplay` at the `$$`; `\multline` enters no math mode
+% engines: Perl 1 (Stomach.pm:514); 0.8.0, MAIN1823: 2
+% expect:  one run
+% status:  RED (MAIN1823) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Runs: 1.`
+\input amstex
+\newcount\displays
+\everydisplay{\global\advance\displays1 }
+$$\multline a\\ =b\endmultline$$
+Runs: \the\displays.
+\bye

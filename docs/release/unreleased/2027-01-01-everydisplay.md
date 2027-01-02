@@ -1,2 +1,2 @@
-  - **Papers with `prbplug.sty` convert to the end**, equations, sections and references included: `\everydisplay` is no longer run
-    in a paper's own `{equation}` or `{displaymath}` that opens no display.
+  - **Papers with `prbplug.sty` convert to the end**, equations, sections and references included: `\everydisplay` runs where TeX
+    opens a display, not in a paper's own `{equation}` or `{displaymath}` that opens none, nor again in AMS-TeX's `\multline`.
