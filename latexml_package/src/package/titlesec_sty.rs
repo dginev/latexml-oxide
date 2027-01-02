@@ -1,4 +1,7 @@
-use latexml_core::keyval::split_keyval_items;
+use latexml_core::{
+  definition::origin::{DefinitionOrigin, with_origin},
+  keyval::split_keyval_items,
+};
 
 use crate::prelude::*;
 
@@ -602,6 +605,11 @@ LoadDefinitions!({
   // :1172 `\ttl@strut` as `nostruts` has it, a strut being no text; :204 `\ttl@calc`, `\hspace` or `\vspace` by a length.
   def_macro_noop("\\ttl@strut")?;
   DefMacro!("\\ttl@calc{}{}", "#1{#2}");
+  // :746, :1172: `\nostruts` leaves out the struts, which set nothing here. A stub, as TeX has it in a heading only: a
+  // document's `\newcommand` of it, before or after the load, stands (2404.13450, 2407.17528).
+  if !is_defined("\\nostruts") {
+    with_origin(DefinitionOrigin::Stub, || def_macro_noop("\\nostruts"))?;
+  }
   // :244-245, and what stands in for `\@startsection` in a title: the heading's title stays as text.
   DefMacro!("\\ttl@nest@error", "\\PackageError{titlesec}{Nested titles}{Titles must not be nested}");
   DefMacro!("\\lx@titlesec@nested{}{}{}{}{}{} OptionalMatch:* []", "\\ttl@nest@error");
@@ -728,6 +736,12 @@ LoadDefinitions!({
   // format's before-code (read by `\lx@titleformat`).
   if has_option("explicit") {
     assign_value("titlesec_explicit", true, Some(Scope::Global));
+  }
+  // :1222-1228, :1356: the room a title needs at the foot of a page, a macro a document redefines.
+  if has_option("nobottomtitles") || has_option("nobottomtitles*") {
+    DefMacro!("\\bottomtitlespace", ".2\\textheight");
+  } else {
+    DefMacro!("\\bottomtitlespace", "-1\\p@");
   }
   // The shapes (titlesec.sty:740-1029) set a title from eight items; here a `\ttlf@<sec>` record names one only as data,
   // the heading being the binding's `\format@title@<sec>`.
