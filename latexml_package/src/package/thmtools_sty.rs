@@ -72,6 +72,8 @@ LoadDefinitions!({
     RawTeX!(r"\def\thmt@proof@preheadhook{}\def\thmt@proof@postheadhook{}
 \def\thmt@proof@prefoothook{}\def\thmt@proof@postfoothook{}");
     AssignValue!("thmt@proof@hooks" => true, Some(Scope::Global));
+    // (:182, :205: the two it wraps, which a paper restores: 2501.00265)
+    RawTeX!(r"\let\thmt@original@proof\proof\let\thmt@original@endproof\endproof");
   }
   // This binding is thm-patch: a later `\usepackage{thm-patch}` (or thm-listof's, thm-autoref's) must not read the raw
   // file over it, whose `\newcommand\addtotheorem…hook` collide with the ones above and whose parseargs wrappers
@@ -358,7 +360,7 @@ continuing\fi\ from p.\,\pageref{#1}}");
 \def\thmt@allenvs{\@gobble}
 \newcommand\thmt@recordenvname{\edef\thmt@allenvs{\thmt@allenvs,\thmt@envname}}
 \newcommand\thmt@mklistcmd{\expandafter\gdef\csname thmt@contentsline@\thmt@envname\endcsname{\thmt@contentslineShow}}
-\def\thmt@newtheorem@predefinition{\thmt@mklistcmd\thmt@recordenvname\thmt@autorefsetup}
+\def\thmt@newtheorem@predefinition{\thmt@mklistcmd\thmt@recordenvname\thmt@autorefsetup\lx@thmt@keep@original}
 \newcommand\listoftheorems[1][]{\begingroup\setlisttheoremstyle{#1}\lx@thmt@listoftheorems\endgroup}
 \newcommand\setlisttheoremstyle[1]{\kvsetkeys{thmt-listof}{#1}}
 \define@key{thmt-listof}{numwidth}{\def\thmt@listnumwidth{#1}}
@@ -389,6 +391,17 @@ continuing\fi\ from p.\,\pageref{#1}}");
   {\thmt@contentslineIgnore{#1}{#2}{#3}}}
 \def\thmt@ifhasoptname #1\thmtformatoptarg#2\@nil{\ifx\@nil#2\@nil\expandafter\@secondoftwo\else
   \expandafter\@firstoftwo\fi}");
+
+  // thm-patch.sty:127-134 keeps each theorem it wraps as `\thmt@original@<env>`: amsthm's meaning (amsthm.sty:84-87,
+  // :104-108, :122-127), whose last argument papers read for the name (1803.06011, 2003.06820, 1503.09097, 1410.0893), and
+  // `\@endtheorem` (1906.09162). Built before the declaration, the theorem's style in force.
+  RawTeX!(r"\def\lx@thmt@keep@original{\@ifundefined{lx@amsthm@begin@style}{}{%
+  \protected@edef\thmt@tmp{\thmt@thmname}\toks@\expandafter{\thmt@tmp}%
+  \expandafter\edef\csname thmt@original@\thmt@envname\endcsname{\noexpand\@thm
+    {\ifthmt@isstarred\else\let\noexpand\thm@swap\if S\thm@swap\noexpand\@firstoftwo\else\noexpand\@gobble\fi\fi
+    \expandafter\noexpand\csname th@\the\thm@style\endcsname}%
+    {\ifthmt@isstarred\else\thmt@envname\fi}{\the\toks@}}%
+  \expandafter\let\csname thmt@original@end\thmt@envname\endcsname\@endtheorem}}");
 
   // Perl: DefConstructor('\listoftheorems OptionalKeyVals', ...), after the keys ran in the list's group: every theorem
   // ("thm") while none is filtered out, else the listed environments' lists.

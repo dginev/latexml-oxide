@@ -1,0 +1,32 @@
+% witness: 1803.06011, 2003.06820, 1809.08820, 2207.05671, 1705.10907 (MAIN ms.tex): their preamble, reduced
+% oracle:  pdflatex 0 errors, "Appendix. Proof of Theorem 1. The argument."
+% engines: Perl 0.8.8 and rust 0.8.0 "Proof of .", MAIN1844 the same with 2 errors, `Argument of \@fourthoffour has an extra }`
+% expect:  0 errors, the proof titled "Proof of Theorem 1."
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `<proof> <title class="ltx_runin" font="italic">Proof of Theorem 1.</title>`
+\documentclass{article}
+\usepackage{amsthm,thmtools,etoolbox,environ}
+\makeatletter
+\providecommand{\@fourthoffour}[4]{#4}
+\newcommand\fixstatement[2][\proofname\space of]{%
+ \ifcsname thmt@original@#2\endcsname
+ \AtEndEnvironment{#2}{\xdef\pat@label{\expandafter\expandafter\expandafter
+   \@fourthoffour\csname thmt@original@#2\endcsname\space\@currentlabel}%
+   \xdef\pat@proofof{\@nameuse{pat@proofof@#2}}}%
+ \else
+ \AtEndEnvironment{#2}{\xdef\pat@label{\expandafter\expandafter\expandafter
+   \@fourthoffour\csname #1\endcsname\space\@currentlabel}%
+   \xdef\pat@proofof{\@nameuse{pat@proofof@#2}}}%
+ \fi
+ \@namedef{pat@proofof@#2}{#1}}
+\NewEnviron{proofatend}{\edef\next{\noexpand\begin{proof}[\pat@proofof\space\pat@label]%
+  \unexpanded\expandafter{\BODY}}\expandafter\gdef\expandafter\printproofs\expandafter{\next\end{proof}}}
+\makeatother
+\newtheorem{theorem}{Theorem}
+\fixstatement{theorem}
+\begin{document}
+\begin{theorem}Statement.\end{theorem}
+\begin{proofatend}The argument.\end{proofatend}
+Appendix. \printproofs
+\end{document}
