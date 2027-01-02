@@ -1,0 +1,20 @@
+% mechanism: hyperref's commands provided on first use were defined under `\globaldefs=1`, which also kept the loader's scratch `\x`
+%   and wrote the group's own category codes back for the whole document.
+% preload: ar5iv.sty
+% witness: 1704.00424, 1612.06332 (a loop on a scratch name); constructed (a `\count`)
+% oracle:  pdflatex with hyperref loaded 0 `!`: "section 1 5 ZERO", "6"
+% expect:  0 errors; the register and the paper's `\0` are untouched
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `5 ZERO</p>`
+% row:     has `>6.</p>`
+\documentclass{article}
+\newcount\x \x=5
+\newcommand{\0}{ZERO}
+\begin{document}
+\section{One}\label{s}
+\autoref{s} \the\x\ \0
+
+\advance\x by 1 \the\x.
+\end{document}

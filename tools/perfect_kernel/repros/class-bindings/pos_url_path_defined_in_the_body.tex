@@ -1,0 +1,19 @@
+% witness: 1107.1176 (JHEP3, in the preamble); here PoS, in the body
+% oracle:  pdflatex with a PoS.cls v1.2.6 (not in TeX Live): the 3 errors of a bare PoS document (pos_without_jhep_journal_macros)
+% engines: rust MAIN1836 = 1 Error, the formula "ab"
+% expect:  0 errors; the body's `\newcommand{\path}` is the paper's, under the ar5iv preload too: PoS.cls loads no url
+% status:  RED (MAIN1836) -> GREEN (JHEPPATH)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\hat{\nabla}_{a}b"`
+\documentclass{PoS}
+\title{T}
+\ShortTitle{T}
+\author{A. Author\\ Affil}
+\abstract{An abstract.}
+\FullConference{Conf}
+\begin{document}
+\newcommand{\path}{\hat{\nabla}}
+Text $\path_a b$.
+\end{document}

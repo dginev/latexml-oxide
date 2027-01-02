@@ -1,0 +1,25 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: gr-qc9704059, cond-mat9804132 (`\ftnote`)
+% oracle:  pdflatex on the style itself 0 `!`: "A‡ B§ C¶ D+ E∗ F♯ G††", "† H‡"
+% engines: rust MAIN1830 numbers, `\ftnote` undefined
+% expect:  0 errors; the signs of the PDF
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A<note mark="‡"`
+% row:     has `B<note mark="§"`
+% row:     has `C<note mark="¶"`
+% row:     has `D<note mark="+"`
+% row:     has `E<note mark="*"`
+% row:     has `F<note mark="♯"`
+% row:     has `G<note mark="††"`
+% row:     count 1 `<note mark="†" role`
+% row:     has `H<note mark="‡"`
+\documentstyle[12pt]{ioplppt}
+\begin{document}
+\section{One}
+A\footnote{a} B\footnote{b} C\ftnote{5}{c} D\footnote{d} E\footnote{e} F\footnote{f} G\footnote{g}
+
+\section{Head}
+\ftnote{1}{i} H\footnotemark\footnotetext{j}
+\end{document}

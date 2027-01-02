@@ -15,7 +15,7 @@
 //!
 //! ## minted's options
 //!
-//! Every minted listing starts from `MINTED_LST_RESET` (minted's and fancyvrb's defaults), so a document's `\lstset`
+//! Every minted listing starts from `MINTED_LST_RESET` (minted's, fancyvrb's and listings' defaults), so a document's `\lstset`
 //! for its `{lstlisting}`s reaches none. Its `lx@pygments` key makes listings read `escapeinside` and `mathescape` as
 //! Pygments does (minted.sty:1005-1019; pygments/formatters/latex.py `LatexEmbeddedLexer`, `format_unencoded`): an
 //! escape outside strings (in a comment only without `mathescape`), `$…$` only in a comment. So `return $ y#$_{1}$#`
@@ -84,7 +84,7 @@
 //! mintinline_reads_an_argument_newline_as_a_space_and_hands_a_miss_to_lstinline}`. (OD #157)
 use latexml_package::{
   package::listings_sty::{
-    listings_read_raw_file, lst_group_opener_keys, lst_process_display_scoped,
+    listings_read_raw_file, lst_class_reset, lst_group_opener_keys, lst_process_display_scoped,
     lst_process_display_with, lst_scoped,
   },
   prelude::*,
@@ -101,13 +101,97 @@ use crate::minted_frozencache::Gobble;
 /// 2401.13034, 2405.21060). Guards `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`,
 /// `perfect_kernel_batchenvtrk2::{minted_strings_show_no_visible_spaces,
 /// minted_ignores_the_document_showstringspaces}`,
-/// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`.
-const MINTED_LST_RESET: &str = "mathescape=false,escapechar={},escapeinside={},texcl=false,\
-                                showstringspaces=false,showspaces=false,showtabs=false,numbers=none,frame=none,\
-                                firstnumber=auto,stepnumber=1,numbersep=12pt,numberfirstline=false,gobble=0,\
-                                firstline=1,lastline=9999999,xleftmargin=0pt,xrightmargin=0pt,resetmargins=false,\
-                                breaklines=false,breakindent=0pt,breakautoindent=true,tabsize=8,framerule=0.4pt,\
-                                framesep=3pt,basicstyle=\\lx@minted@setupfont,lx@pygments=true";
+/// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`. minted has no such key as the others,
+/// which are listings' own defaults (listings_sty.rs's `\lstset`): a document's reached it (2605.08604's `literate` and
+/// black `backgroundcolor`, 267 Errors; 2406.07944's Python strings). Every key the listings binding reads is here or in
+/// [`MINTED_LST_CHARACTERS`]. Repros `listings-algorithms/minted_{starts_from_the_defaults_of_listings,keeps_its_own_look}`.
+const MINTED_LST_RESET: &[(&str, &str)] = &[
+  ("literate", ""),
+  ("ndkeywordstyle", "keywordstyle"),
+  ("identifierstyle", ""),
+  ("commentstyle", "\\itshape"),
+  ("stringstyle", ""),
+  ("tagstyle", ""),
+  ("directivestyle", "keywordstyle"),
+  ("texcsstyle", "keywordstyle"),
+  ("sensitive", ""),
+  ("extendedchars", "false"),
+  ("print", "true"),
+  ("linerange", ""),
+  ("firstline", "1"),
+  ("lastline", "9999999"),
+  ("showlines", "false"),
+  ("title", ""),
+  ("caption", ""),
+  ("label", ""),
+  ("name", ""),
+  ("escapeinside", ""),
+  ("escapebegin", ""),
+  ("escapeend", ""),
+  ("texcl", "false"),
+  ("showstringspaces", "false"),
+  ("showspaces", "false"),
+  ("tabsize", "8"),
+  ("formfeed", "\\bigbreak"),
+  ("gobble", "0"),
+  ("autogobble", ""),
+  ("ungobble", ""),
+  ("numbers", "none"),
+  ("firstnumber", "auto"),
+  ("stepnumber", "1"),
+  ("numberfirstline", "false"),
+  ("numberblanklines", "true"),
+  ("breaklines", "false"),
+  ("frame", "none"),
+  ("framerule", "0.4pt"),
+  ("framesep", "3pt"),
+  ("aboveskip", "\\medskipamount"),
+  ("belowskip", "\\medskipamount"),
+  ("backgroundcolor", ""),
+  ("rulecolor", ""),
+  ("linebackgroundcolor", ""),
+  ("basicstyle", "\\lx@minted@setupfont"),
+  ("lx@pygments", "true"),
+];
+
+/// The class of each character (`\lst@SelectStdCharTable`, listings.sty:879-946), which these keys set between them
+/// (`mathescape` and `escapechar` take theirs out of the letters): all are given back once one of them has another value.
+const MINTED_LST_CHARACTERS: &[(&str, &str)] = &[
+  ("mathescape", "false"),
+  ("escapechar", ""),
+  (
+    "alsoletter",
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@$\\_",
+  ),
+  ("alsodigit", "0123456789"),
+  ("alsoother", "!\"#\\%&'()*+,-./:;<=>?[\\\\]^\\{|\\}~"),
+];
+
+/// The part of the reset that changes anything here, as a key list: a key that has its default is left out, so a document
+/// without an `\lstset` pays for none. `language={}` always: it drops the words and delimiters any other key added; so the
+/// first keywords' style, which a `keywordstyle` under `classoffset=1` leaves as it was.
+fn minted_lst_reset() -> String {
+  let holds = |(key, default): &(&str, &str)| {
+    with_value(&s!("LST@{key}"), |value| {
+      value.map_or(default.is_empty(), |value| value.eq_text(default))
+    })
+  };
+  let characters = match MINTED_LST_CHARACTERS.iter().all(holds) {
+    true => &[],
+    false => MINTED_LST_CHARACTERS,
+  };
+  let mut reset = s!(
+    "language={{}},classoffset=0,keywordstyle={{\\bfseries}}{}",
+    lst_class_reset()
+  );
+  for (key, default) in characters
+    .iter()
+    .chain(MINTED_LST_RESET.iter().filter(|key| !holds(key)))
+  {
+    reset.push_str(&s!(",{key}={{{default}}}"));
+  }
+  reset
+}
 
 /// What a minted key does to the listings substrate. minted's keys are its own (minted.sty v3 :906-1037, minted2.sty
 /// v2.9 :638-731, the union of minted 2, to 2023/12/18, and minted 3, from 2024/09/22); each is either a listings key of the same name
@@ -387,6 +471,8 @@ struct CacheListing {
   upquote: bool,
   style:   String,
   escapes: bool,
+  /// The delimiters of a non-empty `escapeinside`.
+  pair:    Option<(char, char)>,
   gobble:  Gobble,
 }
 
@@ -419,12 +505,17 @@ fn minted_cache_style(
       _ => {},
     }
   }
+  let pair = match escapeinside.chars().collect::<Vec<_>>()[..] {
+    [left, right] => Some((left, right)),
+    _ => None,
+  };
   Some(CacheListing {
     font: minted_font_style(font),
     upquote: upquote.unwrap_or_else(minted_default_upquote),
     style,
     escapes: texcl || mathescape || !escapeinside.is_empty(),
-    gobble: gobble_columns(gobble?, gobblefilter?, escapeinside.chars().count() == 2),
+    pair,
+    gobble: gobble_columns(gobble?, gobblefilter?, pair.is_some()),
   })
 }
 
@@ -442,19 +533,43 @@ fn gobble_columns(gobble: usize, gobblefilter: usize, escape_pair: bool) -> Gobb
 /// listings path, when the cache does not hold it or holds it with TeX Pygments passed through (an escape key's
 /// work, typeset there; a lone escape character or a string `$` Pygments escaped stays code: 2402.14485,
 /// 2403.16341).
-fn minted_cached_display(
-  lang: Option<&Tokens>,
-  own: &[Option<&Tokens>],
-  text: &str,
-) -> Option<Vec<Token>> {
-  let listing = minted_cache_style(lang, false, own)?;
+fn minted_cached_display(listing: &CacheListing, text: &str) -> Option<Vec<Token>> {
   let body = crate::minted_frozencache::colored_display_body(
     text,
     &listing.style,
     listing.upquote,
     listing.gobble,
   )?;
-  Some([listing.font, body].concat())
+  Some([listing.font.clone(), body].concat())
+}
+
+/// The tokens of a minted display of `text` whose `keys` are in force: the cache's coloured lines, or the listings path. There
+/// a cache that holds the body, its TeX passed through, in one minted's layout alone tells which minted cut it: that one's
+/// `gobble` joins the `keys` (2106.02623: minted 2 cut nothing under `escapeinside=||,gobble=2`, minted 3 cuts inside `|`).
+fn minted_display(
+  lang: Option<&Tokens>,
+  own: &[Option<&Tokens>],
+  text: &str,
+  keys: &mut Vec<Token>,
+) -> Result<Vec<Token>> {
+  if let Some(listing) = minted_cache_style(lang, false, own) {
+    if let Some(body) = minted_cached_display(&listing, text) {
+      return Ok(lst_scoped(lst_process_display_with(None, text, body)));
+    }
+    if let Some(pair) = listing.pair
+      && let Some(columns) =
+        crate::minted_frozencache::cached_gobble(text, &listing.style, listing.gobble, pair)
+    {
+      let gobble = ExplodeText!(s!("gobble={columns}"));
+      let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
+      reset.extend(gobble.iter().cloned());
+      reset.push(T_END!());
+      digest(Tokens::new(reset))?;
+      keys.push(T_OTHER!(","));
+      keys.extend(gobble);
+    }
+  }
+  Ok(lst_process_display_scoped(None, text))
 }
 
 /// minted's options turned into listings keys: each key by its [`MintedKey`]; a key minted does not declare passes on
@@ -570,7 +685,7 @@ fn minted_options(lang: Option<&Tokens>, inline: bool, own: &[Option<&Tokens>]) 
   Tokens::new(opts)
 }
 
-/// The listings keys a minted listing runs under: `<MINTED_LST_RESET>,language=<lang>,<its options as listings keys>`;
+/// The listings keys a minted listing runs under: `<minted_lst_reset>,language=<lang>,<its options as listings keys>`;
 /// `inline`: `\setmintedinline`'s scopes apply; `display`: the minted whose display it is.
 fn minted_lst_keys(
   lang: Option<&Tokens>,
@@ -578,7 +693,8 @@ fn minted_lst_keys(
   display: Option<MintedVersion>,
   own: &[Option<&Tokens>],
 ) -> Vec<Token> {
-  let mut kv: Vec<Token> = TokenizeInternal!(MINTED_LST_RESET).unlist();
+  let mut kv: Vec<Token> =
+    mouth::tokenize_internal(TeXString::assembled(minted_lst_reset())).unlist();
   kv.extend(
     Tokenize!(if minted_default_upquote() {
       ",upquote=true"
@@ -775,6 +891,12 @@ LoadDefinitions!({
   DeclareOption!("chapter", "");
   // minted reads its options as keys; the handler is not left defined for a later package's `chapter` option.
   let_i(&T_CS!("\\ds@chapter"), &T_RELAX!(), None);
+  // csquotes' active `"` prints itself on a line fancyvrb sets (csquotes.sty:2451-2452 adds `\@verbatimquotes` to
+  // `\FV@CatCodes`), so in an escape of minted's code too; the key is set in every minted listing's group (2303.07142).
+  DefMacro!(
+    "\\lst@@lx@pygments Until:\\end",
+    r"\ifdefined\@verbatimquotes\@verbatimquotes\fi"
+  );
   // INCOMPLETE IMPLEMENTATION — mostly stubs that allow content-preservation
   def_macro_noop("\\DeleteFile[]{}")?;
   DefMacro!("\\MintedPygmentize", "pygmentize");
@@ -1069,14 +1191,14 @@ LoadDefinitions!({
           Tokens!(T_OTHER!("lstlisting")),
           None,
         )?;
-        // Feed `<MINTED_LST_RESET>,language=<lang>,<opts>` to `\lstset`. The language activates the
+        // Feed `<minted_lst_reset>,language=<lang>,<opts>` to `\lstset`. The language activates the
         // listings language pack for keyword/string/comment highlighting; matching
         // is case-insensitive and an unknown language (e.g. `lean4`) is a silent
         // no-op, so passing minted's Pygments lexer name verbatim degrades to the
         // old plain rendering rather than erroring. The `[opts]` still ride along
         // for `escapeinside`/`mathescape` (html_feedback#1028); `linenos` numbers the lines (2112.05682,
         // ar5iv issue 193); `fontsize` sets the font, `bgcolor`… no longer warn (2103.00587, 2111.00655).
-        let kv = minted_lst_keys(lang.as_ref(), false, Some(version), &[opts.as_ref()]);
+        let mut kv = minted_lst_keys(lang.as_ref(), false, Some(version), &[opts.as_ref()]);
         let _ = digest(Tokens::new(
           std::iter::once(T_CS!("\\lstset"))
             .chain(std::iter::once(T_BEGIN!()))
@@ -1110,10 +1232,7 @@ LoadDefinitions!({
         // colors (content-match on the normalized body), emit colored listing
         // lines; otherwise keep the exact uncolored listings path.
         // (OXIDIZED_DESIGN_DIVERGENCES #157.)
-        let result = match minted_cached_display(lang.as_ref(), &[opts.as_ref()], &text) {
-          Some(body) => lst_scoped(lst_process_display_with(None, &text, body)),
-          None => lst_process_display_scoped(None, &text),
-        };
+        let result = minted_display(lang.as_ref(), &[opts.as_ref()], &text, &mut kv)?;
         // As `\inputminted`: close the key-scoping `bgroup()` here and emit the `\begingroup` token opener for the
         // listing's own group, its keys replayed there as `\begin{lstlisting}`'s are: the language class and the
         // `frame`/`numbers` preamble hooks (2104.01661, `\newminted{cpp}`).
@@ -1215,7 +1334,7 @@ fn minted_inputminted(
   // file's second line. tcolorbox's minted engine hands every listing minted's own keys (`autogobble`, `fontsize`,
   // tcbminted.code.tex:114). Guard
   // `perfect_kernel_batchmintedkeys::inputminted_applies_its_options`.
-  let kv = minted_lst_keys(Some(&lang), false, Some(version), &[opts.as_ref()]);
+  let mut kv = minted_lst_keys(Some(&lang), false, Some(version), &[opts.as_ref()]);
   bgroup();
   let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
   reset.extend(kv.iter().cloned());
@@ -1234,10 +1353,7 @@ fn minted_inputminted(
   )?;
   // Beyond-Perl frozencache color path (see \begin{minted}); falls back to the
   // uncolored listings display on a cache miss / no `_minted/`.
-  let result = match minted_cached_display(Some(&lang), &[opts.as_ref()], &contents) {
-    Some(body) => lst_scoped(lst_process_display_with(None, &contents, body)),
-    None => lst_process_display_scoped(None, &contents),
-  };
+  let result = minted_display(Some(&lang), &[opts.as_ref()], &contents, &mut kv)?;
   // The expansion-time `bgroup()` above only scopes the key activation and
   // is closed HERE; the listing's own group is the `\begingroup` TOKEN +
   // `\lx@lst@activate` emitted in stream order and closed by `\endgroup`

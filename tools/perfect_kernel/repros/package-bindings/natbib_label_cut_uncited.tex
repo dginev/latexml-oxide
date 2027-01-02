@@ -1,0 +1,32 @@
+% mechanism: natbib writes a label's authors and year to the .aux (natbib.sty:822) and sets them only where a citation prints
+%          them: an accent cut from its letter errs once per printed citation, never at the `\bibitem`
+% witness: 0804.0004, 0804.2951, 0909.0957, 1204.1264 (4 Errors each), astro-ph0609455 (8), all 0 on 0.8.0: no citation of the key
+% oracle:  pdflatex (TL 2025, 3 runs): 6 `!`, a pair for each of ct, fo and sp; none for un, no, al and yr
+% engines: rust 4174f4c73 = 32 errors, 0 warnings
+% expect:  12 errors, those of the three cited entries; 10 warnings naming un, no, al and yr, whose labels keep the accent
+% status:  RED (4174f4c73) -> GREEN (BIBCUT2)
+% preload: ar5iv.sty
+% row:     errors 12
+% row:     warnings 10
+% row:     has `<tag role="authors">Luki´c un</tag>`
+% row:     has `<tag role="refnum">Luki´c no (2001)</tag>`
+% row:     has `<tag role="authors">Luki´c al</tag>`
+% row:     has `<tag role="year">´</tag>`
+% row:     has `<tag role="authors">Lukic ct</tag>`
+% row:     has `<tag role="authors">Clean</tag>`
+\documentclass{article}
+\usepackage{natbib}
+\defcitealias{al}{Paper A}
+\begin{document}
+\nocite{no}\citet{ct}; \citetalias{al}; \citealp{cc, sp}.\footnote{In a note \citep{fo}.}
+\begin{thebibliography}{99}
+\bibitem[Luki{\'}c un(2001)]{un} T un.
+\bibitem[Luki{\'}c ct(2001)]{ct} T ct.
+\bibitem[Luki{\'}c no(2001)]{no} T no.
+\bibitem[Luki{\'}c al(2001)]{al} T al.
+\bibitem[Luki{\'}c yr({\'})]{yr} T yr.
+\bibitem[Luki{\'}c fo(2001)]{fo} T fo.
+\bibitem[Luki{\'}c sp(2001)]{sp} T sp.
+\bibitem[Clean(2001)]{cc} T cc.
+\end{thebibliography}
+\end{document}

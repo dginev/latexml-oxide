@@ -1,0 +1,24 @@
+% witness: 1603.00861, 1801.05362 (copies of autonum.sty that hold :132-134)
+% oracle:  pdflatex 0 `!`: the display "c = d", no parenthesis
+% engines: 0.8.0 "( c = d )" in the line; MAIN1834 as TeX
+% expect:  green today, stays green: the copy's own code makes `\[…\]` a display again
+% status:  CONTROL
+% row:     errors 0
+% row:     count 1 `<Math mode="display"`
+% row:     has `text="c = d"`
+% row:     lacks `( `
+\begin{filecontents*}[overwrite]{autonum.sty}
+\RequirePackage{etoolbox}\RequirePackage{amsmath}
+\AtBeginDocument{%
+  \def\[#1\]{% a display again
+\begin{equation}#1\end{equation}%
+}%
+}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsmath}
+\renewcommand{\[}{(}\renewcommand{\]}{)}
+\usepackage{autonum}
+\begin{document}
+\[ c = d \]
+\end{document}

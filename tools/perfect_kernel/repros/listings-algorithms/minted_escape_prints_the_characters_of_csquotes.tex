@@ -1,0 +1,26 @@
+% mechanism: csquotes' active characters print themselves on a line fancyvrb sets (csquotes.sty:2451-2452 adds
+%            `\@verbatimquotes` to `\FV@CatCodes`), so in an escape of `{minted}` and of `\mintinline` (minted_sty.rs
+%            `\lst@@lx@pygments`); other ligatures stay, and the text after the listing has its quotes back.
+% witness: 2303.07142 (`|\textcolor{red}{Got it?"""}|`: 27 Errors, red to the end of the document)
+% oracle:  csquotes.sty:1959, :2451-2452; pdflatex of TeX Live 2025 needs the minted program (2 `!` a listing)
+% engines: rust MAIN1834: 23 Errors
+% status:  RED (MAIN1834) -> GREEN (SINGLES19, round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `font="typewriter" xml:id="lstnumberx1.3">Got it?"""</text>`
+% row:     page `a Got it?""" «x ‘‘y’’ In b " c and “q” text. After “quoted” text.`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage[autostyle]{csquotes}
+\MakeOuterQuote{"}\MakeAutoQuote{«}{»}
+\usepackage{xcolor,minted}
+\begin{document}
+\begin{minted}[escapeinside=||]{text}
+a |\textcolor{red}{Got it?"""}|
+|\textbf{«x}| |``y''|
+\end{minted}
+In \mintinline[escapeinside=||]{text}{b |\textbf{"}| c} and "q" text.
+
+After "quoted" text.
+\end{document}

@@ -1,0 +1,17 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: constructed (the space stops `\futurelet\next`, ioplppt.sty:363)
+% oracle:  pdflatex on the style itself 0 `!`: title "Long", then the line "[apart]"
+% expect:  0 errors; "[apart]" is text, no short title
+% status:  control of ioplppt_title_takes_its_short_form_after_it
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>Long</title>`
+% row:     has `[apart]`
+% row:     lacks `<toctitle>`
+\documentstyle{ioplppt}
+\begin{document}
+\title{Long} [apart]
+\author{A One}\address{Here}
+\maketitle
+Body.
+\end{document}

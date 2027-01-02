@@ -89,7 +89,7 @@ static _TRACE_PROFILE: u8 = 0x4;
 
 use latexml_core::definition::closure_body_meaning;
 
-use crate::prelude::*;
+use crate::{prelude::*, tex_logic::is_latex_par_macro};
 
 LoadDefinitions!({
   //%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -196,6 +196,10 @@ LoadDefinitions!({
     // name, which Perl prints (divergence #238).
     let token = if token.is_noexpand_family() {
       T_CS!("\\relax")
+    } else if is_latex_par_macro(&token) {
+      // LaTeX's `\par` is `\para_end:` (latex.ltx:9134-9136), `\protected\long`: expl3's text functions expand for ever a
+      // command that `\noexpand` calls a macro and `\meaning` a primitive (expl3-code.tex:35885).
+      T_CS!("\\para_end:")
     } else {
       token
     };
@@ -484,7 +488,8 @@ LoadDefinitions!({
     let rhs = writable_tokens(&Expand!(stuff));
     if let Some(file) = show_stream_file()? {
       // tex.web §296 `print_meaning`: a macro's text starts a line of its own after "macro:".
-      let is_macro = with_meaning(&arg, |defn| matches!(defn, Some(Stored::Expandable(_))));
+      let is_macro = is_latex_par_macro(&arg)
+        || with_meaning(&arg, |defn| matches!(defn, Some(Stored::Expandable(_))));
       match rhs.split_once("macro:").filter(|_| is_macro) {
         Some((head, body)) => show_to_stream(&file, &[&s!("> {lhs}{head}macro:"), body]),
         None => show_to_stream(&file, &[&s!("> {lhs}{rhs}")]),

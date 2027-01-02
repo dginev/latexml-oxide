@@ -211,19 +211,21 @@ LoadDefinitions!({
         if !lookup_bool("LaTeX.pool_loaded") {
           return Ok(Tokens!());
         }
-        // global, as a package loaded in the preamble: the first use may be inside a group (a section title)
+        // What it defines is hoisted out of the group of the first use (a section title), as an autoloaded package's is;
+        // `\globaldefs=1` also kept its scratch `\x` and the group's catcodes (1807.06490, 1612.06332, 1704.00424), and
+        // the group's own `\globaldefs=-1` would end the definitions with it.
         let globaldefs = lookup_value("\\globaldefs").unwrap_or(Stored::Number(Number!(0)));
-        assign_value(
-          "\\globaldefs",
-          Stored::Number(Number!(1)),
-          Some(Scope::InPlace),
-        );
+        let in_place = Some(Scope::InPlace);
+        assign_value("\\globaldefs", Stored::Number(Number!(0)), in_place);
+        let before = snapshot_top_frame_keys();
         // inside a provide-only load (a fallback class's own first use) its guard is kept
         let _provide_only =
           (!definition::origin::provide_only()).then(definition::origin::ProvideOnlyGuard::new);
-        let defined =
-          definition::origin::with_origin(definition::origin::DefinitionOrigin::Binding, define);
-        assign_value("\\globaldefs", globaldefs, Some(Scope::InPlace));
+        let defined = hyperref_sty::with_preamble_catcodes(|| {
+          definition::origin::with_origin(definition::origin::DefinitionOrigin::Binding, define)
+        });
+        hoist_top_frame_package_load(before);
+        assign_value("\\globaldefs", globaldefs, in_place);
         defined?;
         Ok(Tokens!())
       })),
@@ -307,6 +309,8 @@ fn define_hyperref_user_commands() -> Result<()> {
   hyperref_sty::define_autoref()?;
   hyperref_sty::define_autoref_names()?;
   hyperref_sty::define_pdfbookmarks()?;
+  // nameref.sty:189-192, which a paper's own title command calls (1807.06490)
+  DefMacro!("\\NR@gettitle{}", "\\def\\@currentlabelname{#1}");
   nameref_sty::define_nameref()
 }
 

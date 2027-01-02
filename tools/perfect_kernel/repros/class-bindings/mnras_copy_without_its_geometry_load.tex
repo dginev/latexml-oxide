@@ -1,0 +1,22 @@
+% mechanism: a copy of mnras.cls whose `\usepackage[a4paper]{geometry}` is commented out (the class's :117-121) leaves the
+%            paper's own geometry load the first, no option clash, and its page the text's.
+% witness: 1806.08802, 1907.04800, 2005.03573
+% oracle:  pdflatex 0 `!`: "W=480.0pt"
+% engines: rust MAIN1827 1 Error, "Option clash for package geometry", and the class's width; 0.8.0 0 Errors, 508pt
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `W=480.0pt`
+\begin{filecontents*}[overwrite]{mnras.cls}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{mnras}[2015/05/22 v3.0 MNRAS LaTeX class]
+\LoadClass{article}
+%\usepackage[a4paper]{geometry}
+\setlength\paperwidth{210mm}%
+\setlength\paperheight{276mm}%
+\end{filecontents*}
+\documentclass{mnras}
+\usepackage[totalwidth=480pt]{geometry}
+\begin{document}
+W=\the\textwidth
+\end{document}

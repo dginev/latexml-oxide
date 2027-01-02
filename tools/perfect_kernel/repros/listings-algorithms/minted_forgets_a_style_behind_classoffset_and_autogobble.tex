@@ -1,0 +1,28 @@
+% mechanism: two `\lstset` keys whose own text does not show what they left behind: a `keywordstyle` under `classoffset=1`
+%            leaves the first keywords' style as it was, and lstautogobble's `autogobble` is a key of another package. Neither
+%            reaches a minted listing (`minted_lst_reset`, minted_sty.rs); minted's own `autogobble` and the
+%            `{lstlisting}` after it keep theirs.
+% witness: none; the second review of SINGLES19 (r1/auto.tex)
+% oracle:  minted.sty reads no listings key; pdflatex of TeX Live 2025 needs the minted program (2 `!` a listing)
+% engines: rust MAIN1836 and SINGLES19 round 1: `def` red in the first listing, its four leading blanks gone
+% status:  RED (MAIN1836) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 2 `font="typewriter bold"`
+% row:     count 1 `color="#FF0000"`
+% row:     has `<listingline xml:id="lstnumberx1"><text class="ltx_lst_space"`
+% row:     has `<listingline xml:id="lstnumberx2"><text class="ltx_lst_keyword"`
+\documentclass{article}
+\usepackage{xcolor,listings,lstautogobble,minted}
+\lstset{autogobble=true,keywordstyle=\color{red},classoffset=1,keywordstyle=\bfseries,classoffset=0}
+\begin{document}
+\begin{minted}{python}
+    def f
+\end{minted}
+\begin{minted}[autogobble]{python}
+    def g
+\end{minted}
+\begin{lstlisting}[language=Python]
+    def h
+\end{lstlisting}
+\end{document}

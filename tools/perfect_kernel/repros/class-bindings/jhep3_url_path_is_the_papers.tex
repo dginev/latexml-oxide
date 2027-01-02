@@ -1,0 +1,27 @@
+% witness: 1107.1176 (`\newcommand{\path}{\hat{\nabla}}`, its covariant derivative: 101 errors and a Fatal)
+% oracle:  pdflatex with the paper's JHEP3.cls v3.1.4 (not in TeX Live): 0 errors
+% engines: rust MAIN1836 = errors, the formulas read as file paths; Perl 0 errors
+% expect:  0 errors; `\path`, `\nolinkurl` and `\urlstyle` are the paper's: no JHEP class loads url or hyperref
+% status:  RED (MAIN1836) -> GREEN (JHEPPATH)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `tex="\hat{\nabla}`
+% row:     has `own [x] STYLE`
+% row:     has `<ref class="ltx_url" font="typewriter" href="http://a.org/b">http://a.org/b</ref>`
+% row:     has `href="http://xxx.lanl.gov/abs/supr-con/9901001">supr-con/9901001</ref>`
+\documentclass{JHEP3}
+\newcommand{\path}{\hat{\nabla}}
+\newcommand{\nolinkurl}[1]{[#1]}
+\newcommand{\urlstyle}{STYLE}
+\title{T}
+\author{A. Author\\ Affil}
+\abstract{An abstract.}
+\begin{document}
+Text $\path_a b$ own \nolinkurl{x} \urlstyle.\footnote{A note $\path_b$.}
+\begin{equation}\path_c=1\end{equation}
+\begin{thebibliography}{1}
+\providecommand{\url}[1]{\texttt{#1}}
+\bibitem{k} Entry $\path_d$, \url{http://a.org/b}, \suprcon{9901001}.
+\end{thebibliography}
+\end{document}

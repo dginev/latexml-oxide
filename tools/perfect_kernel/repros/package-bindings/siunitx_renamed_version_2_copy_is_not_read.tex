@@ -1,0 +1,40 @@
+% mechanism: a paper's copy of siunitx version 2 under a name of its own (`\ProvidesExplPackage{siunitx}{2018/05/17}{2.7s}`):
+%            the TeX tree's siunitx.sty is read, whatever the copy's name (siunitx_sty/version3.rs, content.rs
+%            `leave_renamed_copy_unread`); a renamed natbib asked for after it is still the paper's.
+% witness: 2502.02724 (131 Errors), 2303.06742 (48), 2211.05927 (30)
+% oracle:  pdflatex 0 `!`, the copy's numbers "1.23" and "1.5 m/s"; the copy here prints COPY to show it is read;
+%          its `number_in_parse` is the mark of version 2's code
+% engines: rust MAIN1827 reads the copy and lays version 3's hooks over it: 27 Errors, COPY; 0.8.0 reads its own binding
+% expect:  the tree's numbers: rounded, the unit `per-mode=symbol` asks for; no COPY; OWNNAT from the paper's natbib;
+%            1 Warning, LaTeX's own for mynatbib.sty's declaration
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 1
+% row:     has `1.23`
+% row:     lacks `COPY`
+% row:     has `text="1.5 * (meter / second)"`
+% row:     has `OWNNAT`
+\begin{filecontents*}[overwrite]{siunitx-v2.sty}
+\NeedsTeXFormat{LaTeX2e}
+\RequirePackage{expl3,l3keys2e}
+\ProvidesExplPackage{siunitx}{2018/05/17}{2.7s}{A comprehensive (SI) units package}
+\cs_new:Npn \__siunitx_number_in_parse:n #1 { COPY #1 }
+\DeclareDocumentCommand \num { O{} m } { \__siunitx_number_in_parse:n {#2} }
+\DeclareDocumentCommand \SI { O{} m O{} m } { \__siunitx_number_in_parse:n {#2} }
+\DeclareDocumentCommand \sisetup { m } { }
+\keys_define:nn { siunitx } { per-mode .tl_set:N = \l_siunitx_own_tl }
+\ProcessKeysOptions { siunitx }
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{mynatbib.sty}
+\ProvidesPackage{natbib}[2009/07/16 8.31 (PWD, AO)]
+\newcommand\citep[1]{[#1]}
+\newcommand\myown{OWNNAT}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[per-mode=symbol]{siunitx-v2}
+\usepackage{mynatbib}
+\begin{document}
+\num[round-mode=places,round-precision=2]{1.2345}; \SI{1.5}{\metre\per\second}; \myown
+\end{document}
