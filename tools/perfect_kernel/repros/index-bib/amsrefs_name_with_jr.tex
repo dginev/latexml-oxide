@@ -4,7 +4,8 @@
 % engines: rust MAIN1826, 0.8.0 and Perl = 0 errors, the given name "Jr." and the lineage "H. Blaine": "Jr. Lawson"
 %          (KNOWN_PERL_ERRORS #1787)
 % expect:  0 errors, 0 warnings; given name and lineage each in its place; BibTeX's own order, which pdflatex prints as
-%          "Jr. York James W.", and a name without a third part read as before
+%          "Jr. York James W.", and a name without a third part read as before; a fourth part is dropped, as in the PDF
+%          ("John Smith Jr."), where the given name was lost (1504.03674)
 % status:  RED -> GREEN (CASCADE2)
 % requires: amsrefs.sty
 % row:     errors 0
@@ -15,6 +16,7 @@
 % row:     has `<surname>York</surname> <givenname>James W.</givenname> <lineage>Jr.</lineage>`
 % row:     has `<surname>Doe</surname> <givenname>John</givenname> </bib-name>`
 % row:     has `author = {Lawson, Jr., H. Blaine}`
+% row:     has `<surname>Smith</surname> <givenname>John</givenname> <lineage>Jr.</lineage>`
 \documentclass{article}
 \usepackage{amsrefs}
 \begin{document}
@@ -32,6 +34,7 @@ Before \cite{a}, \cite{b}.
 \bib{b}{article}{
   author={York, Jr., James W.},
   author={Doe, John},
+  author={Smith, John, Jr., MD},
   title={Title b},
   journal={Jour},
   date={2018},

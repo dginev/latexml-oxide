@@ -1947,8 +1947,8 @@ pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
 }
 
 /// amsrefs' `Surname, Given, Jr.` (amsrefs.sty:1939-1956) in BibTeX's order `Surname, Jr., Given`, which the pool reads
-/// (KNOWN_PERL_ERRORS #1787; 1908.07672, 0705.0140, 1112.3058, 1403.5191). None leaves a name as it is: of other than three
-/// parts, a list of names (`and`), or in BibTeX's order already (`York, Jr., James W.`), where the given name would be lost.
+/// (KNOWN_PERL_ERRORS #1787; 1908.07672, 0705.0140, 1112.3058, 1403.5191), its parts behind the third dropped as amsrefs does
+/// (1504.03674). None leaves a name as it is: of fewer parts, a list of names (`and`), or `York, Jr., James W.`, in order already.
 pub fn amsrefs_name_as_bibtex(name: &str) -> Option<String> {
   if split_words(name)
     .iter()
@@ -1968,11 +1968,12 @@ pub fn amsrefs_name_as_bibtex(name: &str) -> Option<String> {
     parts.pop();
   }
   match parts.as_slice() {
-    [surname, given, jr]
-      if parts.iter().all(|part| !is_blank_field(part))
-        && (!is_generation(given) || is_generation(jr)) =>
-    {
-      Some(format!("{surname}, {jr}, {given}"))
+    [surname, second, third, more @ ..] if !parts[..3].iter().any(|part| is_blank_field(part)) => {
+      if is_generation(second) && !is_generation(third) {
+        (!more.is_empty()).then(|| format!("{surname}, {second}, {third}"))
+      } else {
+        Some(format!("{surname}, {third}, {second}"))
+      }
     },
     _ => None,
   }
@@ -4282,7 +4283,8 @@ mod tests {
       ("Smith, John", None),
       ("Smith, John,", None),
       ("Smith, , Jr.", None),
-      ("Smith, John, Jr., MD", None),
+      ("Smith, John, Jr., MD", Some("Smith, Jr., John")),
+      ("York, Jr., James W., MD", Some("York, Jr., James W.")),
       ("Smith, John, Jr. and Doe, Ann", None),
       ("Bourbaki", None),
     ] {
