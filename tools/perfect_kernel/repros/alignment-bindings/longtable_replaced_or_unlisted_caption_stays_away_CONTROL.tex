@@ -7,7 +7,7 @@
 %          3, which our one page does not show (OD #1187); "Table 4: Shown" then "Hidden beside it"; "Table 5: In the body"
 % engines: rust MAIN1834 = the same; 0.8.0 shows "Old head", "Old foot"
 % expect:  one caption on 4 and 5, none on 1, 2, 3
-% status:  GREEN (MAIN1834, SINGLES20), no-regression
+% status:  captions GREEN (MAIN1834), no list line for an unlisted one RED (MAIN1834) -> GREEN (SINGLES20)
 % row:     errors 0
 % row:     warnings 0
 % row:     has `<table xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <tabular`
