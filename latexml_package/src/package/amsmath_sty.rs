@@ -618,10 +618,9 @@ LoadDefinitions!({
   );
   // amsmath's `{equation}` is its own (amsmath.sty:2913-2932), whatever a class's fleqn.clo made it (fleqn_sty.rs).
   DefMacro!("\\lx@equation@hook", "\\lx@mathdisplay@hook");
-  // So are its names: what a class or the document made of them before is gone, for `\everydisplay` too
-  // (`stomach::begin_code`; 1112.5446, 2301.02715, 2509.20212, cond-mat0401064, cond-mat0603063, cond-mat0612053). An
-  // `{equation*}` still defined stays in TeX, after an Error (:2941); here amsmath's replaces it, silently. Not where TeX
-  // loads no amsmath: in the body (an unknown class's first `{align}` calls for it) or from the AMS-TeX pool.
+  // So are its names, for `\everydisplay` too (`begin_code`; 1112.5446, 2301.02715, 2509.20212, cond-mat0401064,
+  // cond-mat0603063, cond-mat0612053). Not where TeX loads no amsmath: in the body (an unknown class's first `{align}`
+  // calls for it) or from the AMS-TeX pool, where the preload defines our environment too.
   if lookup_bool("inPreamble") && do_expand(T_CS!("\\fmtname"))?.to_string() != "AmS-TeX" {
     for (name, meaning) in [
       ("\\equation", environment_start("equation")),
