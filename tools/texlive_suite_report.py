@@ -6,7 +6,8 @@
 
 <results dir> holds, at any depth, one directory per share of the suite, as tools/texlive_suite.sh leaves it: `share`
 (year, k/n), `tests.json` (`cargo nextest list`, the whole suite), `junit.xml` and `skips.tsv`. <list> is
-tools/texlive_compat_known.<year>.txt, one test per line, `<binary> <test>  # <cause>`; an empty list is the aim.
+tools/texlive_compat_known.<year>.txt, one test per line, `<binary> <test>  # <cause>`; an empty list is the aim. The
+parts of a folder of repros (`guard_rows::loader::p2`) count as one test here, `guard_rows::loader`.
 
 `check` prints a table (to $GITHUB_STEP_SUMMARY too) and exits 1, with an `::error::` line, on: a failing test that is not
 listed; a listed one that passes or is no longer in the suite; and a run that proves less than it seems: a share missing or
@@ -128,7 +129,27 @@ def read_shares(year, folder):
     without = sorted(tests - run.verdicts.keys())
     if not tests or without:
         raise Unusable(f"{len(without)} of the suite's {len(tests)} tests have no verdict: {', '.join(without[:3])}")
+    join_parts(run)
     return run
+
+
+def join_parts(run):
+    """One verdict for the parts of a folder of repros: a new repro moves others to another part (guard_rows.rs deals them
+    out by rank), so no list can name a part. It fails with the failing parts' messages and shares."""
+    folders = {}
+    for test in sorted(run.verdicts):
+        part = re.fullmatch(r"(\S+ guard_rows::\w+)::p\d+", test)
+        if part:
+            folders.setdefault(part[1], []).append(test)
+    for folder, parts in folders.items():
+        bad = [part for part in parts if run.verdicts[part] is not None]
+        run.verdicts[folder] = " ".join(run.verdicts[part] for part in bad) if bad else None
+        run.share[folder] = ", ".join(sorted({run.share[part] for part in bad or parts}))
+        if not bad and run.flaky.intersection(parts):
+            run.flaky.add(folder)
+        run.flaky.difference_update(parts)
+        for part in parts:
+            del run.verdicts[part], run.share[part]
 
 
 def check(year, folder, path):
