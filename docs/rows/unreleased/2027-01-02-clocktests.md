@@ -11,5 +11,5 @@
 
 - ASSETMEMOTEST — three unit tests in `latexml_core`'s `util/image.rs` replace the file between two reads, one for each memo; the
   guard keeps 50 inclusions (`graphics_asset_memo::repeated_inclusions_of_one_asset_all_show_it`).
-- CACHECLOSERACE — the test allows side files in 1 round of 50 (1 of 10 without `WalCheck`, under 1 of 150 with it on a loaded
-  machine) and opens and closes each such cache once alone, which must remove them.
+- CACHECLOSERACE — the test allows side files in 1 round of 50 (with `WalCheck` at most 1 of 150 on busy cores; without it 64 to
+  143 of 200 on free ones) and opens and closes each such cache once alone, which must remove them.
