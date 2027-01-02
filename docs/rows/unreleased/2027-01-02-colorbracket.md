@@ -12,6 +12,11 @@ v0.8.2:
   - ADJBGFOOTNOTE — [binding] a `\footnote` in an adjustbox with a `bgcolor` is lost, mark and text (TeX: the mark); no paper; 1
   - ADJFRAMEPARA — [binding] adjustbox `cframe=blue 1pt` with `minipage=` or around a `tabular` has a frame without its colour; no
     paper; 1
+  - BEAMERTEXTCOLOR — [binding] beamer's `\textcolor<1>{red}{word}` prints "1¿redword" with one Error: ours reads `[model]` only,
+    where xcolor's `\textcolor` hands all that stands before the brace to `\color`; no paper known; 1
+  - ADJBGREDIGEST — [binding] adjustbox's `bgcolor` turns its box back into source and digests it again, so each command the paper
+    redefines is read anew (`\fcolorbox` with two arguments prints its colour; `\pagecolor` and `\color` are cured). One rule to
+    try: the ground goes around the finished box; it may cure ADJBGCOLUMNCOLOR, ADJBGTIKZ and ADJBGFOOTNOTE too; no paper; 1
 
 ## Closes
 
