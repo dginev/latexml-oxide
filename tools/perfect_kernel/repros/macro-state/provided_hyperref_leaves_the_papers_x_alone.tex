@@ -1,0 +1,22 @@
+% mechanism: hyperref's commands provided on first use were defined under `\globaldefs=1`, which also kept the loader's scratch `\x`
+%   and wrote the group's own category codes back for the whole document.
+% preload: ar5iv.sty
+% witness: 1807.06490 (`\newcommand{\x}{\mathbf{x}}`, `\nameref` without hyperref; Fatal), 1612.06332, 1704.00424
+% oracle:  pdflatex with hyperref loaded 0 `!`: bold x four times, "section 1" twice
+% engines: rust MAIN1830 goes Fatal on the witness
+% expect:  0 errors; `\x` is the paper's, and what the first use in a caption provides holds after the float
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `tex="\mathbf{x}"`
+% row:     has `<ref labelref="LABEL:s">text</ref>`
+\documentclass{article}
+\newcommand{\x}{\mathbf{x}}
+\begin{document}
+\section{One}\label{s}
+\begin{figure}\caption{Cap \autoref{s} $\x$}\end{figure}
+See \autoref{s}, \hyperref[s]{text} and $\x$.
+\begin{tabular}{l}$\x$\end{tabular}
+
+After $\x$.
+\end{document}

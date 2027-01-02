@@ -1,0 +1,35 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: hep-ph9602260 (`\review`, `\pacs`, `\submitted`), physics9908057, quant-ph9906100
+% oracle:  pdflatex on the style itself 0 `!`: "REVIEW", "A One †" and "B Two §", "Résumé. Mots.", "Zusammenfassung. Worte.",
+%   "PACS numbers:", "AMS classification scheme numbers:", "Submitted to: Supercond. Sci. Technol.", "Body† and‡."
+% engines: rust MAIN1830 7 errors, 0.8.0 the same
+% expect:  0 errors, 1 warning (a note in `\author`); every piece of the title page under the style's own label; the notes of the text count from the first sign
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<title>Long title of the review</title>`
+% row:     has `<toctitle>Short one</toctitle>`
+% row:     has `<personname>A One</personname>`
+% row:     has `<personname>B Two</personname>`
+% row:     has `name="Résumé"`
+% row:     has `name="Zusammenfassung"`
+% row:     has `name="PACS numbers: " scheme="pacs">01.20, 03.40</classification>`
+% row:     has `name="AMS classification scheme numbers: " scheme="ams">11A</classification>`
+% row:     has `<pubnote role="type">REVIEW </pubnote>`
+% row:     has `<pubnote name="Submitted to: " role="journal">Supercond. Sci. Technol.</pubnote>`
+% row:     count 1 `<note mark="†" role="footnote"`
+% row:     count 1 `<note mark="‡" role="footnote"`
+\documentstyle[12pt]{ioplppt}
+\begin{document}
+\submitted
+\jl{12}
+\review{Long title of the review}[Short one]
+\author{A One\ftnote{1}{Mail a} and B Two\ftnote{3}{Mail b}}
+\address{Somewhere}
+\begin{abstract}Words.\end{abstract}
+\frenchabs{Mots.}\germanabs{Worte.}
+\pacs{01.20, 03.40}\ams{11A}
+\jl{20}
+\maketitle
+Body\footnote{first} and\footnote{second}.
+\end{document}

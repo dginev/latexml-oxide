@@ -1,0 +1,23 @@
+% mechanism: a file of the paper's that declares `siunitx` under another name is read as TeX reads it, a version 3 copy with
+%            commands of its own or a small file with the wrong `\ProvidesPackage`; only version 2's code is left unread
+%            (siunitx_sty/version3.rs `is_a_renamed_version_2_copy`).
+% witness: none known; a review's two shapes (a version 3 copy is the same path, too long for a repro)
+% oracle:  pdflatex 0 `!`: "Result: MYOK; 3 m", 1 Warning, LaTeX's own for mymath.sty's declaration
+% engines: rust MAIN1834 prints MYOK; SINGLES19 before this: 1 Error, \mycmd undefined
+% status:  RED (SINGLES19 a6dd8486c) -> GREEN (SINGLES19, round 1)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Result: MYOK; `
+\begin{filecontents*}[overwrite]{mymath.sty}
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{siunitx}[2025/01/01 personal mistake]
+\newcommand{\mycmd}{MYOK}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{siunitx}
+\usepackage{mymath}
+\begin{document}
+Result: \mycmd; \SI{3}{\metre}
+\end{document}

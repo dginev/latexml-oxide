@@ -1,0 +1,28 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: quant-ph9906100, gr-qc9704059 (`\i`, `\d` in formulas), gr-qc0009048
+% oracle:  pdflatex on the style itself 0 `!` but for the line "Plain" (`\mathrm` in text, 2 `!`): upright i and d in every formula,
+%   "Martín, oọk."; ioplppt.sty:735-756. In text ours keeps LaTeX's `\i` and `\d`, which the authors meant.
+% engines: rust MAIN1830 15 errors
+% expect:  0 errors; the imaginary unit and the differential, in scripts, cells, a heading and a caption too
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Martín, oọk.`
+% row:     has `Plain: Martín, Hạt.`
+% row:     has `tex="c=x^{\i}y_{\d}"`
+% row:     has `tex="e=\frac{\d f}{\d x}"`
+% row:     has `meaning="differential-d"`
+% row:     has `meaning="imaginary-i"`
+\documentstyle[12pt]{ioplppt}
+\begin{document}
+Mart\'\ii n, o\du{o}k.
+
+Plain: Mart\'{\i}n, H\d{a}t.
+
+$a=\d x\, \e^{\i x}$, $b=\int\d^3x$, $c=x^\i y_\d$, $e=\frac{\d f}{\d x}$.
+\begin{eqnarray}\d s^2 &=& \i t\\ \i &=& \d\end{eqnarray}
+\[\begin{array}{ll}\d x&\i y\\ \i&\d\end{array}\]
+\begin{tabular}{l}$\d x$\\ $\i$\end{tabular}
+\section{On $\d x$ and $\i$}
+\begin{figure}\caption{With $\d y$ and $\i$}\end{figure}
+\end{document}

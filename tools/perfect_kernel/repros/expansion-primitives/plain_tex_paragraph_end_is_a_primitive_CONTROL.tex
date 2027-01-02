@@ -1,0 +1,17 @@
+% CONTROL (green before too): plain TeX's `\par` is the primitive, in `\meaning`, `\noexpand`, `\if` and an `\edef`; LaTeX's is a macro
+%   (`the_paragraph_end_is_a_protected_long_macro`).
+% oracle:  pdftex 0 `!`: 1=\par; 2=T; 3=T; 4=T; 5=T; 6=macro:->\par | (in cmr10 "“par")
+% engines: rust MAIN1836 the same
+% expect:  0 errors
+% status:  GREEN
+% row:     errors 0
+% row:     warnings 0
+% row:     has `2=T; 3=T; 4=T; 5=T;`
+\catcode`\@=11
+1=\meaning\par;
+2=\expandafter\ifx\noexpand\par\par T\else F\fi;
+3=\ifx\par\endgraf T\else F\fi;
+4=\if\noexpand\par\relax T\else F\fi;
+5=\if\par\relax T\else F\fi;
+6=\edef\x{\par|}\meaning\x;
+\bye

@@ -1,0 +1,26 @@
+% witness: 1908.01615, 1704.00754 (`\usepackage{url}`: their `\url` stays a link)
+% oracle:  pdflatex with a JHEP.cls v2.0.3 (not in TeX Live): 1 error, "Command \path already defined", as it should be;
+%          "before no, after yes, path a/b_c"
+% engines: rust MAIN1836 = "before yes" (the rest as here)
+% expect:  0 errors; url.sty counts as loaded from the paper's own load on, `\path` is then the package's, and
+%          `\url` still links
+% status:  RED (MAIN1836) -> GREEN (JHEPPATH)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `before no, after yes`
+% row:     has `<ref class="ltx_nolink ltx_path" font="typewriter" href="a/b_c">a/b_c</ref>`
+% row:     has `<ref class="ltx_url" font="typewriter" href="http://a.org/b_c">http://a.org/b_c</ref>`
+\documentclass{JHEP}
+\makeatletter
+\@ifpackageloaded{url}{\def\before{yes}}{\def\before{no}}
+\usepackage{url}
+\@ifpackageloaded{url}{\def\after{yes}}{\def\after{no}}
+\makeatother
+\newcommand{\path}{\hat{\nabla}}
+\title{T}
+\author{A. Author\\ Affil}
+\abstract{An abstract.}
+\begin{document}
+Text before \before, after \after, path \path{a/b_c}, link \url{http://a.org/b_c}.
+\end{document}

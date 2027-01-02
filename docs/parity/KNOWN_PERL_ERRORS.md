@@ -9114,7 +9114,7 @@ Rust fix (57ah): `\FloatBarrier` is `\par` (`placeins_sty.rs`); the float flushi
 
 latex_constructs.pool.ltxml:5914-5935 declares `\MakeUppercase`, `\MakeLowercase` and `\MakeTitlecase` with `[1]`. The kernel's read `O{} +m` (latex.ltx:22367-22378), the optional being the locale keys (`lang=`); textcase lets `\MakeTextUppercase` to them. `\MakeUppercase[lang=en]{word}` is "[lang=en]word"; pdflatex prints "WORD".
 
-Rust fix (57ah, 57ai): e-TeX-protected inner commands (`\cs_new_protected`, latex.ltx:22380-22394) behind the kernel's expandable fronts, which re-brace what they read, so `\MakeUppercase\foo` takes `\foo` whole and any `\edef` keeps the call (`latex_constructs/sect13.rs`; the pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument). The locale's own mappings (Turkish dotted i) are not modelled.
+Rust fix (57ah, 57ai): e-TeX-protected inner commands (`\cs_new_protected`, latex.ltx:22380-22394) behind the kernel's expandable fronts, which re-brace what they read, so `\MakeUppercase\foo` takes `\foo` whole and any `\edef` keeps the call (`latex_constructs/sect13.rs`; the pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument). With keys LaTeX's own command runs, so the locale's own mappings hold (OXIDIZED_DESIGN_DIVERGENCES #308).
 
 **Guard**: `perfect_kernel_batch57::case_changers_read_their_locale` (repro `singletons/case_changers_read_their_locale`).
 

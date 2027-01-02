@@ -1,0 +1,40 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: hep-ph9602260, quant-ph9906100 (`\eref`, `\sref`, `\cases`), nlin0005027
+% oracle:  pdflatex on the style itself 0 `!`: "e=(1); s=section 1; ss=Section 1.1; f=Figure 1; t=table 1; a=Appendix A; qa=(A1);",
+%   "i=i; ii=i.a; iii=i..a1; iv=i..a.11;", "(i) (a) 1. 1.", "1. First", "1.1. Sub", "Appendix A. More"
+% engines: rust MAIN1830 34 errors
+% expect:  0 errors; labels, headings and signs as in the PDF
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `e=(1); s=section 1; ss=Section 1.1; f=Figure 1; t=table 1; a=Appendix A; qa=(A1);`
+% row:     page `i=i; ii=i.a; iii=i..a1; iv=i..a.11;`
+% row:     page `1. First`
+% row:     page `1.1. Sub`
+% row:     has `meaning="cases"`
+\documentstyle[12pt]{ioplppt}
+\begin{document}
+\section{First}\label{s}
+\subsection{Sub}\label{ss}
+e=\eref{q}; s=\sref{s}; ss=\Sref{ss}; f=\Fref{f}; t=\tref{t}; a=\ref{A}; qa=\eref{qa};
+\begin{equation}x\label{q}\end{equation}
+\begin{enumerate}\item\label{i1} one \begin{enumerate}\item\label{i2} two\begin{enumerate}\item\label{i3} three\begin{enumerate}\item\label{i4} four\end{enumerate}\end{enumerate}\end{enumerate}\end{enumerate}
+i=\ref{i1}; ii=\ref{i2}; iii=\ref{i3}; iv=\ref{i4};
+\begin{indented}\item[] Indented.\end{indented}
+\begin{varindent}{3pt}\item[] Variable.\end{varindent}
+\[f=\cases{a&if $b$\\c&d\\}\]
+$\mat{M}$, $\bold{B}$, $\text{word}$, $\bGamma$
+\begin{ceqno}x&=y\\ &=z\end{ceqno}
+\begin{table}\caption{T}\label{t}\begin{tabular}{ll}\centre{2}{Both}\\\crule{2}\\a&b\end{tabular}\end{table}
+\Figure{F\label{f}}
+\opencirc\ \opensqr\ \fullcirc\ \fullsqr\ {\scap Small} {\sc tiny} {\itsc it} {\bfsc bf} \nohyphens A\dash B \NET {\bf 1}, \ZP {\bf 2}, \JPA {\bf 3}.
+
+\ack Thanks.
+\appendix
+\section{More}\label{A}
+\begin{equation}y\label{qa}\end{equation}
+\resume{Le mot.}\zus{Das Wort.}
+\References
+\item[] Author A 1990 \PR {\bf 1} 2
+\endrefs
+\end{document}

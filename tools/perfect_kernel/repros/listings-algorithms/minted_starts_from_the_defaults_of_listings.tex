@@ -1,0 +1,29 @@
+% mechanism: no key of a document's `\lstset` reaches a minted listing, which our binding draws through listings: it starts
+%            from listings' own defaults (`MINTED_LST_RESET`, minted_sty.rs); a listing after it keeps the document's keys.
+% witness: 2605.08604 (`literate` with colours it never defines: 267 Errors), 2406.07944 (`language=Python`, whose strings
+%          ate the escapes: 22)
+% oracle:  minted.sty reads no listings key; Pygments 2.19 `-l text -O escapeinside=??` on the first body: the code as written,
+%          "LLM's out" an escape. pdflatex of TeX Live 2025 needs the minted program (2 `!`, "minted executable")
+% engines: rust MAIN1827: 4 Errors, line 1 alone, ARROW, "?\textbf{LLM's out}?" as code; a caption "CAPLEAK"
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     page `it's a->b 10 the model's output LLM’s out a_b c_d`
+% row:     has `<text font="typewriter bold" xml:id="lstnumberx3.1">LLM’s out</text>`
+% row:     lacks `CAPLEAK`
+% row:     count 1 `ARROW`
+\documentclass{article}
+\usepackage{listings,xcolor,minted}
+\lstdefinestyle{mystyle}{language=Python,literate={->}{{ARROW}}1 *{0}{{\color{numb}0}}{1},
+  emph={model},emphstyle=\color{red},identifierstyle=\color{blue},stringstyle=\color{green}}
+\lstset{style=mystyle,linerange={1-1},title={CAPLEAK}}
+\begin{document}
+\begin{minted}[escapeinside=??]{text}
+it's a->b 10
+the model's output
+?\textbf{LLM's out}? a_b c_d
+\end{minted}
+\lstset{title={}}
+\begin{lstlisting}
+L a->b
+\end{lstlisting}
+\end{document}

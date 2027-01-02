@@ -1,0 +1,20 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: gr-qc9704059 (the notes of its text begin at † again)
+% oracle:  pdflatex on the style itself 0 `!`: "A One‡ and B Two§", "Body† and‡."; ioplppt.sty:226-250
+% expect:  0 errors; ‡ and § on the authors, † and ‡ in the text
+% status:  RED (MAIN1830: 1 and 2) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `role="note">Mail a</contact>`
+% row:     has `role="note">Mail b</contact>`
+% row:     has `Body<note mark="†" role="footnote"`
+% row:     has `and<note mark="‡" role="footnote"`
+\documentstyle[12pt]{ioplppt}
+\begin{document}
+\title{Long}
+\author{A One\footnote{Mail a} and B Two\footnote{Mail b}}
+\address{Somewhere}
+\begin{abstract}Words.\end{abstract}
+\maketitle
+Body\footnote{first} and\footnote{second}.
+\end{document}
