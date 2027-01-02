@@ -6,6 +6,10 @@
   sets the root to the display size and each size gets its own file, the first the stem unless converted in place
   (OXIDIZED_DESIGN_DIVERGENCES #1034). Guard
   `latexml_post graphics::tests::a_sized_vector_render_carries_its_display_size`.
+- `metapost_labels_with_the_fonts_of_the_map.tex` (GREEN, MPSFONTS; by `% pixel:` lines, kit/pixel.py): a MetaPost figure
+  (`prologues:=0`) gets its fonts as the map entry states them, encoding, slant and width, and a font that cannot be had
+  draws nothing (OXIDIZED_DESIGN_DIVERGENCES #587). Left: virtual fonts (row MPSVIRTUALFONTS). Guards `latexml_post
+  postscript_fonts::tests`.
 - `raster_render_keeps_its_density_size_red.tex` (RED, post-merge): the PNG path renders at the 120-dpi density and does
   not resample to the size (Perl does), so ar5iv.css shows the PNG at the density's size. Fix site: the raster branch of
   `Graphics::process`'s worker (a resample after `transform_raster_inplace`), or the stylesheet.

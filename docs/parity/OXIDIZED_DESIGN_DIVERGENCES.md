@@ -12868,9 +12868,11 @@ figure out (about two thirds of the run-349 image-conversion Error papers; 40/40
 ours does what dvips does (`latexml_post/src/postscript_fonts.rs`, called from `graphics.rs` `convert_image`): a copy of
 the figure gets, before its `%%EndProlog`, each listed font's Type1 program (TeX Live's `pdftex.map` entry, the `.pfb`
 through kpathsea, inlined as PFA), its TeX name bound to the font, and MetaPost's own `prologues:=1` `fshow`; the copy is
-converted and removed. Fonts whose map entry re-encodes (`ptmr8r`) or is missing are not supplied — the figure fails as
-before. Witnesses gr-qc0001079 (`foliation.ps`), math0102124 (38 figures), cs0005010 (34): each E → 0; guard
-`postscript_fonts::tests::metapost_figure_gets_the_fonts_dvips_would_download`.
+converted and removed. Each TeX name has a font of its own, with the encoding, slant and width its map entry states
+(texps.pro; 1212.6641, 1506.05620, 1903.06016). A font without a Type1 program there (a virtual one, 0905.3137) is bound
+to one that draws nothing, with one `Warning:imageprocessing:missing_font` per figure: the drawing and its other labels
+stay, and no other font's glyphs stand in. Witnesses gr-qc0001079 (`foliation.ps`), math0102124 (38 figures), cs0005010
+(34): each E → 0; guards `postscript_fonts::tests`, repro `graphics-post/metapost_labels_with_the_fonts_of_the_map.tex`.
 
 ### 588. Under the ar5iv preload, `\url`/`\href` are hyperref's when nothing defined them (Perl: undefined)
 
