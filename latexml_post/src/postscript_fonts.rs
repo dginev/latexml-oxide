@@ -171,7 +171,7 @@ struct FigureFonts<'a> {
   /// The font another is made of: `/X` of `/X fcp … /Y exch definefont`, by `/Y`.
   copies: HashMap<&'a str, &'a str>,
   /// The fonts it holds: by the `/FontName` of their programs (its `%%BeginResource:` comments may state others), and,
-  /// where it calls `definefont`, each name that something is done with (`/Foo 8 dict dup begin … definefont`).
+  /// where it calls `definefont`, each name that something is done with (`/Foo 8 dict …`, `/New /Old findfont … definefont`).
   held:   HashSet<&'a str>,
 }
 
@@ -224,7 +224,7 @@ impl<'a> FigureFonts<'a> {
         ("exch", _) if four[2] == "definefont" && copied.is_some() => {
           fonts.copies.extend(copied.take().map(|font| (name, font)));
         },
-        (_, Some(_)) | ("def" | "findfont", _) => {},
+        ("def" | "findfont", _) => {},
         _ => {
           keys.insert(name);
         },
@@ -844,14 +844,18 @@ mod tests {
     let boxes = "/Foo 8 dict dup begin /FontType 3 def /FontMatrix [.001 0 0 .001 0 0] def /FontBBox [0 0 0 0] def\n\
                  /Encoding 256 array 0 1 255 {1 index exch /A put} for def\n\
                  /BuildChar {pop pop 600 0 setcharwidth 50 0 400 600 rectfill} def end definefont pop\n";
+    let reencoded = "/reenc {findfont dup length dict begin {1 index /FID ne {def} {pop pop} ifelse} forall\n\
+                     /Encoding ISOLatin1Encoding def currentdict end definefont pop} def\n/Mine /Times-Roman reenc\n\
+                     /Wide/Times-Roman findfont [1.2 0 0 1 0 0] makefont definefont pop\n/Mine /Mine def\n/Wide /Wide def\n";
     let prolog = format!(
-      "{program}\n{boxes}/Times-Roman /Times-Roman def\n/foo /Foo def\n/held /CMSY7 def\n\
-       /s {{cmmi10 30 fshow}} def\n/fshow {{exch findfont exch scalefont setfont show}} bind def\n%%EndProlog\n"
+      "{program}\n{boxes}{reencoded}/Times-Roman /Times-Roman def\n/foo /Foo def\n/held /CMSY7 def\n\
+       /s {{cmmi10 20 fshow}} def\n/fshow {{exch findfont exch scalefont setfont show}} bind def\n%%EndProlog\n"
     );
     let figure = metapost(
       &["cmmi10"],
-      "5 15 moveto (T) Times-Roman 30 fshow\n45 15 moveto (H) Helvetica 30 fshow\n\
-       85 15 moveto (f) foo 30 fshow\n125 15 moveto (N) held 30 fshow\n165 15 moveto (S) s\n",
+      "5 15 moveto (T) Times-Roman 20 fshow\n33 15 moveto (H) Helvetica 20 fshow\n\
+       61 15 moveto (f) foo 20 fshow\n89 15 moveto (N) held 20 fshow\n117 15 moveto (S) s\n\
+       145 15 moveto (\\351) Mine 20 fshow\n173 15 moveto (W) Wide 20 fshow\n",
     )
     .replace("%%EndProlog\n", &prolog);
     latexml_core::util::logger::bind_log();
@@ -860,15 +864,15 @@ mod tests {
     let pixels = &image[image.len() - 400 * 120..];
     let inked = |x: usize| {
       (20..90).any(|y| {
-        pixels[y * 400 + 2 * x..y * 400 + 2 * x + 60]
+        pixels[y * 400 + 2 * x..y * 400 + 2 * x + 50]
           .iter()
           .any(|&p| p < 99)
       })
     };
-    let labels = [5, 45, 85, 125, 165].map(inked);
+    let labels = [5, 33, 61, 89, 117, 145, 173].map(inked);
     assert_eq!(
-      labels, [true; 5],
-      "Times-Roman, Helvetica, foo, held, cmmi10"
+      labels, [true; 7],
+      "Times-Roman, Helvetica, foo, held, cmmi10, Mine, Wide"
     );
     assert_eq!(warnings, "");
   }
