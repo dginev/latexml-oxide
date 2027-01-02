@@ -1,0 +1,47 @@
+% mechanism: `own_file.rs` `stood_in_file`: the paper's `cimart.cls` has its `\ProvidesClass` commented out and shares one name with our
+%   binding, but its header says it is `cimart.cls': a copy, read after the binding, no file of the paper's own (OD 731 rule 0)
+% witness: 2605.23799 (author and title lost since MAIN1536, no Error and no Warning)
+% shape of: 2605.23799
+% oracle:  pdflatex 0 `!`, "Real Title Here / Ann Able, Bob Baker / This is short. / A. Able: Uni of X, Town. a@x.org / 1 One / Text."
+% engines: rust MAIN1803 0 errors, no creator
+% expect:  0 errors: both authors creators, the address and e-mail with the first
+% status:  GREEN (RED on MAIN1803)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<title>Real Title Here</title>`
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Uni of X, Town</contact> <contact name="Email: " role="email">a@x.org</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> </creator>`
+% row:     lacks `Title of the paper`
+% row:     lacks `Authors of the paper`
+\begin{filecontents*}[overwrite,noheader]{cimart.cls}
+%% This is `cimart.cls'
+%% An earlier version of this cls file was called commat.cls
+%%
+\NeedsTeXFormat{LaTeX2e}
+%\ProvidesClass{cimart}[2025/12/17 v3.0]
+\LoadClass{article}
+\def\newfield#1{\def#1##1{\escapechar`\@ \relax\long\expandafter\gdef\csname the\string#1\endcsname{##1}\escapechar=92 }}
+\newfield\authors \authors{Authors of the paper}
+\newfield\title \title{Title of the paper}
+\newfield\abstract \abstract{Abstract of the paper}
+\let\the@contactinfo\@empty
+\def\settitleline#1{{\Large#1\par}}
+\def\setauthorline#1{\textit{#1}\par}
+\def\setabstractline#1{{\small#1\par}}
+\def\setfootline#1{{\small#1\par}}
+\def\makepapertitle{\settitleline\the@title\setauthorline\the@authors\setabstractline\the@abstract\setfootline\the@contactinfo}
+\def\authorinfo{\@ifnextchar[{\namedinfo}{\soleinfo}}
+\def\namedinfo[#1]#2#3{\g@addto@macro\the@contactinfo{\par #1: \ifx\relax#2\relax\else #2. \fi\texttt{#3}}}
+\def\soleinfo#1#2{\g@addto@macro\the@contactinfo{\par\ifx\relax#1\relax\else #1. \fi\texttt{#2}}}
+\AtBeginDocument{\makepapertitle}
+\end{filecontents*}
+\documentclass{cimart}
+\title{Real Title Here}
+\authors{Ann Able, Bob Baker}
+\authorinfo[A. Able]{Uni of X, Town}{a@x.org}
+\abstract{This is short.}
+\begin{document}
+\section{One}
+Text.
+\end{document}

@@ -1,0 +1,24 @@
+% natbib's `[super]`: the list has numbers, so each entry says its year.
+% shape of: 2602.11060, 2609.39303, 2604.25951, 2604.12778
+% list: k m a
+% cites: See 1, 2, 3. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: each entry has its year once, in the label or after the authors (`item`: tags and text of the entry)
+% html: item 1 `First toolKeyed (2018)First tool.`
+% html: item 2 `Second tool (2016)Second tool.`
+% html: item 3 `Ann Able (2012)Third words.`
+% status: GREEN since BIBYEAR; red on MAIN1814: entries k and a without their year
+\begin{filecontents*}[overwrite]{bst_super_labels_keep_the_years.bib}
+@misc{k, key={Keyed}, title={First tool}, year={2018}}
+@misc{m, title={Second tool}, year={2016}}
+@article{a, author={Ann Able}, title={Third words}, journal={J}, year={2012}}
+@misc{t, key={Twin}, title={Fourth}, year={2011}}
+@misc{u, key={Twin}, title={Fifth}, year={2011}}
+@misc{w, key={WMO2021}, title={Sixth}, year={2021}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[super]{natbib}
+\begin{document}
+See \citep{k}, \citep{m}, \citep{a}. End.
+\bibliographystyle{unsrtnat}\bibliography{bst_super_labels_keep_the_years}
+\end{document}

@@ -3364,7 +3364,7 @@ pub fn digest_speculatively<T>(
 }
 
 /// Pop the frames a run left open above `depth`, whatever they print dropped.
-fn pop_frames_to(depth: usize) -> Result<()> {
+pub(crate) fn pop_frames_to(depth: usize) -> Result<()> {
   gullet::reading_from_mouth(Mouth::default(), || {
     new_local_box_list();
     while get_frame_depth() > depth {
