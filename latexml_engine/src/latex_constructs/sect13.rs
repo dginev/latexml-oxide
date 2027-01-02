@@ -1859,14 +1859,12 @@ pub(crate) fn load() -> Result<()> {
     }
   });
 
-  // A list of commands (latex.ltx:22395 `\tl_put_right:Nn`; asmeconf.cls:1286 `{\eqref \footnote}`); Perl reads the first
+  // A list of commands (latex.ltx:22395 `\tl_put_right:Nn`; asmeconf.cls:1388 `{\eqref \footnote}`); Perl reads the first
   // (KPE #1794). A command left in the input takes what follows for its argument (2608.27943).
   DefPrimitive!("\\AddToNoCaseChangeList {}", sub[(list)] {
     for cs in list.unlist_ref() {
-      if matches!(cs.get_catcode(), Catcode::CS | Catcode::ACTIVE) {
-        let key = cs.with_str(|s| s.trim_end().to_string());
-        assign_mapping("text_case_exclude", &key, Some(true));
-      }
+      let key = cs.with_str(|s| s.trim_end().to_string());
+      assign_mapping("text_case_exclude", &key, Some(true));
     }
   });
 
