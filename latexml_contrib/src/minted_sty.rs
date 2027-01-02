@@ -392,6 +392,8 @@ struct CacheListing {
   upquote: bool,
   style:   String,
   escapes: bool,
+  /// The delimiters of a non-empty `escapeinside`.
+  pair:    Option<(char, char)>,
   gobble:  Gobble,
 }
 
@@ -424,12 +426,17 @@ fn minted_cache_style(
       _ => {},
     }
   }
+  let pair = match escapeinside.chars().collect::<Vec<_>>()[..] {
+    [left, right] => Some((left, right)),
+    _ => None,
+  };
   Some(CacheListing {
     font: minted_font_style(font),
     upquote: upquote.unwrap_or_else(minted_default_upquote),
     style,
     escapes: texcl || mathescape || !escapeinside.is_empty(),
-    gobble: gobble_columns(gobble?, gobblefilter?, escapeinside.chars().count() == 2),
+    pair,
+    gobble: gobble_columns(gobble?, gobblefilter?, pair.is_some()),
   })
 }
 
@@ -447,19 +454,43 @@ fn gobble_columns(gobble: usize, gobblefilter: usize, escape_pair: bool) -> Gobb
 /// listings path, when the cache does not hold it or holds it with TeX Pygments passed through (an escape key's
 /// work, typeset there; a lone escape character or a string `$` Pygments escaped stays code: 2402.14485,
 /// 2403.16341).
-fn minted_cached_display(
-  lang: Option<&Tokens>,
-  own: &[Option<&Tokens>],
-  text: &str,
-) -> Option<Vec<Token>> {
-  let listing = minted_cache_style(lang, false, own)?;
+fn minted_cached_display(listing: &CacheListing, text: &str) -> Option<Vec<Token>> {
   let body = crate::minted_frozencache::colored_display_body(
     text,
     &listing.style,
     listing.upquote,
     listing.gobble,
   )?;
-  Some([listing.font, body].concat())
+  Some([listing.font.clone(), body].concat())
+}
+
+/// The tokens of a minted display of `text` whose `keys` are in force: the cache's coloured lines, or the listings path. There
+/// a cache that holds the body, its TeX passed through, in one minted's layout alone tells which minted cut it: that one's
+/// `gobble` joins the `keys` (2106.02623: minted 2 cut nothing under `escapeinside=||,gobble=2`, minted 3 cuts inside `|`).
+fn minted_display(
+  lang: Option<&Tokens>,
+  own: &[Option<&Tokens>],
+  text: &str,
+  keys: &mut Vec<Token>,
+) -> Result<Vec<Token>> {
+  if let Some(listing) = minted_cache_style(lang, false, own) {
+    if let Some(body) = minted_cached_display(&listing, text) {
+      return Ok(lst_scoped(lst_process_display_with(None, text, body)));
+    }
+    if let Some(pair) = listing.pair
+      && let Some(columns) =
+        crate::minted_frozencache::cached_gobble(text, &listing.style, listing.gobble, pair)
+    {
+      let gobble = ExplodeText!(s!("gobble={columns}"));
+      let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
+      reset.extend(gobble.iter().cloned());
+      reset.push(T_END!());
+      digest(Tokens::new(reset))?;
+      keys.push(T_OTHER!(","));
+      keys.extend(gobble);
+    }
+  }
+  Ok(lst_process_display_scoped(None, text))
 }
 
 /// minted's options turned into listings keys: each key by its [`MintedKey`]; a key minted does not declare passes on
@@ -1081,7 +1112,7 @@ LoadDefinitions!({
         // old plain rendering rather than erroring. The `[opts]` still ride along
         // for `escapeinside`/`mathescape` (html_feedback#1028); `linenos` numbers the lines (2112.05682,
         // ar5iv issue 193); `fontsize` sets the font, `bgcolor`… no longer warn (2103.00587, 2111.00655).
-        let kv = minted_lst_keys(lang.as_ref(), false, Some(version), &[opts.as_ref()]);
+        let mut kv = minted_lst_keys(lang.as_ref(), false, Some(version), &[opts.as_ref()]);
         let _ = digest(Tokens::new(
           std::iter::once(T_CS!("\\lstset"))
             .chain(std::iter::once(T_BEGIN!()))
@@ -1115,10 +1146,7 @@ LoadDefinitions!({
         // colors (content-match on the normalized body), emit colored listing
         // lines; otherwise keep the exact uncolored listings path.
         // (OXIDIZED_DESIGN_DIVERGENCES #157.)
-        let result = match minted_cached_display(lang.as_ref(), &[opts.as_ref()], &text) {
-          Some(body) => lst_scoped(lst_process_display_with(None, &text, body)),
-          None => lst_process_display_scoped(None, &text),
-        };
+        let result = minted_display(lang.as_ref(), &[opts.as_ref()], &text, &mut kv)?;
         // As `\inputminted`: close the key-scoping `bgroup()` here and emit the `\begingroup` token opener for the
         // listing's own group, its keys replayed there as `\begin{lstlisting}`'s are: the language class and the
         // `frame`/`numbers` preamble hooks (2104.01661, `\newminted{cpp}`).
@@ -1220,7 +1248,7 @@ fn minted_inputminted(
   // file's second line. tcolorbox's minted engine hands every listing minted's own keys (`autogobble`, `fontsize`,
   // tcbminted.code.tex:114). Guard
   // `perfect_kernel_batchmintedkeys::inputminted_applies_its_options`.
-  let kv = minted_lst_keys(Some(&lang), false, Some(version), &[opts.as_ref()]);
+  let mut kv = minted_lst_keys(Some(&lang), false, Some(version), &[opts.as_ref()]);
   bgroup();
   let mut reset = vec![T_CS!("\\lstset"), T_BEGIN!()];
   reset.extend(kv.iter().cloned());
@@ -1239,10 +1267,7 @@ fn minted_inputminted(
   )?;
   // Beyond-Perl frozencache color path (see \begin{minted}); falls back to the
   // uncolored listings display on a cache miss / no `_minted/`.
-  let result = match minted_cached_display(Some(&lang), &[opts.as_ref()], &contents) {
-    Some(body) => lst_scoped(lst_process_display_with(None, &contents, body)),
-    None => lst_process_display_scoped(None, &contents),
-  };
+  let result = minted_display(Some(&lang), &[opts.as_ref()], &contents, &mut kv)?;
   // The expansion-time `bgroup()` above only scopes the key activation and
   // is closed HERE; the listing's own group is the `\begingroup` TOKEN +
   // `\lx@lst@activate` emitted in stream order and closed by `\endgroup`
