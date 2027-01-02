@@ -6,7 +6,7 @@ use latexml_core::{
   digested::DigestedData,
   parameter::{
     KEEP_STATED_LENGTHS, STATED_LENGTHS, STATED_LENGTHS_WITHHELD, WITHHOLD_STATED_LENGTHS,
-    read_braced, read_braced_value,
+    read_braced,
   },
 };
 
@@ -1753,8 +1753,8 @@ pub(crate) fn numbered_footnote_mark(
 /// The number a footnote's `[<n>]` gives (`given_footnote_number`).
 #[derive(Default)]
 pub(crate) struct FootnoteNumber {
-  /// Its digits, once expanded (`2`, `\arabic{footnote}`), or a count register's value (`\value{footnote}`); none for
-  /// any other mark, and for a note given no `[<n>]`, which is the counter's.
+  /// Its digits, as TeX's number scan reads them (`2`, `\arabic{footnote}`, `\value{footnote}`: `read_footnote_number`);
+  /// none for any other mark, and for a note given no `[<n>]`, which is the counter's.
   digits:       Option<Tokens>,
   /// Whether the number moves with the footnote counter: a note given no `[<n>]`, and a `[<n>]` such as
   /// `\value{footnote}`, `\arabic{footnote}` or `\the\c@footnote` (a literal `2`, or `\thealtnum` of a counter of its
@@ -1762,13 +1762,10 @@ pub(crate) struct FootnoteNumber {
   from_counter: bool,
 }
 
-/// The number a footnote's `[<n>]` gives (`numbered_footnote_mark`, `footnote_pairing`), read once per note (none for
-/// any other type). The notes read `[<n>]` undigested (`OptionalUndigested`, sect03.rs `\lx@note`, `\lx@notemark`,
-/// `\lx@notetext`), as TeX reads `\c@footnote #1\relax` — digested on its own, `\value{footnote}` was a register
-/// assignment missing its number. The look is a check, its diagnostics held: a `[<n>]` whose expansion errs
-/// (`\footnotemark[\the\relax]`) is no number, and the mark's digestion as given reports that error, once, as pdflatex
-/// does (review probes rev78o2 valerr, val). Whether the number is the counter's is read the same way, the counter one
-/// ahead for the look. Any other `[<n>]` that is no number is `tex_footnote_number`'s.
+/// The number a footnote's `[<n>]` gives (`numbered_footnote_mark`, `footnote_pairing`; none for any other type). The
+/// notes read `[<n>]` undigested (`OptionalUndigested`, sect03.rs `\lx@note`, `\lx@notemark`, `\lx@notetext`): digested
+/// on its own, `\value{footnote}` was a register assignment missing its number. Whether the number is the counter's is
+/// read the same way, the counter one ahead for the look.
 pub(crate) fn given_footnote_number(
   note_type: &str,
   given: Option<&Digested>,
@@ -1782,42 +1779,39 @@ pub(crate) fn given_footnote_number(
       from_counter: true,
     });
   };
-  let hold = util::logger::DiagnosticsHold::begin();
-  let digits = footnote_number_digits(given)?;
-  let from_counter = match digits.as_ref() {
-    Some(digits) => {
-      let saved = counter_value("footnote")?;
-      assign_register(
-        "\\c@footnote",
-        Number::new(saved.value_of() + 1).into(),
-        None,
-        Vec::new(),
-      )?;
-      let ahead = footnote_number_digits(given);
-      assign_register("\\c@footnote", saved.into(), None, Vec::new())?;
-      ahead?.map(|n| n.to_string()) != Some(digits.to_string())
-    },
-    None => false,
-  };
-  if !hold.is_empty() {
-    hold.discard();
+  let given = given.revert()?;
+  let Some((number, still_open)) = read_footnote_number(&given)? else {
     return Ok(FootnoteNumber::default());
-  }
-  hold.commit();
-  let digits = match digits {
-    Some(digits) => Some(digits),
-    None => tex_footnote_number(given)?,
   };
-  Ok(FootnoteNumber { digits, from_counter })
+  let hold = util::logger::DiagnosticsHold::begin();
+  let saved = counter_value("footnote")?;
+  assign_register(
+    "\\c@footnote",
+    Number::new(saved.value_of() + 1).into(),
+    None,
+    Vec::new(),
+  )?;
+  let ahead = read_footnote_number(&given);
+  assign_register("\\c@footnote", saved.into(), None, Vec::new())?;
+  let from_counter = ahead?.map(|(ahead, _)| ahead) != Some(number);
+  hold.discard();
+  // (a conditional opened in the bracket takes its `\fi` behind it, `\footnotemark[\iftrue 2]\fi`)
+  unread_vec(still_open);
+  Ok(FootnoteNumber {
+    digits: Some(Tokens::new(ExplodeText!(&number.to_string()))),
+    from_counter,
+  })
 }
 
-/// A `[<n>]` read as `\c@footnote #1\relax` reads it (latex.ltx:17678-17682), by the `\setcounter` siblings' reader,
-/// when what the scan leaves prints nothing: `\relax`, `\value` of a counter not yet defined (latex.ltx:10127), a token
-/// register (put back, an assignment: tex.web §415, review probe toks1). Then the mark is TeX's, its "Missing number,
-/// treated as zero" reported once (2407.13730, 2606.19583). A blank `[]` stays as given, as text marks do:
-/// arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
-fn tex_footnote_number(given: &Digested) -> Result<Option<Tokens>> {
-  let given = given.revert()?;
+/// A `[<n>]` read as `\c@footnote #1\relax` reads it (latex.ltx:17678-17682), by TeX's number scan (tex.web §440-§445):
+/// nothing behind the first token that is no part of the number is expanded, be it the rest of the document (1212.2151).
+/// It is a number (a dimen or glue its sp value, §429: 2004.05631; a `\numexpr` its value: 2210.14698, KNOWN_PERL_ERRORS
+/// #1135) where what follows prints nothing, a token register put back included (§415, review probe toks1); where nothing
+/// was read either, TeX's 0 with its "Missing number, treated as zero" (2407.13730, 2606.19583). Any other is none, its
+/// diagnostics dropped: the mark's digestion as given reports them, once (review probes rev78o2 valerr, val). A blank
+/// `[]` is none: arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
+/// With it, the tokens that open again what conditionals the bracket left open.
+pub fn read_footnote_number(given: &Tokens) -> Result<Option<(i64, Vec<Token>)>> {
   if given
     .unlist_ref()
     .iter()
@@ -1826,81 +1820,29 @@ fn tex_footnote_number(given: &Digested) -> Result<Option<Tokens>> {
     return Ok(None);
   }
   let hold = util::logger::DiagnosticsHold::begin();
-  let (value, tail) = read_braced_value(given, RegisterType::Number)?;
   let relax = lookup_meaning(&T_RELAX!());
-  let prints_nothing = tail
-    .iter()
-    .filter(|t| !is_token_register(t))
-    .all(|t| t.get_catcode() == Catcode::SPACE || (relax.is_some() && lookup_meaning(t) == relax));
-  if !prints_nothing {
+  let mut scanned = given.clone().unlist();
+  scanned.push(T_RELAX!());
+  let ((value, prints_nothing), still_open) = read_braced(Tokens::new(scanned), || {
+    let value = read_number()?.value_of();
+    while let Some(token) = read_x_token(None, false, None)? {
+      let silent = token.get_catcode() == Catcode::SPACE
+        || is_token_register(&token)
+        || (relax.is_some() && lookup_meaning(&token) == relax);
+      if !silent {
+        return Ok((value, false));
+      }
+    }
+    Ok((value, true))
+  })?;
+  // (a number too big is a number, TeX's infinity, §445, its Error the scan's; any other Error is the mark's own)
+  let erred = hold.errors_raised() > 0 && value.abs() != i64::from(i32::MAX);
+  if erred || !prints_nothing {
     hold.discard();
     return Ok(None);
   }
   hold.commit();
-  let value = Number::from(value).value_of().to_string();
-  Ok(Some(Tokens::new(ExplodeText!(&value))))
-}
-
-/// `given_footnote_number`'s digits of a `[<n>]`.
-fn footnote_number_digits(given: &Digested) -> Result<Option<Tokens>> {
-  let expanded = Expand!(given.revert()?);
-  let text = expanded.to_string();
-  let text = text.trim();
-  if !text.is_empty()
-    && text
-      .trim_start_matches('-')
-      .chars()
-      .all(|c| c.is_ascii_digit())
-  {
-    return Ok(Some(Tokens::new(ExplodeText!(text))));
-  }
-  // (`\c@footnote #1\relax` reads `#1` as TeX's scan_int does, tex.web §440-§445: its leading spaces skipped, as in
-  // `[ \numexpr…]`, and an internal quantity read whole, a dimen or glue as its sp value, §429 — `\number`, not `\the`:
-  // tufte's `\@footnotetext[\@tufte@sidenote@vertical@offset]` was marked ".22636pt14", 2004.05631)
-  let toks = expanded.unlist_ref();
-  let lead = toks
-    .iter()
-    .take_while(|t| t.get_catcode() == Catcode::SPACE)
-    .count();
-  Ok(match &toks[lead..] {
-    // (a numeric one: a token register is no number, `tex_footnote_number`'s "Missing number", review probe toks1)
-    [register]
-      if lookup_definition(register)?.is_some_and(|d| {
-        use RegisterType::*;
-        matches!(
-          d.register_type(),
-          Some(Number | CharDef | Dimension | Glue | MuDimension | MuGlue)
-        )
-      }) =>
-    {
-      Some(Expand!(Tokens!(T_CS!("\\number"), *register)))
-    },
-    // (an e-TeX integer expression, which `\c@footnote #1\relax` reads whole: `\footnotetext[\numexpr\value{footnote}-1]`,
-    // 2210.14698; Perl and int59a "Missing number, treated as zero", the mark lost, KNOWN_PERL_ERRORS #1135. The
-    // expression ends at its own `\relax` (`[\numexpr\value{footnote}-1\relax]`, the common form) or at ours, and the
-    // `\relax` left over is unexpandable, so it is not part of the number: `\the\numexpr…\relax\relax` gives "1\relax")
-    [first, rest @ ..] if *first == T_CS!("\\numexpr") => {
-      let mut the = vec![T_CS!("\\the"), *first];
-      the.extend(rest.iter().copied());
-      the.push(T_CS!("\\relax"));
-      let mut value = Expand!(Tokens::new(the)).unlist();
-      while value
-        .last()
-        .is_some_and(|t| *t == T_CS!("\\relax") || t.get_catcode() == Catcode::SPACE)
-      {
-        value.pop();
-      }
-      let value = Tokens::new(value).to_string();
-      let value = value.trim();
-      (!value.is_empty()
-        && value
-          .trim_start_matches('-')
-          .chars()
-          .all(|c| c.is_ascii_digit()))
-      .then(|| Tokens::new(ExplodeText!(value)))
-    },
-    _ => None,
-  })
+  Ok(Some((value, still_open)))
 }
 
 /// The note a binding sends to an insertion of its own, not `\footins`: `\lx@note@series` names it for the next

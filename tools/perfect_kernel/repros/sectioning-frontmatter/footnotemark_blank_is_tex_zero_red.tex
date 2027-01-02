@@ -1,6 +1,6 @@
 % mechanism: a blank `[<n>]` (`\footnotemark[]`, `\footnotetext[]`) is, in a class that reads it as a number
 %   (latex.ltx:17678-17682, :17694-17699 `\c@mpfn #1\relax`), TeX's "Missing number, treated as zero" and the mark 0.
-%   Ours keeps it as given, with no diagnostic (`tex_footnote_number`, OXIDIZED_DESIGN_DIVERGENCES #851): a class that
+%   Ours keeps it as given, with no diagnostic (`read_footnote_number`, OXIDIZED_DESIGN_DIVERGENCES #851): a class that
 %   reads the mark as text means no mark by it (arxstspdf.cls:1912 `\freefootnotetext[]`, 1011.1160), which our
 %   locked `\footnotemark`/`\footnotetext` does not see (78u, SYNC row 596's counter-definition rule).
 % witness: synthetic (GA1f; `[]` in 5 of 1,500 `\footnotemark` papers' .tex, e.g. 2012.06611, 2101.04763)
