@@ -127,6 +127,11 @@ LoadDefinitions!({
   //======================================================================
   // Additional or different definitions from revtex4_support
 
+  // REVTeX 3 defines no `\twocolumn` and calls the kernel's (aps.sty v3.1:552, :994, :1089, as gr-qc0401122 ships
+  // it); REVTeX 4's classes undefine it (revtex4.cls:2913), and the no-op for them printed the brackets of
+  // `\twocolumn[<title block>]` (cond-mat0305505).
+  Let!("\\twocolumn", "\\lx@kernel@twocolumn");
+
   // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone, with no "PACS numbers:" before it as REVTeX 4 has: two
   // papers in three write their own (`\pacs{PACS numbers: 71.10.Pm}`, cond-mat0006224). Text that does not begin
   // with a code is set as it stands.
