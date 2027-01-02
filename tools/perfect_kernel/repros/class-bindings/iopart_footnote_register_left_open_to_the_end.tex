@@ -1,0 +1,21 @@
+% witness: 1212.2151 (its class of fault: a mark left open to the document's end)
+% mechanism: as `iopart_footnote_number_left_open_to_the_end.tex`, the open mark led by a register: the binding looks at its
+%   first unexpandable token alone, and the class's `\setcounter` reads the number
+% oracle:  pdflatex with iopart.cls (not in TeX Live; 1112.1160's copy) "File ended while scanning use of \tfn", no PDF
+% engines: rust MAIN1836 = 101 errors and Fatal:TooManyErrors; perl not run
+% expect:  1 error, the input that ended inside the mark; no Fatal; the text behind the number printed
+% status:  RED (MAIN1836) -> GREEN (FOOTMARKSCAN)
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<p>A<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>one</note></p>`
+% row:     has `<p>Brun away</p>`
+% row:     has `<p>After.</p>`
+\documentclass{iopart}
+\newcommand\tfn[1]{\footnote[{#1}]{Note text.}}
+\begin{document}
+A\footnote{one}
+
+B\tfn{\value{footnote} run away
+
+After.
+\end{document}

@@ -18906,9 +18906,8 @@ expression is the number it evaluates to: `\footnotemark[\numexpr\value{footnote
 raises "Missing number, treated as zero"; the mark prints nothing (`<note role="footnotemark">`, no `mark`) and the text
 stands apart. Minimal trigger: `A\footnote{One.} B\footnote{Two.}\footnotemark[\numexpr\value{footnote}-1]
 \footnotetext[\numexpr\value{footnote}-1]{Again.}` (pdflatex "B21", "1 Again."; Perl 2 Warnings). Fixed in Rust (78u,
-latex_constructs/mod.rs `footnote_number_digits`: an expansion led directly by `\numexpr` with no `\relax` of its own is read
-through `\the\numexpr…\relax`; since 78v also the `…\relax]` form, the leftover `\relax` no part of the number, and a
-`[ \numexpr…]` with its leading space, as scan_int skips it, tex.web §440-§445: guard
+latex_constructs/mod.rs `read_footnote_number`: the `[<n>]` is read by the engine's number scan, so the `…\relax]` form and a
+`[ \numexpr…]` with its leading space are numbers too, tex.web §440-§445: guard
 `perfect_kernel_batch78v::footnote_mark_numexpr_relax_and_space_are_numbers`).
 Repro package-bindings/footnote_mark_numexpr_is_a_number; guard
 `perfect_kernel_batch78u::footnote_mark_numexpr_is_a_number`.

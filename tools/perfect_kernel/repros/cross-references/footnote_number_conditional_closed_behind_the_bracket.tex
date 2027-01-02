@@ -1,0 +1,17 @@
+% witness: none (FOOTMARKSCAN's review)
+% mechanism: a conditional opened in `[<n>]` and closed behind it: the number is read on a copy of the tokens, which opened the
+%   conditional and dropped it; now it is open for what follows, its `\else` and `\or` parts skipped (tex.web §510)
+% oracle:  pdflatex 0 `!`: F(2)Z G(1)Z H(2)Z I(2x)Z J(2)Z
+% engines: rust MAIN1836 = 0 errors, 1 warning (conditionals left open at the end); perl not run
+% expect:  0 errors, 0 warnings; every mark, and no text of a skipped part
+% status:  RED (MAIN1836) -> GREEN (FOOTMARKSCAN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>a</note> B<note mark="2" role="footnote" xml:id="footnote2"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags>b</note> F(<note mark="2" role="footnotemark" xml:id="footnotex1"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags></note>)Z G(<note mark="1" role="footnote" xml:id="footnotex2"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>Text.</note>)Z H(<note mark="2" role="footnotemark" xml:id="footnotex3"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags></note>)Z I(<note mark="2" role="footnotemark" xml:id="footnotex4"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags></note>x)Z J(<note mark="2" role="footnotemark" xml:id="footnotex5"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags></note>)Z</p>`
+\documentclass{article}
+\begin{document}
+A\footnote{a} B\footnote{b}
+F(\footnotemark[\iftrue 2]\fi)Z G(\footnotemark[\ifodd\value{footnote} 2\else 1]\fi)Z
+H(\footnotemark[\ifcase1 1\or 2]\or 3\else 4\fi)Z I(\footnotemark[\iftrue 2]x\else y\fi)Z
+J(\footnotemark[\iftrue\value{footnote}]\fi)Z\footnotetext[\iftrue 1]{Text.}\fi
+\end{document}

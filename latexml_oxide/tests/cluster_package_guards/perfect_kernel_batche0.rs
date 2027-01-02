@@ -3718,7 +3718,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // group, its end and a space told by catcode; the operators are the calc binding's declaration, none named here)
   // (UNICHARPROTECT, 230 -> 235: the case changer tells a declared character by its meaning, whose body's head is
   // `\lx@utfviii@defined`, then reads its code point; `has_meaning` of the language's l3text rules)
-  ("latexml_engine/src/latex_constructs/mod.rs", 235),
+  ("latexml_engine/src/latex_constructs/mod.rs", 233),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
   // its expansion, by catcode, and `\\ensuremath` put before a mark)

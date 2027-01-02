@@ -1,0 +1,13 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (two runs) 0 `!`: mac=2, the section, mr=1
+% engines: 0.8.0, MAIN1834 and BINDLEFT: mac=1, row 1's number (the option's tokens are read unexpanded)
+% expect:  mac=2
+% status:  RED (EMPHEQLABELMACRO)
+\documentclass{article}
+\usepackage{empheq}
+\begin{document}
+\section{S}\section{T}
+\def\X{X\label{mac}=}
+\begin{empheq}[left=\X]{gather} a=b\label{mr}\end{empheq}
+mac=\ref{mac}; mr=\ref{mr};
+\end{document}

@@ -1,0 +1,21 @@
+% witness: 1212.2151 (aa.cls's `\tablefootmark{` never closed, in a table); this face needs no class
+% mechanism: a mark's `[<n>]` is looked at as a number; left open it holds `\end{document}`, which the look expanded for ever.
+%   TeX's scan expands nothing behind the first token that is no number (latex.ltx:17678-17682, tex.web §440-445)
+% oracle:  pdflatex 3 `!`, "File ended while scanning use of \tfm" and its stop, no PDF
+% engines: rust 0.8.0, MAIN1830 = 101 errors and Fatal:TooManyErrors; perl 11 errors, the text kept (d02's twin)
+% expect:  4 errors, all of the input that ended inside the mark and the table; no Fatal; 1 warning, the groups open at the end
+% status:  RED (MAIN1830) -> GREEN (FOOTMARKSCAN)
+% row:     errors 4
+% row:     warnings 1
+% row:     has `>Before text.</p>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Cap</caption> <p>A<note mark="(b run away&#10;\end{table}&#10;\parAfter.&#10;\par" role="footnotemark" xml:id="footnotex1"/></p> </table> </document>`
+\documentclass{article}
+\newcommand\tfm[1]{\footnotemark[{{\normalfont\itshape\ignorespaces#1}}]}
+\begin{document}
+Before text.
+\begin{table}\caption{Cap}
+A\tfm{(b run away
+\end{table}
+
+After.
+\end{document}
