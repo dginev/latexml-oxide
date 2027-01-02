@@ -132,37 +132,39 @@ LoadDefinitions!({
   // `\twocolumn[<title block>]` (cond-mat0305505).
   Let!("\\twocolumn", "\\lx@kernel@twocolumn");
 
-  // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone, so two papers in three write its label in it: that is the
-  // name (`\pacs{PACS numbers: 71.10.Pm}`, cond-mat0006224). Text that neither begins with a code nor has such a label
-  // gets none (hep-th0002215).
+  // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone. Codes alone are named here; two papers in three write a
+  // label, the name where it is plain text (`PACS numbers: 71.10.Pm`, cond-mat0006224). Anything else is set as written
+  // (`{\bf PACS:} 98.62.Sb`, astro-ph0004102; hep-ph9902441, cond-mat9601121, hep-th0002215).
   DefMacro!("\\pacs{}", sub[(codes)] {
     let mut text = codes.unlist();
     let is_char = |t: &Token| matches!(t.get_catcode(), Catcode::LETTER | Catcode::OTHER);
     let is_digit = |t: &Token| is_char(t) && t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit()));
-    let first_code = text.iter().position(is_digit).unwrap_or(text.len());
-    let depth = text[..first_code].iter().fold(0, |depth, t| match t.get_catcode() {
-      Catcode::BEGIN => depth + 1,
-      Catcode::END => depth - 1,
-      _ => depth,
-    });
-    let label_end = text[..first_code].iter().rposition(is_char);
-    let mut call = match label_end {
-      None if first_code < text.len() => {
-        TokenizeInternal!(r"\lx@add@classification[scheme=pacs,name={PACS:~}]").unlist()
-      },
-      Some(end) if first_code < text.len() && depth == 0 && text[end] == T_OTHER!(":") => {
-        let label: Vec<Token> = text.drain(..first_code).take(end + 1).collect();
-        let mut call = TokenizeInternal!(r"\lx@add@classification[scheme=pacs,name=").unlist();
-        call.push(T_BEGIN!());
-        call.extend(label);
-        call.extend(TokenizeInternal!("~").unlist());
-        call.push(T_END!());
-        call.push(T_OTHER!("]"));
-        call
-      },
-      _ => TokenizeInternal!(r"\lx@add@classification[name={}]").unlist(),
+    let is_space = |t: &Token| t.get_catcode() == Catcode::SPACE;
+    let colon = T_OTHER!(":");
+    let first_code = text.iter().position(is_digit);
+    let (before, _) = text.split_at(first_code.unwrap_or(0));
+    let labelled = before.iter().all(|t| is_char(t) || is_space(t))
+      && before.iter().filter(|t| **t == colon).count() == 1
+      && before.iter().rfind(|t| !is_space(t)) == Some(&colon);
+    let name = if first_code.is_some() && before.iter().all(is_space) {
+      TokenizeInternal!("PACS:~").unlist()
+    } else if labelled {
+      let mut label: Vec<Token> = text.drain(..before.len()).skip_while(is_space).collect();
+      while label.last().is_some_and(is_space) {
+        label.pop();
+      }
+      label.extend(TokenizeInternal!("~").unlist());
+      label
+    } else {
+      Vec::new()
     };
+    let options = if name.is_empty() { "name=" } else { "scheme=pacs,name=" };
+    let mut call = TokenizeInternal!(r"\lx@add@classification").unlist();
+    call.push(T_OTHER!("["));
+    call.extend(TokenizeInternal!(options).unlist());
     call.push(T_BEGIN!());
+    call.extend(name);
+    call.extend([T_END!(), T_OTHER!("]"), T_BEGIN!()]);
     call.extend(text);
     call.push(T_END!());
     Ok(Tokens::new(call))

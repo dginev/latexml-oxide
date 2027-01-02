@@ -1,14 +1,16 @@
 % mechanism: PACSLABEL, REVTeX 3's `\pacs` prints its argument alone, after `\draft` (aps.sty v3.1:1037-1050), so authors
-%   write the label in it and the page doubled it; text that begins with a code still gets "PACS:"
-% witness: cond-mat0006224, hep-th0002215 (`\pacs{PACS numbers: …}`, `\pacs{to appear in …}`); own label in 36 of 51 papers
-% oracle:  pdflatex with REVTeX 3.1's own files (gr-qc0401122 ships them) 0 errors, "PACS numbers: 71.10.Pm",
-%   "to appear in Physical Review D", "74.20.Mn"
-% engines: rust 0.8.0 and MAIN1826 = 0 errors, the page "pacsPACS numbers: 71.10.Pm pacsto appear in … pacs74.20.Mn"
-% expect:  0 errors, the author's label is the classification's name, and no other stands before it
+%   write the label in it: plain text with one colon is the name; codes alone get "PACS:"; anything else is set as
+%   written, with no name of ours and nothing cut out of a group
+% witness: cond-mat0006224, hep-th0002215 (`\pacs{PACS numbers: …}`, `\pacs{to appear in …}`); own label in 36 of 51 papers;
+%   astro-ph0004102 `{\bf PACS numbers:} 98.62.Sb`, hep-ph9902441 `Key Word: …\\ PACS number(s): 12.38.Aw`,
+%   cond-mat9601121 `\hspace{1.9cm} PACS numbers: 05.50.+q`
+% oracle:  pdflatex with REVTeX 3.1's own files (gr-qc0401122 ships them) 0 errors, each argument as written
+% engines: rust 0.8.0 and MAIN1830 = 0 errors, the page "pacsPACS numbers: 71.10.Pm pacsto appear in … pacsPACS: 05.45"
+% expect:  0 errors, each argument's words once, "PACS:" before the bare codes alone
 % status:  GREEN
 % preload: ar5iv.sty
 % row:     errors 0
-% row:     page `Abstract C. PACS numbers: 71.10.Pm to appear in Physical Review D PACS: 74.20.Mn Body.`
+% row:     page `Abstract C. PACS numbers: 71.10.Pm to appear in Physical Review D PACS: 74.20.Mn PACS: 01.45 PACS: 02.45 PACS: 03.45 Keywords: Tc; PACS: 04.45 PACS: 05.45 PACS numbers: 06.45 07.20.Mn Body.`
 \documentstyle[aps]{revtex}
 \draft
 \begin{document}
@@ -17,6 +19,13 @@
 \begin{abstract}C.\end{abstract}
 \pacs{PACS numbers: 71.10.Pm}
 \pacs{to appear in Physical Review D}
-\pacs{ {\bf 74.20}.Mn}
+\pacs{74.20.Mn}
+\pacs{{\bf PACS:} 01.45}
+\pacs{{\bf PACS: }02.45}
+\pacs{{\bf PACS}: 03.45}
+\pacs{Keywords: $T_c$;\\ PACS: 04.45}
+\pacs{\noindent PACS: 05.45}
+\pacs{\hspace{1.9cm} PACS numbers: 06.45}
+\pacs{ {\bf 07.20}.Mn}
 Body.
 \end{document}
