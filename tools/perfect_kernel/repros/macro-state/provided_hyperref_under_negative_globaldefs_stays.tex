@@ -1,0 +1,21 @@
+% mechanism: hyperref's commands provided on first use were lifted out of the group of that use by a global assignment, which
+%   the group's own `\globaldefs=-1` makes local.
+% preload: ar5iv.sty
+% witness: constructed
+% oracle:  pdflatex with hyperref loaded 0 `!`: "section 1 -1, then 0", "2 Two", "section 2, Two"
+% engines: rust MAIN1836 0 errors, SINGLES14r0 2 errors (`\lx@autorefnum@@` undefined)
+% expect:  0 errors; the provided commands hold after the group, and `\globaldefs` is the group's in it
+% status:  GREEN (MAIN1836) -> RED (the first round of SINGLES14) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has ` -1, then 0`
+% row:     count 2 `show="autoref"`
+% row:     count 1 `show="title"`
+% row:     has `<tag role="autoref">section 2<text/></tag>`
+\documentclass{article}
+\begin{document}
+\section{One}\label{a}
+{\globaldefs=-1 \autoref{a} \the\globaldefs}, then \the\globaldefs
+\section{Two}\label{b}
+\autoref{b}, \nameref{b}
+\end{document}

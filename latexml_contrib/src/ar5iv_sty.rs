@@ -212,7 +212,11 @@ LoadDefinitions!({
           return Ok(Tokens!());
         }
         // What it defines is hoisted out of the group of the first use (a section title), as an autoloaded package's is;
-        // `\globaldefs=1` also kept its scratch `\x` and the group's catcodes (1807.06490, 1612.06332, 1704.00424).
+        // `\globaldefs=1` also kept its scratch `\x` and the group's catcodes (1807.06490, 1612.06332, 1704.00424), and
+        // the group's own `\globaldefs=-1` would end the definitions with it.
+        let globaldefs = lookup_value("\\globaldefs").unwrap_or(Stored::Number(Number!(0)));
+        let in_place = Some(Scope::InPlace);
+        assign_value("\\globaldefs", Stored::Number(Number!(0)), in_place);
         let before = snapshot_top_frame_keys();
         // inside a provide-only load (a fallback class's own first use) its guard is kept
         let _provide_only =
@@ -221,6 +225,7 @@ LoadDefinitions!({
           definition::origin::with_origin(definition::origin::DefinitionOrigin::Binding, define)
         });
         hoist_top_frame_package_load(before);
+        assign_value("\\globaldefs", globaldefs, in_place);
         defined?;
         Ok(Tokens!())
       })),
