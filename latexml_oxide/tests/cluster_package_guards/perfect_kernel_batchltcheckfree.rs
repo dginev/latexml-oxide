@@ -53,7 +53,7 @@ fn a_longtable_copy_keeps_its_own_longtable() {
   assert_element(&xml, "para", &[r#"xml:id="p2""#], OWN_TABLE);
 
   let table = concat!(
-    r#"<table inlist="lot" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag>"#,
+    r#"<table xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag>"#,
     r#"<tag role="typerefnum">Table 1</tag></tags><tabular xml:id="S0.T1.1"><tr xml:id="S0.T1.1.1">"#,
     r#"<td align="center" xml:id="S0.T1.1.1.1">a</td><td align="center" xml:id="S0.T1.1.1.2">two</td>"#,
     r#"</tr></tabular></table>"#
@@ -216,7 +216,7 @@ fn a_longtable_sty_outside_the_papers_search_is_not_its_copy() {
       "table",
       &[r#"xml:id="S0.T1""#],
       concat!(
-        r#"<table inlist="lot" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag>"#,
+        r#"<table xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag>"#,
         r#"<tag role="typerefnum">Table 1</tag></tags><tabular xml:id="S0.T1.1"><tr xml:id="S0.T1.1.1">"#,
         r#"<td align="center" xml:id="S0.T1.1.1.1">a</td><td align="center" xml:id="S0.T1.1.1.2">two</td>"#,
         r#"</tr></tabular></table>"#

@@ -1,0 +1,37 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 10 `!`: a type of float.sty's `\newfloat` has no sub-type, so caption errs "Undefined
+%          counter `subscheme'" and the caption is the float's own (caption.sty:352-361); `\SetupFloatingEnvironment`
+%          makes `code` a type of newfloat's, which has one (newfloat.sty:304-342). Numbers as in the `page` rows, but
+%          sd1 and se1 (`\label` in a `\subcaptionbox`, `\subfloat`), which pdflatex prints ??
+% engines: rust MAIN1839 = 2 errors, "Scheme 0", "Algorithm 0", and Figure 3 for 1, 8 for 2; MAIN080 = 2 errors
+% expect:  one error for each of the eight sub-figures without a sub-type; TeX's numbers
+% status:  RED (MAIN1839) -> GREEN (SINGLES17)
+% preload: ar5iv.sty
+% row:     errors 8
+% row:     warnings 0
+% row:     page `X Scheme 1 saa Scheme 2 SA X Scheme 3 sba X Scheme 4 sbb Scheme 5 SC X Scheme 6 sca X Figure 1: FA X Scheme 7 sda Scheme 8 SD X Scheme 9 sea Scheme 10 SE X Scheme 11 sfa Scheme 12 SF X Algorithm 1 aaa Algorithm 2 AA X Algorithm 3 AB X (a) oaa Code 1 OA X Code 2 OB X (a) fba Figure 2: FB`
+% row:     page `See sa=2; sa1=1; sb1=3; sb2=4; sc=5; sc1=6; fa=1; sd=8; sd1=7; se=10; se1=9; sf=12; sf1=11; aa=2; aa1=1; ab=3; oa=1; oa1=1a; ob=2; fb=2; fb1=2a;`
+\documentclass{article}
+\usepackage{float,algorithm,caption}
+\newfloat{scheme}{tbp}{los}\floatname{scheme}{Scheme}
+\newfloat{code}{tbp}{loc}\floatname{code}{Code}
+\usepackage{newfloat}\SetupFloatingEnvironment{code}{name=Code}
+\usepackage{subcaption}
+\begin{document}
+\begin{scheme}\begin{subfigure}{3cm}X\caption{saa}\label{sa1}\end{subfigure}\caption{SA}\label{sa}\end{scheme}
+\begin{scheme}\begin{subfigure}{3cm}X\caption{sba}\label{sb1}\end{subfigure}\begin{subfigure}{3cm}X\caption{sbb}\label{sb2}\end{subfigure}\end{scheme}
+\begin{scheme}\caption{SC}\label{sc}\begin{subfigure}{3cm}X\caption{sca}\label{sc1}\end{subfigure}\end{scheme}
+\begin{figure}X\caption{FA}\label{fa}\end{figure}
+\begin{scheme}\subcaptionbox{sda\label{sd1}}{X}\caption{SD}\label{sd}\end{scheme}
+\begin{scheme}\subfloat[sea\label{se1}]{X}\caption{SE}\label{se}\end{scheme}
+\begin{scheme}\begin{minipage}{3cm}X\subcaption{sfa}\label{sf1}\end{minipage}\caption{SF}\label{sf}\end{scheme}
+\begin{algorithm}\begin{subfigure}{3cm}X\caption{aaa}\label{aa1}\end{subfigure}\caption{AA}\label{aa}\end{algorithm}
+\begin{algorithm}X\caption{AB}\label{ab}\end{algorithm}
+\begin{code}\begin{subfigure}{3cm}X\caption{oaa}\label{oa1}\end{subfigure}\caption{OA}\label{oa}\end{code}
+\begin{code}X\caption{OB}\label{ob}\end{code}
+\begin{figure}\begin{subfigure}{3cm}X\caption{fba}\label{fb1}\end{subfigure}\caption{FB}\label{fb}\end{figure}
+\clearpage
+See sa=\ref{sa}; sa1=\ref{sa1}; sb1=\ref{sb1}; sb2=\ref{sb2}; sc=\ref{sc}; sc1=\ref{sc1}; fa=\ref{fa}; sd=\ref{sd}; sd1=\ref{sd1};
+se=\ref{se}; se1=\ref{se1}; sf=\ref{sf}; sf1=\ref{sf1}; aa=\ref{aa}; aa1=\ref{aa1}; ab=\ref{ab}; oa=\ref{oa}; oa1=\ref{oa1}; ob=\ref{ob};
+fb=\ref{fb}; fb1=\ref{fb1};
+\end{document}
