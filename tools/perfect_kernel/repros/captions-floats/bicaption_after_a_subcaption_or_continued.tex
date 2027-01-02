@@ -1,0 +1,42 @@
+% witness: none (bicaption manual, section 8.3.1: two \bisubcaptionbox, then \bicaption)
+% oracle:  bicaption.sty:197-236: one `\caption` sets both texts, so what it finds stepped already (caption.sty:557-588: a
+%          sub-caption, `\ContinuedFloat`) counts for both. pdflatex (two runs) 0 `!`: the numbers of the rows
+% engines: 0.8.0 and MAIN1836: these numbers, the first text only
+% expect:  one number for both texts, the next float and the next sub-caption the next
+% status:  GREEN (BICAPTIONSECOND)
+% row:     errors 0
+% row:     page `Figure 1: A one Figure 1: A two`
+% row:     page `Figure 2: after A`
+% row:     page `Figure 3: B one Figure 3: B two`
+% row:     page `Figure 4: after B`
+% row:     page `Figure 4a: C one Figure 4a: C two`
+% row:     page `Figure 4b: D one Figure 4b: D two`
+% row:     page `Figure 5: after D`
+% row:     page `Table 1: E one Table 1: E two`
+% row:     page `Table 2: after E`
+% row:     page `Figure 6: F one Figure 6: F two`
+% row:     page `Figure 7: G one Figure 7: G two`
+% row:     page `Figure 7a: H one Figure 7a: H two`
+% row:     page `Figure 8: after H`
+% row:     page `a=1a; A=1; B=3; C=4a; Ci=4a; Cj=4a; D=4b; E=1; g=7a; G=7; H=7a; z=8;`
+% row:     page `(b) h`
+\documentclass{article}
+\usepackage{caption,subcaption}\usepackage{bicaption}
+\renewcommand\theContinuedFloat{\alph{ContinuedFloat}}
+\begin{document}
+\begin{figure}\begin{subfigure}{3cm}X\caption{a}\label{a}\end{subfigure}\bicaption{A one}{A two}\label{A}\end{figure}
+\begin{figure}X\caption{after A}\end{figure}
+\begin{figure}\bisubcaptionbox{b one}{b two}{X}\bisubcaptionbox{c one}{c two}{X}\bicaption{B one}{B two}\label{B}\end{figure}
+\begin{figure}X\caption{after B}\end{figure}
+\begin{figure}\ContinuedFloat X\bicaption{C one\label{Ci}}{C two\label{Cj}}\label{C}\end{figure}
+\begin{figure}\ContinuedFloat X\bicaption{D one}{D two}\label{D}\end{figure}
+\begin{figure}X\caption{after D}\end{figure}
+\begin{table}\begin{subtable}{3cm}X\caption{e}\end{subtable}\bicaption{E one}{E two}\label{E}\end{table}
+\begin{table}X\caption{after E}\end{table}
+\begin{figure}\begin{subfigure}{3cm}X\caption{f}\end{subfigure}\bicaption{F one}{F two}
+\begin{subfigure}{3cm}X\caption{g}\label{g}\end{subfigure}\bicaption{G one}{G two}\label{G}\end{figure}
+\begin{figure}\ContinuedFloat\bicaption{H one}{H two}\label{H}
+\begin{subfigure}{3cm}X\caption{h}\end{subfigure}\end{figure}
+\begin{figure}X\caption{after H}\label{z}\end{figure}
+a=\ref{a}; A=\ref{A}; B=\ref{B}; C=\ref{C}; Ci=\ref{Ci}; Cj=\ref{Cj}; D=\ref{D}; E=\ref{E}; g=\ref{g}; G=\ref{G}; H=\ref{H}; z=\ref{z};
+\end{document}
