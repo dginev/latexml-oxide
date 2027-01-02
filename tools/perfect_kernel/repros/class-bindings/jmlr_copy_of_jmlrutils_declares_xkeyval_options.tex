@@ -1,0 +1,22 @@
+% witness: 2602.06348 (its own jmlrutils.sty has three `\DeclareOptionX` lines)
+% oracle:  pdflatex 0 errors (the copy loads xkeyval before jmlrutils, as jmlr.cls:45, :158)
+% engines: rust 0.8.0 and MAIN1844 1 error, `undefined:\DeclareOptionX`
+% expect:  0 errors, the package's command defined
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `<p>Text from the copy.</p>`
+\begin{filecontents}[overwrite]{jmlr.cls}
+\ProvidesClass{jmlr}
+\LoadClass{article}
+\RequirePackage{xkeyval}
+\RequirePackage{jmlrutils}
+\end{filecontents}
+\begin{filecontents}[overwrite]{jmlrutils.sty}
+\ProvidesPackage{jmlrutils}
+\DeclareOptionX{foo}{}
+\newcommand\fromcopy{from the copy}
+\end{filecontents}
+\documentclass{jmlr}
+\begin{document}
+Text \fromcopy.
+\end{document}

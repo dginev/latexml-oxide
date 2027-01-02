@@ -1,0 +1,26 @@
+% witness: 1307.6837, 1302.1281 (thmbox, then ntheorem)
+% oracle:  pdflatex 0 errors: "Theorem 1.1 A statement." "Useful lemmas. A lemma." "Proposition 1.2 (Note) A prop." "See 1.1."
+% engines: rust 0.8.0 and MAIN1844 11 errors, `{theoreme}` with no counter, `{lemme}` undefined
+% expect:  0 errors: ntheorem.sty:716 `\gdef\newtheorem` replaces what stood, here thmbox's `\newboxtheorem`
+%          (KNOWN_PERL_ERRORS 1792)
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<tag>Useful lemmas.</tag>`
+% row:     has `<tag>Proposition 1.2</tag>`
+% row:     page `See 1.1.`
+% requires: thmbox.sty
+\documentclass{article}
+\usepackage{thmbox}
+\usepackage{ntheorem}
+\newtheorem{theoreme}{Theorem}[section]
+\newtheorem*{lemme}{Useful lemmas.}
+\newtheorem{prop}[theoreme]{Proposition}
+\begin{document}
+\section{One}
+\begin{theoreme}\label{t} A statement.\end{theoreme}
+\begin{lemme} A lemma.\end{lemme}
+\begin{prop}[Note] A prop.\end{prop}
+See \ref{t}.
+\end{document}

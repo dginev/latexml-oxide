@@ -362,10 +362,12 @@ LoadDefinitions!({
 
   // POSSIBLY #1 is a name or reference number and  #2 is the theoremm TITLE
   //  If so, how do know when the theorem ends?
+  // plain.tex:644 `{\bf#1.\enspace}`: the period, which Perl drops, ends the title, and a macro there may read it
+  // (AHTOH.STY's `\probel`: 0708.2256, 2006.15523, 2405.01179; KNOWN_PERL_ERRORS #1733).
   DefMacro!(
     T_CS!("\\proclaim"),
     parse_def_parameters(&T_CS!("\\proclaim"), Tokenize!("#1. #2\\par"))?,
-    Some(r"\@proclaim{{\bf #1}}{{\sl #2}}".into())
+    Some(r"\@proclaim{{\bf #1.}}{{\sl #2}}".into())
   );
   DefConstructor!("\\@proclaim{}{}",
   "<ltx:theorem><ltx:title font='#titlefont' _force_font='true' >#title</ltx:title>#2",

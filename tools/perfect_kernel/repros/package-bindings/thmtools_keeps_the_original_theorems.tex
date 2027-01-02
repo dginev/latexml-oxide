@@ -1,0 +1,61 @@
+% witness: 1803.06011, 2003.06820, 1801.07292, 1503.09097, 1410.0893 (a "proofs at the end" preamble reads the theorem's name
+%          from `\thmt@original@<env>` with a four-argument selector)
+% oracle:  pdflatex 0 errors; each `\meaning` below, and "Names: Theorem, Lemma, Claim, Name of E, Remark."
+% engines: Perl 0.8.8, rust 0.8.0 and MAIN1844 `\relax` for each
+% expect:  0 errors; thm-patch.sty:129-130 `\let\thmt@original@<env>\<env>` is amsthm.sty:84-127's meaning, its name
+%          expanded by `\protected@edef` (thm-patch.sty:87-94), its style the theorem's own, `\thmt@original@end<env>`
+%          `\@endtheorem`; called, it is the theorem; local, as its `\let` (`gr`); none for a theorem declared before thmtools
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `early=<text font="typewriter">\relax</text>;`
+% row:     has `thm=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@plain }{thm}{Theorem}</text>;`
+% row:     has `lem=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@plain }{lem}{Lemma}</text>;`
+% row:     has `rem=<text font="typewriter">macro:-&gt;\@thm {\th@plain }{}{Remark}</text>;`
+% row:     has `te=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@mysty }{te}{Name\ of E}</text>;`
+% row:     has `gr=<text font="typewriter">\relax</text>;`
+% row:     has `clm=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@plain }{clm}{Claim}</text>;`
+% row:     has `una=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@plain }{una}{\protect \MakeUppercase una}</text>;`
+% row:     has `fc=<text font="typewriter">macro:-&gt;\@thm {\th@plain }{}{Tit}</text>;`
+% row:     has `fd=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@definition }{fd}{\protect \MakeUppercase fd}</text>;`
+% row:     has `fe=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@gobble \th@remark }{fe}{\protect \MakeUppercase fe}</text>;`
+% row:     has `sa=<text font="typewriter">macro:-&gt;\@thm {\let \thm@swap \@firstoftwo \th@plain }{sa}{Swapped}</text>;`
+% row:     has `Names: Theorem, Lemma, Claim, Name of E, Remark.`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Theorem 2</text></tag><text font="bold">.</text></title>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Lemma 3</text></tag><text font="bold"> </text>(Note)<text font="bold">.</text></title>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Remark</text></tag><text font="bold">.</text></title>`
+% row:     has `<title class="ltx_runin"><tag><text font="bold">Theorem 4</text></tag><text font="bold">.</text></title>`
+\documentclass{article}
+\usepackage{amsthm}
+\newtheoremstyle{mysty}{3pt}{3pt}{\itshape}{}{\bfseries}{:}{ }{}
+\newtheorem{early}{Early}
+\usepackage{thmtools}
+\newcommand\Nm{Name}
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}[thm]{Lemma}
+\newtheorem*{rem}{Remark}
+\theoremstyle{mysty}\newtheorem{te}{\Nm\ of E}
+\theoremstyle{plain}
+{\newtheorem{gr}{Group}}
+\declaretheorem[name=Claim,sibling=thm]{clm}
+\declaretheorem{una}
+\declaretheorem[numbered=no,title=Tit]{fc}
+\declaretheorem[style=definition,numberwithin=section]{fd}
+\declaretheorem[style=remark]{fe}
+\swapnumbers
+\newtheorem{sa}{Swapped}
+\makeatletter
+\newcommand\fourth[4]{#4}
+\newcommand\nameof[1]{\expandafter\expandafter\expandafter\fourth\csname thmt@original@#1\endcsname}
+\newcommand\shw[1]{#1=\texttt{\expandafter\meaning\csname thmt@original@#1\endcsname};\par}
+\newcommand\bare[2]{{\csname thmt@original@#1\endcsname #2\csname thmt@original@end#1\endcsname}}
+\makeatother
+\begin{document}
+\shw{early}\shw{thm}\shw{lem}\shw{rem}\shw{te}\shw{gr}\shw{clm}\shw{una}\shw{fc}\shw{fd}\shw{fe}\shw{sa}\shw{endthm}
+Names: \nameof{thm}, \nameof{lem}, \nameof{clm}, \nameof{te}, \nameof{rem}.
+\begin{thm}First.\end{thm}
+\bare{thm}{Second.}
+\bare{lem}{[Note] Third.}
+\bare{rem}{Starred.}
+\begin{thm}Fourth.\end{thm}
+\end{document}

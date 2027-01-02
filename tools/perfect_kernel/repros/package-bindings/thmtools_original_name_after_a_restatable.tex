@@ -1,0 +1,24 @@
+% witness: 2003.06820 (`\end{restatable}`); 7 of the 17 papers of the preamble
+% oracle:  pdflatex 0 errors, "After: [Lemma 1]. ... After: [Lemma 1].": thm-restate.sty:156-164 calls `\csname thm\endcsname`,
+%          so the hook of `\end{thm}` does not run there
+% engines: rust 0.8.0 0 errors, both "[]"; MAIN1844 4 errors
+% expect:  0 errors; "[Lemma 1]", then "[Theorem 1]": ours begins the environment, and names the theorem just stated (OD 1628)
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `After: [Lemma 1].`
+% row:     has `After: [Theorem 1].`
+\documentclass{article}
+\usepackage{amsthm,thmtools,thm-restate,etoolbox}
+\makeatletter
+\providecommand{\@fourthoffour}[4]{#4}
+\newcommand\fixstatement[1]{\AtEndEnvironment{#1}{\xdef\pat@label{\expandafter\expandafter\expandafter
+   \@fourthoffour\csname thmt@original@#1\endcsname\space\@currentlabel}}}
+\newcommand\lastlabel{\csname pat@label\endcsname}
+\makeatother
+\newtheorem{thm}{Theorem}
+\newtheorem{lem}{Lemma}
+\fixstatement{thm}\fixstatement{lem}
+\begin{document}
+\begin{lem}Plain.\end{lem} After: [\lastlabel].
+\begin{restatable}{thm}{foo}Restated.\end{restatable} After: [\lastlabel].
+\end{document}
