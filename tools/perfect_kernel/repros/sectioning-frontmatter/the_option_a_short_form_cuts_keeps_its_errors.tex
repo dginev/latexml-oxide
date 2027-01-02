@@ -1,0 +1,26 @@
+% mechanism: `\caption[On \cite[see \undefa]{k}]{…}` ends its `[short]` at the first `]` (latex.ltx:17391); the write expands
+%   what the open option holds (latex.ltx:9547-9556), so an undefined command in it is an Error, and the only one. An option
+%   cut in a formula leaves the formula open, which the write does not see
+% witness: none (review of LISTCOPYCLEAN)
+% oracle:  pdflatex 5 `!`, all "Undefined control sequence"
+% engines: 0.8.0 7 errors; rust MAIN1820 = 15 errors; LISTCOPYCLEANr0 = 3 errors, two of them false
+% status:  RED (MAIN1820, LISTCOPYCLEANr0) -> GREEN (LISTCOPYCLEAN)
+% requires: natbib.sty graphicx.sty hyperref.sty xcolor.sty
+% row:     errors 5
+% row:     warnings 0
+% row:     count 6 `</tag>On</toccaption>`
+% row:     has `Root <Math mode="inline" tex="q" text="q" `
+\documentclass{article}
+\usepackage{natbib,graphicx,hyperref,xcolor}
+\newcommand{\opt}[2][d]{(#1,#2)}\newcommand{\myq}{\quad\cite}
+\NewDocumentCommand{\ndo}{s o m}{<#3>}
+\begin{document}
+\begin{figure}x\caption[On \cite[see \undefa]{k}]{Long}\end{figure}
+\begin{figure}x\caption[On \opt[x \undefb]{y}]{Long}\end{figure}
+\begin{figure}x\caption[On \ndo*[x \undefc]{y}]{Long}\end{figure}
+\begin{figure}x\caption[On \myq[see \undefd]{k}]{Long}\end{figure}
+\begin{figure}x\caption[On \hyperref[a \undefe]{k}]{Long}\end{figure}
+\begin{figure}x\caption[On \textcolor[rgb]{1,0,0}{k}]{Long}\end{figure}
+\begin{figure}x\caption[Root $q\sqrt[3,x)$ end]{Long}\end{figure}
+\begin{thebibliography}{1}\bibitem[K(1984)]{k}K.\end{thebibliography}
+\end{document}

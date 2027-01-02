@@ -319,6 +319,14 @@ LoadDefinitions!({
     RawTeX!(r"\let\lx@amstex@own@open\[\let\lx@amstex@own@close\]");
   }
   RequirePackage!("amsmath");
+  // amstex.tex:554, :225, :631, :863: what a style's own copy of `\align` and `\split` hands over to (amams.sty of
+  // math9806089, math0101270, math0402285, math0409607). The starts are the binding's: amstex.tex's `\outsplit@` would run the copy.
+  RawTeX!(
+    r"\newif\ifinany@
+\def\onlydmatherr@#1{\Err@{\string#1\space allowed only in display math mode}}
+\def\align@{\lx@env@bare@begin@align}
+\let\outsplit@\insplit@"
+  );
   if no_latex {
     RawTeX!(r"\ifcsname lx@amstex@own@open\endcsname\global\let\[\lx@amstex@own@open\fi
 \ifcsname lx@amstex@own@close\endcsname\global\let\]\lx@amstex@own@close\fi");

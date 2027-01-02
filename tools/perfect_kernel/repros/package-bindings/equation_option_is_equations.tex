@@ -1,0 +1,23 @@
+% witness: hep-ph9407210 (pastes the file after its \end{document}: "This file, equations.sty (August 1988)"),
+%          hep-ph9301271, hep-ph9312213 (101 errors and a Fatal each), hep-th9501042, hep-ph9503431
+% oracle:  pdflatex (TL 2025) with that file as equation.sty: 0 `!`, "(1a)", "(1b)", "Refs (1a) and (1b)."
+% engines: rust MAIN1816 = 8 errors, 0.8.0 the same (the option's file is found nowhere, {eqalignno} runs plain TeX's)
+% status:  RED (MAIN1822: 8 errors) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:onea" xml:id="S0.E1.1"> <tags> <tag>(1a)</tag>`
+% row:     has `text="(vec@(p)) _ 0 = vec@(p) + q _ 1"`
+% row:     has `<equation labels="LABEL:oneb" xml:id="S0.E1.2"> <tags> <tag>(1b)</tag>`
+% row:     has `text="M _ A + E _ 0 = E + W"`
+% row:     page `Refs (1a) and (1b).`
+\documentstyle[12pt,equation]{article}
+\begin{document}
+\begin{subequations}\label{one}
+\begin{eqalignno}
+\vec p_0 &= \vec p + q_1 ,\label{onea}\\
+M_A + E_0 &= E + W . \label{oneb}
+\end{eqalignno}
+\end{subequations}
+Refs (\ref{onea}) and (\ref{oneb}).
+\end{document}
