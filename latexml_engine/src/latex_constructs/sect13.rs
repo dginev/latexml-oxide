@@ -1951,14 +1951,14 @@ pub(crate) fn load() -> Result<()> {
     ("\\MakeTitlecase", "\\lx@MakeTitlecase@robust"),
   ] {
     DefMacro!(front, sub[_args] {
-      let locale = read_optional(None)?.unwrap_or_default();
+      let keys = read_optional(None)?;
       let text = read_arg(ExpansionLevel::Off)?;
-      // With keys (`lang`, `locale`, `words`, latex.ltx:22344-22366), LaTeX's own command, which the format's dump holds:
-      // it knows a language's rules (Turkish `\.I`, Greek without accents) and the case of all words.
-      let kernel = T_CS!(s!("{front}   "));
-      let by_keys = !locale.to_string().trim().is_empty() && has_meaning(&kernel);
-      let mut out = vec![if by_keys { kernel } else { T_CS!(robust) }, T_OTHER!("[")];
-      out.extend(locale.unlist());
+      // With an option (`lang`, `locale`, `words`, latex.ltx:22344-22366), LaTeX's own command, which the format's dump
+      // holds: it knows a language's rules (Turkish `\.I`, Greek without accents) and the case of all words.
+      let kernel = s!("{front}   ");
+      let by_keys = keys.is_some() && is_defined(&kernel);
+      let mut out = vec![T_CS!(if by_keys { kernel.as_str() } else { robust }), T_OTHER!("[")];
+      out.extend(keys.unwrap_or_default().unlist());
       out.extend([T_OTHER!("]"), T_BEGIN!()]);
       out.extend(text.unlist());
       out.push(T_END!());
