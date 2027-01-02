@@ -7919,7 +7919,11 @@ text keeps its case where pdflatex uppercases it) and lacks `\begin`, `\end`, `\
 `\cite␣`; `\DeclareUppercaseMapping` (code-point mappings, lgrenc.def:875-896) stays a no-op; the
 `\l__text_expand_*` tables exist only when expl3 is loaded (dump vs NODUMP runs differ).
 
-**Guards**: `case_change_equivalents::*`.
+With keys (`\MakeUppercase[locale=tr]{…}`, `words=all`) LaTeX's own command runs (latex.ltx:22380-22394), from the dump. There a
+command that peeks (`peeks_by_futurelet`: `\@ifnextchar`, `\@ifstar`, `\nocite`) is kept whole and peeks when it runs, so `\item` or
+`\marginpar` in the argument works; pdflatex errs on them. In `\text_expand:n` called directly they still never end.
+
+**Guards**: `case_change_equivalents::*`, repros `expansion-primitives/case_changers_{take_the_kernel_keys,with_keys_end}*`.
 
 ### 310. → #304 (A file ending inside a text, a macro argument or a preamble recovers as TeX does (Perl: the read stops at the mouth's end))
 
