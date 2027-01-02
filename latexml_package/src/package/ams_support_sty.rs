@@ -458,6 +458,11 @@ LoadDefinitions!({
        \\newenvironment{pf*}[1]{\\@proof[#1]}{\\end@proof}"
     )?;
   }
+  // The same line of the classes relaxes `\proof` and `\endproof`: a bare `\proof` prints nothing (alg-geom9505003,
+  // alg-geom9710018, math9902057, 1305.0622), `\begin{proof}` is undefined.
+  if lookup_bool("amsthm.sty:ams_class_compatibility") {
+    raw_tex(r"\let\proof\relax\let\endproof\relax")?;
+  }
 
   // (The AMS classes' caption format, `\format@title@figure`/`\format@title@table` in Perl's binding here,
   // ams_support.sty.ltxml:192-193, is the classes' own: `ams_class_caption_format`.)
