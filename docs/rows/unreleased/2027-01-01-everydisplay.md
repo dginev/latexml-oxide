@@ -48,3 +48,4 @@ LONG_TAIL:
 - EVERYDISPLAYREADER — the list is left out of an own `{equation}` with one `$`: seven of the nine papers with prbplug.sty go from
   a Fatal, one from 48 Errors, to the 8 of GETKEOUTPUT. Guards: the rows of `macro-state/everydisplay_*`.
 - TAILLOSSM6M9, item M8 (the shipped `prbplug.sty`) — the same.
+- MULTLINEREADER — math0409607 and math9906120 are whole, without Errors.
