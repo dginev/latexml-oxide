@@ -1,0 +1,53 @@
+% witness: cond-mat0309095, cond-mat0204316 (prbplug.sty:372-401)
+% oracle:  pdflatex (TL 2025) 0 `!`; the style beside this file sets `\equation` and `\[` with one `$`, after it saved `\oldeq`
+% engines: 0.8.0, MAIN1823: 1 more in each of its displays
+% expect:  the counts of pdflatex: 0 in the style's `{equation}` and `\equation` (fa, fb, fr), 1 in the saved `\oldeq` (fc,
+%          fd) and in the document's wrapper of it (fj) or own `$$` (fk); `{displaymath}` by the style's `\[` (fl, fm)
+% status:  RED (MAIN1823: fa, fb, fl, fm, fo, fr) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `fa=0;`
+% row:     has `fb=0;`
+% row:     has `fc=1;`
+% row:     has `fd=1;`
+% row:     has `fj=1;`
+% row:     has `fk=1;`
+% row:     has `fl=0;`
+% row:     has `fm=0;`
+% row:     has `fn=1;`
+% row:     has `fo=1;`
+% row:     has `fq=1;`
+% row:     has `fr=0;`
+\documentclass{article}
+\usepackage{everydisplay_own_equation}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+{\begin{equation}a\end{equation}\s{fa}}
+
+{\equation a\endequation\s{fb}}
+
+{\begin{oldeq}a\end{oldeq}\s{fc}}
+
+{\oldeq a\endoldeq\s{fd}}
+
+{\def\equation{\small\oldeq}\def\endequation{\endoldeq}\begin{equation}a\end{equation}\s{fj}}
+
+{\def\equation{\refstepcounter{equation}$$}\def\endequation{\eqno\hbox{\@eqnnum}$$}\begin{equation}a\end{equation}\s{fk}}
+
+{\begin{displaymath}a\end{displaymath}\s{fl}}
+
+{\displaymath a\enddisplaymath\s{fm}}
+
+{\def\[{$$}\def\]{$$}\begin{displaymath}a\end{displaymath}\s{fn}}
+
+{\begin{equation}\vcenter{\hsize100pt $$c$$}\end{equation}\s{fo}}
+
+{$$a$$\s{fq}}
+
+{\def\beq{\begin{equation}}\def\eeq{\end{equation}}\beq a\eeq\s{fr}}
+
+\end{document}

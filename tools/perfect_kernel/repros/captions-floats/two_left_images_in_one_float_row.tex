@@ -1,0 +1,17 @@
+% mechanism: adjustbox's `left` and `right` put an image in a box as wide as the line, so two of them in one paragraph stand one
+%   below the other. The float reads the images' own widths and sees one row of .9.
+% oracle:  pdflatex 0 errors: two lines, the first image left, the second right
+% engines: rust 0.8.0 and SINGLES18 = one row, each image .45 of the line; MAIN1822 = one row, no width stated
+% expect:  two rows (`\\` between the images gives them)
+% status:  RED (catalog, no guard): the row break is made in latex_constructs, not where the keys are read
+% preload: ar5iv.sty
+% requires: adjustbox.sty
+\documentclass{article}
+\usepackage[export]{adjustbox}
+\usepackage{graphicx}
+\begin{document}
+\begin{figure}
+\includegraphics[width=.45\linewidth,left]{small_100x50.png}
+\includegraphics[width=.45\linewidth,right]{small_100x50.png}
+\caption{Two lines.}\end{figure}
+\end{document}

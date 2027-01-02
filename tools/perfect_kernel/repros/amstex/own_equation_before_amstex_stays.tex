@@ -1,0 +1,14 @@
+% witness: none (synthetic; nlin0010018 has the like with its own `\[`)
+% oracle:  pdftex (TL 2025) 0 `!`, "OWN done.": amstex.tex defines no `\equation`
+% engines: 0.8.0, MAIN1823 as TeX
+% expect:  the document's `\equation`, whatever our AMS-TeX pool loads (amsmath's binding gives LaTeX's `{equation}` back)
+% status:  CONTROL: without the `\fmtname` test in amsmath_sty.rs 2 Errors, a display opened by `\equation`
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `OWN done.`
+\def\equation{OWN }
+\input amstex
+\document
+\equation done. $$a=b$$
+\enddocument

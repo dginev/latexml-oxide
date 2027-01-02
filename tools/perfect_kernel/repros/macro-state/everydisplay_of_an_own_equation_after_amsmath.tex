@@ -1,0 +1,41 @@
+% witness: none (no paper known); cond-mat0309095's style with amsmath before it
+% oracle:  pdflatex (TL 2025) 0 `!`: what a style file (ha-hd) or the document (hk) makes of `\equation` and `\[` after amsmath
+%          is what runs; `{equation*}` (hg) and the saved `\oldeq` (hh) are amsmath's
+% engines: 0.8.0, MAIN1823: 1 in every line
+% expect:  the counts of pdflatex
+% status:  RED (MAIN1823: ha, hb, hc, hd, hk) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ha=0;`
+% row:     has `hb=0;`
+% row:     has `hc=0;`
+% row:     has `hd=0;`
+% row:     has `hf=1;`
+% row:     has `hg=1;`
+% row:     has `hh=1;`
+% row:     has `hk=0;`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{everydisplay_own_equation}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+{\begin{equation}a\end{equation}\s{ha}}
+
+{\equation a\endequation\s{hb}}
+
+{\begin{displaymath}a\end{displaymath}\s{hc}}
+
+{\displaymath a\enddisplaymath\s{hd}}
+
+{$$a$$\s{hf}}
+
+{\begin{equation*}a\end{equation*}\s{hg}}
+
+{\begin{oldeq}a\end{oldeq}\s{hh}}
+
+{\def\equation{\trivlist\item[]\refstepcounter{equation}$\displaystyle}\def\endequation{$\hfil\@eqnnum\endtrivlist}\begin{equation}a\end{equation}\s{hk}}
+
+\end{document}

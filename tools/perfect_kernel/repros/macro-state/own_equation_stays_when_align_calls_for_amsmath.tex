@@ -1,0 +1,18 @@
+% witness: none (synthetic)
+% oracle:  a class that loads amsmath, with the document's `\equation` after it: pdflatex "OWN one." and "OWN two." (the class
+%          here exists nowhere, so ours loads amsmath at the first `{align}`)
+% engines: 0.8.0, MAIN1823 as TeX
+% expect:  the document's `\equation` before and after the `{align}`
+% status:  CONTROL: without the `inPreamble` test in amsmath_sty.rs the second is LaTeX's `\equation`, and "two." is mathematics
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `OWN one.`
+% row:     has `OWN two.`
+\documentclass{nosuchclass}
+\begin{document}
+\def\equation{OWN }
+\equation one.
+\begin{align}a\end{align}
+\equation two.
+\end{document}

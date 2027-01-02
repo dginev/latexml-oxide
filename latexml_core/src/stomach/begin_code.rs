@@ -1,0 +1,36 @@
+//! What TeX runs where a binding of ours begins a display environment, as far as `\everydisplay` asks.
+
+use super::*;
+use crate::{binding::def::dialect::with_macro_body, definition::expandable::robust_inner_name};
+
+/// Does the paper's own begin code of a display environment of ours open `$…$`, which runs no `\everydisplay` (tex.web
+/// §1138, §1145; cond-mat0309095)? The first of `names` that has such code tells.
+pub(super) fn opens_inline_math(names: &[Token]) -> bool {
+  names
+    .iter()
+    .find_map(own_code)
+    .is_some_and(|code| ends_in_inline_math(&code))
+}
+
+/// The text of the macro `name` is, or of the one a lock refused for it (`\lx@dropped@<name>`, `install_definition`).
+fn own_code(name: &Token) -> Option<Vec<Token>> {
+  let text = |cs: &Token| with_macro_body(cs, |body| body.unwrap_or_default().to_vec());
+  let code = text(name).or_else(|| {
+    let refused = name.with_cs_name(|cs| s!("\\lx@dropped@{}", cs.trim_start_matches('\\')));
+    text(&T_CS!(refused))
+  })?;
+  // (a robust command's is its `\X␣`'s, latex.ltx:1410-1428)
+  let inner = robust_inner_name(name);
+  if code.last() == Some(&inner) {
+    return text(&inner);
+  }
+  Some(code)
+}
+
+/// Is a single `$` the first math shift in `code` that is not closed again? A `$$` anywhere may be the one that runs, in
+/// a branch or past a `\def\x{$}`: no, as for code that hides its `$` in another macro.
+fn ends_in_inline_math(code: &[Token]) -> bool {
+  let shifts: Vec<bool> = code.iter().map(|t| t.defined_as(&T_MATH!())).collect();
+  !shifts.windows(2).any(|pair| pair == [true, true])
+    && shifts.iter().filter(|shift| **shift).count() % 2 == 1
+}
