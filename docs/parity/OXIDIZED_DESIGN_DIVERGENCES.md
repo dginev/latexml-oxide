@@ -4313,7 +4313,9 @@ Same-host Perl renders identically.
 **Rust behavior**: `\lx@acm@addresspart` (`acmart_cls.rs`) appends `\ignorespaces` (after its
 `\fi`) so the trailing source newline is gobbled — the comma binds directly to the preceding
 part — and uses a `, ` (comma + a REGULAR breakable space) separator, so a wrap breaks AFTER
-the comma, matching the pdflatex golden. Empty parts are still skipped.
+the comma, matching the pdflatex golden. Empty parts are still skipped. Under
+`\affiliation[obeypunctuation=true]` neither is done: the author's own punctuation stands
+(acmart.cls:1669; 1904.12098).
 
 **Why it's safe.** Scoped to acmart's address-part joiner; the only change is which side of the
 comma the breakable space sits on (and that inter-part source newlines no longer leak).
@@ -26159,7 +26161,9 @@ beginning with `\input amstex` (`converter::requests_amstex_format`, `CompileRou
 `\TagsOnRight` before `\documentstyle{amsppt}` therefore holds, as in pdftex. The request is read as pdftex reads it: `%&`, any
 spaces or tabs, then the name up to the next space; the first line ends at LF or CR. `%& amstex` and `%&amstex
 -translate-file=cp227.tcx` load the format; `%&AMSTeX`, `%&amstex,`, a tab after the name and a request on the second
-line do not. A file that also has `\input amstex` reads it once, as amstex.tex:48's guard has it. **Perl behavior**:
+line do not. The header arXiv put above the author's first line on its early files (`%Paper:` first, then `%From:`, `%Date:`,
+`%Date (revised):` and blank lines) is passed over, where pdftex, given the file as arXiv serves it, sees no request: the
+author's file had it first (hep-th9410188, alg-geom9405010). A file that also has `\input amstex` reads it once, as amstex.tex:48's guard has it. **Perl behavior**:
 the line is a comment, so AMS-TeX's commands are undefined in a document that relies on the format (10 errors on the
 guard's repro, Perl 0.8.8 same host). **TeX**: TeX Live's texmf.cnf sets `parse_first_line = t` for every engine but `tex` and
 `initex`, so pdftex loads `amstex.fmt` (fmtutil.cnf: amstex.ini, `\input plain` then `\input amstex`) and the repro has 0
@@ -26174,8 +26178,8 @@ build, for which pdftex uses its default format (`amslplain` was AMS-LaTeX 1.x, 
 preload: 80 of its 93 papers declare an AMS class or package, and none of the other 13 uses `\Sb`, `\Sp` or
 `\align` without loading amstex, so they stay on the LaTeX route; Gemini AMSTEXW.1's census); and `%&AMSTeX`,
 `%&AMS-TeX`, `%&Amstex` (6) are no format to it. **Guard**:
-`perfect_kernel_batchamstexw::batchamstexw_format_line_loads_amstex`; the parsing rows in
-`converter::tests::amstex_format_request_is_read_as_pdftex_reads_it`.
+`perfect_kernel_batchamstexw::batchamstexw_format_line_loads_amstex`, `amstex/amstex_format_line_under_arxivs_header.tex`;
+the parsing rows in `converter::tests::amstex_format_request_is_read_as_pdftex_reads_it`.
 
 ### 1196. A file that ends a table row leaves the next `\hline` at the row's start, as LaTeX before 2020-10 read `\input` (D-48, INPUTHLINE)
 

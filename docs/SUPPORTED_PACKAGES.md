@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (734)
+## Packages (735)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -521,6 +521,7 @@ raw mode.
 | `epsfig` | `.sty` | ported | *alias of* `psfig.tex` |
 | `epstopdf` | `.sty` | ported |  |
 | `eqnarray` | `.sty` | beyond Perl |  |
+| `equation` | `.sty` | contributed | *alias of* `equations.sty` |
 | `equations` | `.sty` | contributed |  |
 | `esint` | `.sty` | ported |  |
 | `eso-pic` | `.sty` | contributed |  |
