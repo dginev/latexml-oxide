@@ -1,0 +1,44 @@
+% witness: none (no paper known); the fault came with pull request 1556
+% oracle:  pdflatex (TL 2025) 0 `!`, every number of the `page` rows: subcaption declares the sub-type of each type
+%          newfloat knows (subcaption.sty:226-238 `\ForEachCaptionType`), and its sub-figure steps that type
+%          (subcaption.sty:97-108; caption.sty:639-642)
+% engines: rust MAIN1839 = 3 errors, 30 of 40 numbers wrong: "Scheme 0", and Figure 2 for 1, 8 for 2; MAIN080 = 3 errors
+% expect:  0 errors; the sub-figure in every form, in a newfloat and a `\DeclareCaptionType` type, two in a row, above
+%          and below the caption, continued, by `type=`, nested; figures and tables around them keep their own numbers
+% status:  RED (MAIN1839) -> GREEN (SINGLES17)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `X (a) saa X (b) sab Scheme 1: SA Scheme 2: SB X (a) sba X (b) sbb X Figure 1: FA X (a) sca X (b) scb Scheme 3: SC X (a) sda X (b) sdb Scheme 4: SD X (a) sea X (b) seb Scheme 5: SE X (c) sfc Scheme 5: SF X Scheme 6: SG X (a) caa X (b) cab Chart 1: CA X (a) cba Chart 2: CB X (a) sha Scheme 7: SH X (a) fba Figure 2: FB X (a) taa Table 1: TA X (a) fca Figure 3: FC X Y Scheme 8: SI X (a) sja (b) sjb Scheme 9: SJ X Scheme 10: SK X Figure 4: FD`
+% row:     page `See sa=1; sa1=1a; sa2=1b; sb=2; sb1=2a; sb2=2b; fa=1; sc=3; sc1=3a; sc2=3b; sd=4; sd1=4a; sd2=4b; se=5; se1=5a; se2=5b; sf=5; sf1=5c; sg=6; ca=1; ca1=1a; ca2=1b; cb=2; cb1=2a; sh=7; sh1=7a; fb=2; fb1=2a; ta=1; ta1=1a; fc=3; fc1=3a; si=8; si1=8a; si2=8b; sj=9; sj1=9a; sj2=9b; sk=10; fd=4;`
+\documentclass{article}
+\usepackage{caption,subcaption,newfloat}
+\DeclareFloatingEnvironment[name=Scheme]{scheme}
+\DeclareCaptionType{chart}[Chart][List of Charts]
+\begin{document}
+\begin{scheme}\begin{subfigure}{3cm}X\caption{saa}\label{sa1}\end{subfigure}\begin{subfigure}{3cm}X\caption{sab}\label{sa2}\end{subfigure}\caption{SA}\label{sa}\end{scheme}
+\begin{scheme}\caption{SB}\label{sb}\begin{subtable}{3cm}X\caption{sba}\label{sb1}\end{subtable}\begin{subscheme}{3cm}X\caption{sbb}\label{sb2}\end{subscheme}\end{scheme}
+\begin{figure}X\caption{FA}\label{fa}\end{figure}
+\begin{scheme*}\subcaptionbox{sca\label{sc1}}{X}\subcaptionbox{scb\label{sc2}}[3cm]{X}\caption{SC}\label{sc}\end{scheme*}
+\begin{scheme}\subfloat[sda\label{sd1}]{X}\subfloat[sdb\label{sd2}]{X}\caption{SD}\label{sd}\end{scheme}
+\begin{scheme}\begin{minipage}{3cm}X\subcaption{sea}\label{se1}\end{minipage}\begin{minipage}{3cm}X\subcaption{seb}\label{se2}\end{minipage}\caption{SE}\label{se}\end{scheme}
+\begin{scheme}\ContinuedFloat\begin{subfigure}{3cm}X\caption{sfc}\label{sf1}\end{subfigure}\caption{SF}\label{sf}\end{scheme}
+\begin{scheme}X\caption{SG}\label{sg}\end{scheme}
+\begin{chart}\begin{subfigure}{3cm}X\caption{caa}\label{ca1}\end{subfigure}\begin{subfigure}{3cm}X\caption{cab}\label{ca2}\end{subfigure}\caption{CA}\label{ca}\end{chart}
+\begin{chart}\subcaptionbox{cba\label{cb1}}{X}\caption{CB}\label{cb}\end{chart}
+\clearpage
+\begin{figure}\captionsetup{type=scheme}\begin{subfigure}{3cm}X\caption{sha}\label{sh1}\end{subfigure}\caption{SH}\label{sh}\end{figure}
+\begin{figure}\begin{subfigure}{3cm}X\caption{fba}\label{fb1}\end{subfigure}\caption{FB}\label{fb}\end{figure}
+\begin{table}\begin{subfigure}{3cm}X\caption{taa}\label{ta1}\end{subfigure}\caption{TA}\label{ta}\end{table}
+\begin{figure*}\begin{subfigure}{3cm}X\caption{fca}\label{fc1}\end{subfigure}\caption{FC}\label{fc}\end{figure*}
+\begin{scheme}\begin{subcaptiongroup}X\phantomcaption\label{si1}Y\phantomcaption\label{si2}\end{subcaptiongroup}\caption{SI}\label{si}\end{scheme}
+\begin{scheme}\begin{subfigure}{5cm}\begin{subfigure}{2cm}X\caption{sja}\label{sj1}\end{subfigure}\caption{sjb}\label{sj2}\end{subfigure}\caption{SJ}\label{sj}\end{scheme}
+\begin{center}\begin{minipage}{6cm}X\captionof{scheme}{SK}\label{sk}\end{minipage}\end{center}
+\begin{figure}X\caption{FD}\label{fd}\end{figure}
+\clearpage
+See sa=\ref{sa}; sa1=\ref{sa1}; sa2=\ref{sa2}; sb=\ref{sb}; sb1=\ref{sb1}; sb2=\ref{sb2}; fa=\ref{fa};
+sc=\ref{sc}; sc1=\ref{sc1}; sc2=\ref{sc2}; sd=\ref{sd}; sd1=\ref{sd1}; sd2=\ref{sd2}; se=\ref{se}; se1=\ref{se1}; se2=\ref{se2};
+sf=\ref{sf}; sf1=\ref{sf1}; sg=\ref{sg}; ca=\ref{ca}; ca1=\ref{ca1}; ca2=\ref{ca2}; cb=\ref{cb}; cb1=\ref{cb1};
+sh=\ref{sh}; sh1=\ref{sh1}; fb=\ref{fb}; fb1=\ref{fb1}; ta=\ref{ta}; ta1=\ref{ta1}; fc=\ref{fc}; fc1=\ref{fc1};
+si=\ref{si}; si1=\ref{si1}; si2=\ref{si2}; sj=\ref{sj}; sj1=\ref{sj1}; sj2=\ref{sj2}; sk=\ref{sk}; fd=\ref{fd};
+\end{document}
