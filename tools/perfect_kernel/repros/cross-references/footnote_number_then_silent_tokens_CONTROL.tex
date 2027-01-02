@@ -1,0 +1,17 @@
+% witness: none (FOOTMARKSCAN's matrix; 1212.2151's batch)
+% mechanism: control of the number a footnote is given: what follows it and expands to nothing (`\empty`, the other branch of a
+%   test) leaves it a number, and a number too big is TeX's 2147483647 with its one Error (tex.web §445)
+% oracle:  pdflatex 1 `!` ("Number too big."): marks C(2) D(2) E(1) F(5), G(2147483647)
+% engines: rust MAIN1830 the same; perl not run
+% expect:  1 error, 0 warnings
+% status:  GREEN (MAIN1830, FOOTMARKSCAN)
+% row:     errors 1
+% row:     has `<p>A<note mark="(1)" role="footnote" xml:id="footnote1"><tags> <tag>(1)</tag> <tag role="refnum">(1)</tag> <tag role="typerefnum">footnote (1)</tag> </tags>One.</note> B<note mark="(2)" role="footnote" xml:id="footnote2"><tags> <tag>(2)</tag> <tag role="refnum">(2)</tag> <tag role="typerefnum">footnote (2)</tag> </tags>Two.</note> C<note mark="(2)" role="footnotemark" xml:id="footnotex1"><tags> <tag>(2)</tag> <tag role="refnum">(2)</tag> <tag role="typerefnum">footnote (2)</tag> </tags></note> D<note mark="(2)" role="footnotemark" xml:id="footnotex2"><tags> <tag>(2)</tag> <tag role="refnum">(2)</tag> <tag role="typerefnum">footnote (2)</tag> </tags></note> E<note mark="(1)" role="footnotemark" xml:id="footnotex3"><tags> <tag>(1)</tag> <tag role="refnum">(1)</tag> <tag role="typerefnum">footnote (1)</tag> </tags></note> F<note mark="(5)" role="footnotemark" xml:id="footnotex4"><tags> <tag>(5)</tag> <tag role="refnum">(5)</tag> <tag role="typerefnum">footnote (5)</tag> </tags></note> G<note mark="(2147483647)" role="footnotemark" xml:id="footnotex5"><tags> <tag>(2147483647)</tag> <tag role="refnum">(2147483647)</tag> <tag role="typerefnum">footnote (2147483647)</tag> </tags></note></p>`
+\documentclass{article}
+\renewcommand\thefootnote{(\arabic{footnote})}
+\begin{document}
+A\footnote{One.} B\footnote{Two.}
+C\footnotemark[2 \empty] D\footnotemark[\ifnum\value{footnote}>0 2 \else 5 \fi]
+E\footnotemark[\numexpr\value{footnote}-1\relax\empty] F\footnotemark[\iftrue 5 \fi]
+G\footnotemark[99999999999]
+\end{document}

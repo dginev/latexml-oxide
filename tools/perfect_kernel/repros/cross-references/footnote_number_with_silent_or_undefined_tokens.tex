@@ -1,0 +1,21 @@
+% witness: none (FOOTMARKSCAN's matrix; 1212.2151's batch)
+% mechanism: `\c@footnote #1\relax` (latex.ltx:17678-17699): what is read after the number and prints nothing leaves it the
+%   number (`[2 \empty\relax\empty]`); a macro whose optional argument is empty leaves no number, TeX's 0 and its
+%   "Missing number"; an undefined name is no number here, in the mark and in its text alike, so they stay one note
+% oracle:  pdflatex 6 `!` ("Missing number" twice for `\noopt`, that and "Undefined control sequence" twice for the last
+%          pair): A(2) B(0) C(0), each with its text. The undefined name is a mark given as it stands, as any other that is
+%          no number (OD #851)
+% engines: rust MAIN1830 = 1 error, 1 warning: marks "2 ", none, and `\undefinedcs` apart from its text (0); perl not run
+% expect:  1 error (the undefined name), 2 warnings ("Missing number" of `\noopt`, mark and text)
+% status:  RED (MAIN1830) -> GREEN (FOOTMARKSCAN)
+% row:     errors 1
+% row:     warnings 2
+% row:     has `<p>A<note mark="(2)" role="footnote" xml:id="footnotex1"><tags> <tag>(2)</tag> <tag role="refnum">(2)</tag> <tag role="typerefnum">footnote (2)</tag> </tags>Two.</note> B<note mark="(0)" role="footnote" xml:id="footnotex3"><tags> <tag>(0)</tag> <tag role="refnum">(0)</tag> <tag role="typerefnum">footnote (0)</tag> </tags>Zero.</note> C`
+% row:     has ` C<note mark="\undefinedcs" role="footnote" xml:id="footnotex5"><tags> <tag><ERROR class="undefined">\undefinedcs</ERROR></tag> <tag role="refnum"><ERROR class="undefined">\undefinedcs</ERROR></tag> <tag role="typerefnum">footnote <ERROR class="undefined">\undefinedcs</ERROR></tag> </tags>Undefined.</note></p>`
+\documentclass{article}
+\renewcommand\thefootnote{(\arabic{footnote})}\newcommand\noopt[1][]{#1}
+\begin{document}
+A\footnotemark[2 \empty\relax\empty]\footnotetext[2]{Two.}
+B\footnotemark[\noopt]\footnotetext[\noopt]{Zero.}
+C\footnotemark[\undefinedcs]\footnotetext[\undefinedcs]{Undefined.}
+\end{document}
