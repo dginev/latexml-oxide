@@ -26690,12 +26690,14 @@ decides; 2107.13646, 2505.14566, 2002.10610; guards `ijcai_cite_shortcite_*`, `i
 
 ### 1225. A cover beside a printed title stands for it only when it prints the title and every author (COVER)
 
-**Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's is
+**Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's, more than
+half of those of an author's contact or note, or an e-mail address in one, is
 classed `ltx_titlepage_before`/`_continued` (#262) by its place, so the HTML shows the title block too (`cover_order.rs`
 `settle_covers_beside_the_title`); a cover printing them all still stands. **Perl behavior**:
 LaTeXML-structure-xhtml.xsl:359 skips `ltx:title` beside any titlepage: the title, authors and date of a notice cover
-are lost. **Why**: pdflatex prints both; 2306.06021, 2010.09227; controls hep-th9608143, 1202.4064; guards
-`cover_*_stands_for_no_title`, `cover_printing_the_whole_title_block_keeps_standing` rows.
+are lost. **Why**: pdflatex prints both; 2306.06021, 2010.09227, 2506.09270, 2605.26012 (affiliations, a note); hep-th9608143 and
+hep-ph9410254 show names and addresses twice, as their PDFs, for a funding note and an e-mail; half, as a cover may write
+"University" for "Univ."; control 1202.4064; guards `cover_*_stands_for_no_title`, `cover_*_keeps_standing*` rows.
 
 ### 1226. An amsmath `{equation}` whose intertext display cleared `\if@eqnsw` prints no number after it (EQDDEMPTYNUM)
 

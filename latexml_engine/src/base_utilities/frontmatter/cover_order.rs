@@ -101,7 +101,9 @@ pub(in crate::base_utilities) fn title_standing_titlepage(document: &mut Documen
 
 /// Where a `\maketitle` printed the title block too, a cover lacking the title's or an author's name's words stands
 /// for no title, so the HTML shows both as pdflatex does (OD #1225; 2306.06021, 2010.09227). A cover printing them all
-/// still stands (hep-th9608143, 1202.4064), a class's `\author` print among them (OD #629, 1006.5322).
+/// still stands (1202.4064), a class's `\author` print among them (OD #629, 1006.5322). One that lacks an author's
+/// contact or note ([`lacks_annotation`]) does not: nothing else shows it (2506.09270, 2605.26012, the e-mail of
+/// hep-ph9410254, the funding note of hep-th9608143, whose names and addresses the page then has twice, as its PDF).
 pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   if !lookup_bool("lx_frontmatter_here_digested") {
     return Ok(());
@@ -126,6 +128,16 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   ) {
     fields.push(words_of(document, &name));
   }
+  let mut annotations = Vec::new();
+  for node in document.findnodes(
+    "/ltx:document/ltx:creator[@role='author']//*[self::ltx:contact or self::ltx:note]",
+    None,
+  ) {
+    let mut text = String::new();
+    let inner = document.findnodes(".//ltx:note | .//ltx:contact", Some(&node));
+    text_outside(&node, &inner, &mut text);
+    annotations.push(text);
+  }
   // (a cover with ink, as the stylesheet's `f:titlepage-stands` reads it)
   let covers = document.findnodes(
     &s!(
@@ -143,6 +155,9 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
     if fields
       .iter()
       .all(|words| words.iter().all(|w| printed.contains(w)))
+      && !annotations
+        .iter()
+        .any(|annotation| lacks_annotation(&text, &printed, annotation))
     {
       continue;
     }
@@ -154,6 +169,24 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
     document.add_class(&mut cover, class)?;
   }
   Ok(())
+}
+
+/// Whether a cover whose text is `cover`, its words `printed`, does not print `annotation`, an author's contact or note:
+/// more than half of its words are not there (a cover may spell "Univ." out), or an e-mail address in it is not.
+fn lacks_annotation(cover: &str, printed: &HashSet<String>, annotation: &str) -> bool {
+  let words = net_content_words(annotation);
+  let absent = words.iter().filter(|word| !printed.contains(*word)).count();
+  let printed_addresses: Vec<String> = addresses_of(cover);
+  2 * absent > words.len()
+    || addresses_of(annotation)
+      .iter()
+      .any(|address| !printed_addresses.contains(address))
+}
+
+/// The e-mail addresses `text` prints, `{ann,bob}@x.org` one each, in lower case.
+fn addresses_of(text: &str) -> Vec<String> {
+  let addresses = resolver::addresses_in(text);
+  addresses.iter().map(|a| a.to_lowercase()).collect()
 }
 
 /// A frontmatter element set after `\maketitle` placed the frontmatter (`frontmatter_push`): queued after
