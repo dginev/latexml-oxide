@@ -323,7 +323,9 @@ archive/PERFECT_KERNEL_2026-11-13.md → Scope; a witness whose oracle is unclea
   §1145) at every one; the bindings build the display without it (amsmath_sty.rs:443, the `\if@display` note), while
   `\[…\]` and `{equation}` run it (tex_math.rs `begin_mode`). cs839.sty:23-30 resets its `\labelrel` counter `relctr` in
   `\everydisplay`, so in amsmath displays the relation labels keep counting ("r1 r2 r3" for pdflatex's "r1 r1 r1"; Perl
-  the same). RED `ams-internals/amsmath_display_runs_everydisplay`.
+  the same). RED `ams-internals/amsmath_display_runs_everydisplay`. Trap: prbplug.sty:414 sets its list's reader to
+  `\relax` before the `$$` of its own `\eqnarray`, so a list run in our `{eqnarray}` would read on past it in cond-mat0309095,
+  cond-mat0204625, cond-mat0206033, cond-mat0208105 and cond-mat9801073.
 
 - **`\halign` never inserts `\everycr`** (SHARED, kernel; found by 78a; **FIXED 78b**, KNOWN_PERL_ERRORS #1019):
   tex.web §774/§799 insert `\everycr` after the preamble's `\cr` and after every row's; tex_tables.rs `insert_everycr` does

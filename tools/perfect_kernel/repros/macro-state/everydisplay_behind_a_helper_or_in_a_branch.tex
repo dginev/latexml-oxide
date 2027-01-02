@@ -1,0 +1,39 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 0 `!`: 0 in every line, the `$` that runs is a single one: in another macro (ra, rg `\(`, rh
+%          `\begin{math}`), past a `$$` in a dead branch (rb) or in a box (rc, rd), one of two (re, rf)
+% engines: 0.8.0, MAIN1823, EVERYDISPLAY, Perl: 1 in every line: code that does not say which `$` runs inserts the list,
+%          as before
+% expect:  0 in every line
+% status:  RED (EVERYDISPLAY)
+% preload: ar5iv.sty
+\documentclass{article}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+{\def\openm{$\displaystyle}\def\equation{\refstepcounter{equation}\trivlist\item[]\openm}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{ra}}
+
+{\def\equation{\refstepcounter{equation}\iffalse$$\else\trivlist\item[]$\displaystyle\fi}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rb}}
+
+{\def\equation{\refstepcounter{equation}\setbox0=\hbox{$x$$y$}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rc}}
+
+{\def\equation{\refstepcounter{equation}\setbox0=\hbox{$$}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rd}}
+
+{\def\equation{\refstepcounter{equation}\iftrue\trivlist\item[]$\displaystyle\else$\textstyle\fi}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{re}}
+
+{\def\equation{\refstepcounter{equation}\def\closeit{$}\trivlist\item[]$\displaystyle}\def\endequation{\closeit\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rf}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]\(\displaystyle}\def\endequation{\)\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rg}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]\begin{math}\displaystyle}\def\endequation{\end{math}\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rh}}
+
+\end{document}

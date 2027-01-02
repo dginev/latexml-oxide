@@ -1,0 +1,6 @@
+\let\oldeq\equation \let\endoldeq\endequation
+\def\equation{\trivlist\item[]\refstepcounter{equation}$\displaystyle}
+\def\endequation{$\hfil\@eqnnum\endtrivlist}
+\let\neweq\equation \let\endneweq\endequation
+\def\[{\trivlist\item[]$\displaystyle}
+\def\]{$\endtrivlist}

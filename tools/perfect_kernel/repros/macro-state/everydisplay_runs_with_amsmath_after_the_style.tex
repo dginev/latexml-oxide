@@ -1,0 +1,28 @@
+% witness: 1112.5446, 2301.02715, 2509.20212, cond-mat0401064, cond-mat0603063, cond-mat0612053 (a class's own `\equation`
+%          with one `$`, then amsmath)
+% oracle:  pdflatex (TL 2025) 0 `!`: amsmath.sty:2913 sets `{equation}` anew and `\[` is its `{equation*}`: 1 in every line.
+%          In the other order (amsmath, then the style) TeX has 0 in ea and eb, ours 1: the style's record is the same
+% engines: 0.8.0, MAIN1823: 1 in every line; Perl 0 in ed
+% expect:  1 in every line
+% status:  CONTROL of `everydisplay_of_a_style_file_equation`
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ea=1;`
+% row:     has `eb=1;`
+% row:     has `ec=1;`
+% row:     has `ed=1;`
+\documentclass{article}
+\usepackage{everydisplay_own_equation}\usepackage{amsmath}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\begin{document}
+\begin{equation}a\end{equation}\s{ea}
+
+\begin{displaymath}a\end{displaymath}\s{eb}
+
+\begin{equation*}a\end{equation*}\s{ec}
+
+\[a\]\s{ed}
+\end{document}

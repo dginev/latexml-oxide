@@ -1823,6 +1823,16 @@ fn environment_tex_group(key: &str, declared: TexGroup) -> TexGroup {
   TexGroup::from_name(&lookup_string(key)).unwrap_or(declared)
 }
 
+/// The commands that hold what TeX runs at the start of the display environment `name`, for `begin_mode_for`: `\X`, and
+/// `\[` for `{displaymath}` (latex.ltx:15734 `\def\displaymath{\[}`). None in another mode.
+fn display_begin_code(name: &str, mode: Option<&str>) -> Vec<Token> {
+  match mode {
+    Some("display_math") if name == "displaymath" => vec![T_CS!("\\displaymath"), T_CS!("\\[")],
+    Some("display_math") => vec![T_CS!(s!("\\{name}"))],
+    _ => Vec::new(),
+  }
+}
+
 /// Defines an Environment that generates a specific XML fragment.
 ///
 /// `compiled_replacement` is of the same form as for DefConstructor, but will generally include
@@ -1953,15 +1963,17 @@ pub fn def_environment(
   // top by now: the mode goes to the environment's own frame, below it, as `\endX`'s place after `env/X/end`
   // (latex.ltx:15386-15390) needs; Perl binds it in the hook's group (KNOWN_PERL_ERRORS #1409, OD #1248). A math
   // mode stays on top: its TeX math group opens inside the hook's.
+  let begin_code = display_begin_code(&name, mode.as_deref());
   if let Some(ref mode) = mode {
     let bmode = mode.clone();
     let mode_end = T_CS!(end_name.as_str());
     let env_name = name.clone();
+    let begin_code = begin_code.clone();
     let mode_closure = before_digest_simple!({
       // A mode-less body is in TeX in the mode the environment was begun in: recorded beside its restricted
       // horizontal mode, for `\[`/`$$` (`display_bound_vertical`; setspace's `{onehalfspace}`, 2004.04426).
       let enclosing = modeless.then(display_bound_vertical);
-      let frame = begin_mode_under_hook_groups(&bmode, &mode_end)?;
+      let frame = begin_mode_under_hook_groups(&bmode, &mode_end, &begin_code)?;
       if let Some(enclosing) = enclosing {
         bind_value_in_frame(DISPLAY_BOUND, frame, Stored::Bool(enclosing));
       }
@@ -2218,10 +2230,15 @@ pub fn def_environment(
     if declared_mode.leave_horizontal {
       leave_horizontal()?;
     }
+    // (by the name called: an `\oldeq` saved from `\equation` is LaTeX's, whatever a file made of `\equation` since)
+    let mut begin_code = begin_code.clone();
+    if let (Some(name), Some(called)) = (begin_code.first_mut(), get_current_token()) {
+      *name = called;
+    }
     let frame = match &begun {
-      Some(end) => begin_mode_under_hook_groups(&bare_mode, end)?,
+      Some(end) => begin_mode_under_hook_groups(&bare_mode, end, &begin_code)?,
       None => {
-        begin_mode_opt(&bare_mode, true)?;
+        begin_mode_for(&bare_mode, true, &begin_code)?;
         0
       },
     };
