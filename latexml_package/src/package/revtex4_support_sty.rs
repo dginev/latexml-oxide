@@ -814,7 +814,7 @@ pub(crate) fn define_float_repair() -> Result<()> {
 /// says, else the journal (aip4-2.rtx:695, :716-747, aip4-1.rtx:614-645, sor4-2.rtx:611-649; 2104.01496, 1306.2167).
 pub(crate) fn declare_journal_citations(post: &str) -> Result<()> {
   let (society, journal) = selected_journal(post)?;
-  let given = selected_options(post)?;
+  let given = selected_options()?;
   let switch = given
     .iter()
     .rev()
@@ -1021,7 +1021,7 @@ pub(crate) fn define_section_numbers(post: &str) -> Result<()> {
 /// the journal. REVTeX 4.0 processes them in declaration order, each `\def\@journal` replacing the last
 /// (revtex4.cls:4010-4023, :4160 `\ProcessOptions\relax`), `aps` and `osa` emptying it.
 pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
-  let given = selected_options(post)?;
+  let given = selected_options()?;
   let named = |option: &str| given.iter().any(|g| g == option);
   if post.is_empty() {
     // The declaration order, `aps` and `osa` emptying the journal, the `osa` ones changing the society.
@@ -1081,16 +1081,15 @@ pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
   Ok((society, journal))
 }
 
-/// The options a REVTeX class reads, its own (`\@ptionlist{\@currname.\@currext}`, revtex4-2.cls:6221, :6245): the
-/// document's, or what a class built on it passes.
-fn selected_options(post: &str) -> Result<Vec<String>> {
-  let version = if post.is_empty() { "4" } else { post };
-  let own = processed_options(&s!("revtex{version}.cls"));
-  if own.is_empty() {
-    crate::shipped_class::class_options()
-  } else {
-    Ok(own)
-  }
+/// The options a REVTeX class reads: those of the file being loaded (`\@ptionlist{\@currname.\@currext}`,
+/// revtex4-2.cls:6221, :6245; revtex4.cls:4160 `\ProcessOptions`), so none where a class built on it passes none.
+fn selected_options() -> Result<Vec<String>> {
+  let file = Expand!(Tokens!(
+    T_CS!("\\@currname"),
+    T_OTHER!("."),
+    T_CS!("\\@currext")
+  ));
+  Ok(processed_options(&file.to_string()))
 }
 
 /// REVTeX's `\@fnsymbol` as the society file defines it: aps4-2.rtx:100-121 and aps.rtx:61-77 (fifteen), aps4-1.rtx:71-90

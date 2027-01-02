@@ -2986,9 +2986,10 @@ fn cluster_bib_revtex4_family_numeric_by_default() {
 /// The `author-year` class option (revtex4-1.cls L6001, revtex4-2.cls L6022) is
 /// the option set that overrides the numeric default where the society reads it:
 /// `\documentclass[aip,author-year]` must render author-year (aip4-1.rtx:615-636;
-/// without `aip` pdflatex prints numbers, aps4-1.rtx:450-452). Guards that the numeric preload is a DEFAULT the
-/// class option can still flip — not a hardcoded force-numbers. (`\setcitestyle`
-/// / `\bibpunct` overrides are verified against Perl separately.)
+/// without `aip` pdflatex prints numbers, aps4-1.rtx:450-452). Guards that the
+/// numeric preload is a DEFAULT the class option can still flip — not a hardcoded
+/// force-numbers. (`\setcitestyle` / `\bibpunct` overrides are verified against
+/// Perl separately.)
 #[test]
 fn cluster_bib_revtex4_author_year_option_is_honored() {
   let core = convert_to_xml("tests/cluster_regressions/revtex4_authoryear_cite.tex");
