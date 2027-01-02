@@ -436,11 +436,12 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
     \lxs_parse_finalise:
   }
 % a power under `\per` is negated by l3fp (siunitx.sty:7076), which reads numbers alone; one of letters (`\kelvin\tothe{n}`) takes
-% version 2's minus sign, or loses its own (siunitx-v2.sty:4972-4988; 2203.04626, 2203.04701)
+% version 2's minus sign, or loses its own (siunitx-v2.sty:4972-4988; 2203.04626, 2203.04701). `\__siunitx_unit_parse_power:nnN`
+% puts this in for the rest of the unit, read in a group (siunitx.sty:6770)
 \tl_new:N \l_lxs_power_tl
 \tl_new:N \l_lxs_power_key_tl
 \cs_new_eq:NN \lxs_parse_finalise:n \__siunitx_unit_parse_finalise:n
-\cs_set_protected:Npn \__siunitx_unit_parse_finalise:n #1
+\cs_new_protected:Npn \lxs_finalise_written_power:n #1
   {
     \tl_set:Nx \l__siunitx_unit_tmp_tl { per- #1 }
     \prop_if_in:NVT \l__siunitx_unit_parsed_prop \l__siunitx_unit_tmp_tl
@@ -459,13 +460,22 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
       { \tl_put_left:Nn \l_lxs_power_tl { - } }
     \prop_put:NVV \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
   }
-% whether #1 is digits and signs, its macros expanded
+% whether #1 is digits, signs and count registers, its macros expanded; a unit's name is not (`\tothe{\pm 1}`): it loops in an `\edef`
 \prg_new_protected_conditional:Npnn \lxs_if_calculates:N #1 { F }
   {
-    \use:c { protected@edef } \l_lxs_n_tl {#1}
+    \group_begin:
+      \seq_map_inline:Nn \l_siunitx_unit_symbolic_seq { \cs_set_eq:NN ##1 \scan_stop: }
+      \use:c { protected@edef } \l_lxs_n_tl {#1}
+    \exp_args:NNNV \group_end: \tl_set:Nn \l_lxs_n_tl \l_lxs_n_tl
     \bool_set:Nn \l_lxs_reads_bool { ! \tl_if_blank_p:V \l_lxs_n_tl }
     \tl_map_inline:Nn \l_lxs_n_tl
-      { \str_if_in:nnF { 0123456789.+-*/() } {##1} { \tl_map_break:n { \bool_set_false:N \l_lxs_reads_bool } } }
+      {
+        \str_if_in:nnF { 0123456789.+-*/() } {##1}
+          {
+            \bool_lazy_and:nnF { \tl_if_single_token_p:n {##1} } { \token_if_int_register_p:N ##1 }
+              { \tl_map_break:n { \bool_set_false:N \l_lxs_reads_bool } }
+          }
+      }
     \bool_if:NTF \l_lxs_reads_bool { \prg_return_true: } { \prg_return_false: }
   }
 % a power written after a prefix and before its unit is that unit's (`\milli\squared\metre` is mm²); before any unit or
@@ -473,6 +483,7 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
 \cs_new_eq:NN \lxs_parse_power:nnN \__siunitx_unit_parse_power:nnN
 \cs_set_protected:Npn \__siunitx_unit_parse_power:nnN #1#2#3
   {
+    \str_case:nnF {#2} { { 2 } { } { 3 } { } } { \cs_set_eq:NN \__siunitx_unit_parse_finalise:n \lxs_finalise_written_power:n }
     \bool_lazy_or:nnTF {#3} { \int_compare_p:nNn { \l__siunitx_unit_position_int } > { 0 } }
       { \lxs_parse_power:nnN {#1} {#2} #3 }
       {

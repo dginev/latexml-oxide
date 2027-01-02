@@ -1,8 +1,10 @@
 % mechanism: siunitx 3 negates the power of a unit under `\per` by l3fp (siunitx.sty:7076), which reads numbers alone, so `\tothe{n}` is its
-%   Error and the power is 0; version 2 wrote the minus sign before it, or took its own away (siunitx-v2.sty:4972-4988), as here
+%   Error and the power is 0; version 2 wrote the minus sign before it, or took its own away (siunitx-v2.sty:4972-4988), as here;
+%   a unit's name in the power (`\pm` is picometre) is no number: an `\edef` of it loops
 % witness: 2203.04626, 2203.04701
-% oracle:  pdflatex with `[=v2]` 0 `!`: "W K^{-n}", "W K^n", "W/K^n", "W K^{-2n}", "W K^{-n+1}", ...; with siunitx 3 "Unknown fp word n"
-% engines: rust MAIN1849: 20 Errors; 0.8.0: 0
+% oracle:  pdflatex with `[=v2]` 0 `!` but in U and V: "W K^{-n}", "W K^n", "W/K^n", "W K^{-2n}", "W K^{-n+1}", "W K^{-\pm1}", ... (S, `\bar` of version 2
+%   is the unit: "-bar n"); with siunitx 3 "Unknown fp word n". U, V: siunitx 3, as version 2 reads no register ("Missing number")
+% engines: rust MAIN1849: 101 Errors and a Fatal (A-O alone: 20 Errors); 0.8.0: 1 Error
 % status:  GREEN (LATERNAMES, SIUPERPOWER)
 % preload: ar5iv.sty
 % requires: siunitx.sty+layer
@@ -23,6 +25,14 @@
 % row:     has `M <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-0.5}"`
 % row:     has `N <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-2}"`
 % row:     has `O <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{n}"`
+% row:     has `P <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm 1}"`
+% row:     has `Q <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm n}"`
+% row:     has `R <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm\frac{1}{2}}"`
+% row:     has `S <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\bar{n}}"`
+% row:     has `T <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\mathrm{s}}"`
+% row:     has `U <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-3}"`
+% row:     has `V <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-1}"`
+% row:     has `X <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm 1}"`
 \documentclass{article}
 \usepackage{siunitx}
 \begin{document}
@@ -42,4 +52,14 @@ L \si{\watt\per\kelvin\tothe{-1}}.
 M \si{\watt\per\kelvin\tothe{0.5}}.
 N \si{\watt\per\kelvin\tothe{\two}}.
 O \si{\watt\kelvin\tothe{n}}.
+P \si{\watt\per\kelvin\tothe{\pm 1}}.
+Q \si{\watt\per\kelvin\tothe{\pm n}}.
+R \si{\watt\per\kelvin\tothe{\pm\frac12}}.
+S \si{\watt\per\kelvin\tothe{\bar{n}}}.
+T \si{\watt\per\kelvin\tothe{\second}}.
+\newcount\three \three=3
+U \si{\watt\per\kelvin\tothe{\three}}.
+V \si{\watt\per\kelvin\tothe{\value{page}}}.
+\newcommand\pmone{\pm 1}
+X \si{\watt\per\kelvin\tothe{\pmone}}.
 \end{document}

@@ -9,9 +9,13 @@ v0.8.1:
 
 v0.8.2:
 
-  - HREFSYMBOLBORROWED — [engine] a symbol `\newcommand{\href}{h}` in the body is refused under a class whose binding loads hyperref for
-    itself (`\documentclass{elsarticle}`: 1 Error, 0.8.1-rc2 the same; pdflatex 0 `!`): `additions::KEPT` keeps `\href`, and only a name marked
-    by the preload yields as a symbol (`sect08.rs`, `symbol`). No paper known; 1
+  - HREFSYMBOLBORROWED — [engine] under a class whose binding loads hyperref for itself, a paper's `\newcommand{\href}{h}` in the body
+    is refused (`elsarticle`, `$\href_1$`: 1 Error, 3 with more cells; `PoS`, `JHEP3`: no Error, the link takes the `_`), and so is
+    `\newcommand{\path}{{\cal L}}` under `aastex` 5 (`aas_support_sty.rs:171`; 1202.5420: 17 Errors, 0.8.0 15). Only a name the
+    preload marked yields (`sect08.rs`, `symbol`), and the class has made both before it; 1
+  - HREFONEARGUMENT — [engine] the body's `\newcommand{\href}[1]{H(#1)}`, or `[2][z]{…}`, without hyperref keeps our link of two
+    arguments, which takes the next token: `a=\href{x}; b.` prints "a=; b." (pdflatex "a=H(x); b."), 0.8.0 the same. No paper found: of the
+    4,784 whose sources define `\href` two do it with one argument, 1705.06564 and 2404.08678, and neither meets it (0 Errors); 1
   - BBLPATHAFTEROWN — [binding] under the ar5iv preload, after a paper's own `\path` an elsarticle-num `.bbl` prints it before the doi
     ("π doi:10.1/x"): the `.bbl` defines `\path` only where `\href` is undefined, and ours is supplied. No paper known; 1
   - SIUV2NUMINPOWER — [binding] `\usepackage{siunitx}[=v2]` and `\si{\kelvin\tothe{\num{2}}}`: 1 Error, `\lx` undefined (an internal
@@ -24,5 +28,5 @@ v0.8.2:
 - HREFRENEW — `\href` without arguments is the paper's symbol; with arguments our link stays. Guard
   `package-bindings/ar5iv_supplied_url_names_are_the_papers.tex`.
 - AR5IVURLYIELD — the same for `\path`, `\urlstyle`, `\urldef`, `\Url` that the preload supplies.
-- SIUPERPOWER (HOSTILE_LATERNAMES, no row of its own) — a power under `\per` that is no number takes version 2's minus sign. Guard
-  `package-bindings/siunitx_power_that_is_no_number.tex`.
+- SIUPERPOWER (HOSTILE_LATERNAMES, no row of its own) — a power under `\per` that is no number takes version 2's minus sign, a unit's
+  name in it included. Guard `package-bindings/siunitx_power_that_is_no_number.tex`.
