@@ -1,0 +1,27 @@
+% mechanism: `forced_break_parts_two_words.tex` inside a web address or a DOI broken by hand: one token, no space. An
+%          address in a group or a command that is over ends there, unless with a sign no address ends with
+% witness: 2103.05372, 1806.03850 (`\url{…}\linebreak\url{…}`), 1604.02928, 1801.00977, 1810.09667 (DOIs)
+% oracle:  pdflatex 0 `!`; the line ends at each break
+% engines: rust MAIN080, MAIN1845 and Perl 0.8.8 print a and b whole, and c joined (KNOWN_PERL_ERRORS 1789)
+% status:  RED (BREAKGLUEr1: a, b; MAIN1845: c) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% row:     page `a1=http://nedwww.ipac.edu; a2=10.1016/j.jspi.2003.12; a3=http://zno.test.ua; a4=http://a.org/x?id=12;`
+% row:     page `a5=http://a.org/b.c; a6=http://a.org/b.c; a7=10.1016/j.jmva.2005.12; a8=http://a.org/b.c/d.e;`
+% row:     page `b1=www.ipac.edu; b2=(www.a.org/bc); b3=doi:10.1016/j.jmva.2005.12; b4=10.1109/TPAMI.2005; b5=www.a.org; b6=www.a.org/b;`
+% row:     page `c1=http://a.org/b two; c2=http://a.org/b. Two; c3=www.a.org/b two; c4=See http://a.org/b. Two; c5=http://a.org/b, two;`
+% row:     page `c6=Phys. Rev.; c7=al. Two; c8=awww. Two; c9=110.1016/a. Two; c10=10.10/a. Two; c11=10.1016/j.x two;`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\newcommand\doiurl[2]{\href{http://doi.org/#1#2}{#1}\linebreak\href{http://doi.org/#1#2}{#2}}
+\begin{document}
+\raggedright
+a1=\url{http://nedwww.}\linebreak\url{ipac.edu}; a2=\doiurl{10.1016/j.jspi.}{2003.12}; a3=\texttt{http://zno.}\break\texttt{test.ua}; a4=\url{http://a.org/x?id=}\linebreak\url{12};
+a5={\tt http://a.org/b.}\break{\tt c}; a6=\path{http://a.org/b.}\linebreak\path{c}; a7=\underline{10.1016/j.jmva.}\break\underline{2005.12}; a8=\url{http://a.org/b.}\linebreak\url{c/d.}\linebreak\url{e};
+
+b1=www.ipac.\linebreak edu; b2=(www.a.org/b\break c); b3=doi:10.1016/j.jmva.\linebreak 2005.12; b4=10.1109/\textit{TPAMI.\break 2005}; b5=\texttt{www.\linebreak a.org}; b6={\tt www.a.\break org/b};
+
+c1=\url{http://a.org/b}\linebreak two; c2=\texttt{http://a.org/b}.\linebreak Two; c3={\tt www.a.org/b}\break two; c4=\textbf{See \url{http://a.org/b}.}\break Two; c5=\url{http://a.org/b},\break two;
+
+c6=Phys.\linebreak Rev.; c7=al.\linebreak Two; c8=awww.\break Two; c9=110.1016/a.\break Two; c10=10.10/a.\break Two; c11=\href{http://a.org/}{10.1016/j.x}\break two;
+\end{document}

@@ -4,7 +4,11 @@
 
 use latexml_core::stomach::{is_of_a_line, with_box_list_levels};
 
-use crate::{prelude::*, tex_box::is_rule};
+use crate::{
+  base_utilities::{printed_properties, shown_arguments},
+  prelude::*,
+  tex_box::is_rule,
+};
 
 /// In a paragraph of a float, whose line breaks set its rows: what TeX lists there and a line can end at is listed.
 pub(crate) fn in_float_paragraph() -> bool {
@@ -82,10 +86,10 @@ fn listed_penalty(value: i64, reversion: Tokens) -> Digested {
 /// where one is wanted ([`wants_gap`]): of no width, so a row of panels measures the same, and no glue, so
 /// `\lastskip`, `\unskip` and `\lastpenalty` read what TeX's do.
 fn gap_before_break() -> Option<Digested> {
-  let mut run = Vec::new();
-  let outward = with_own_box_list(|list| read_back(list, &mut run)) == Back::On;
+  let mut run = Run::default();
+  let mut read = with_own_box_list(|list| read_back(list, &mut run));
   // A `{…}` opened in the paragraph has a list of its own: what stands before it is on the lists outside.
-  let depth = if outward { open_braces() } else { 0 };
+  let depth = if read == Back::On { open_braces() } else { 0 };
   if depth > 0 {
     let in_paragraph = lookup_mode() == pin!("horizontal");
     with_box_list_levels(|levels| {
@@ -100,13 +104,14 @@ fn gap_before_break() -> Option<Digested> {
               && !item.get_property_bool("in_paragraph")
           })
           .map_or(0, |at| at + 1);
-        if read_back(&level[start..], &mut run) != Back::On || start > 0 {
+        read = read_back(&level[start..], &mut run);
+        if read != Back::On || start > 0 {
           break;
         }
       }
     });
   }
-  wants_gap(&run).then(|| {
+  wants_gap(&run, read).then(|| {
     let props = stored_map!("isSpace" => true, BREAK_GAP => true, "width" => Dimension::default());
     let mut gap = Tbox::new(pin!(" "), None, None, Tokens!(), props);
     gap.tokens = Tokens!();
@@ -131,22 +136,154 @@ fn open_braces() -> usize {
   braces
 }
 
+/// Does a forced break after `run` part two words? A break splits one token where a sign that binds stands at it (a
+/// hyphen or a slash on either side, a dash, `_` or `@` before it; 0711.2468, hep-ph0403117, 1601.05028), or a letter of a
+/// script written without spaces, or where it stands inside an address (cmp-lg9806019, 2103.05372, 1604.02928).
+fn wants_gap(run: &Run, read: Back) -> bool {
+  let Some(last) = run.chars.first().copied() else {
+    return false; // (a space stands before the break, or nothing of the paragraph)
+  };
+  let read = if read == Back::On || read == Back::End {
+    run.edge()
+  } else {
+    read
+  };
+  read != Back::Splits && !binds_after_break(last)
+}
+
+/// Does what comes after the break, looked at and not read, go on with the token `last` ends: a hyphen between a word and
+/// a letter (2306.07778; not `at\linebreak -79`, 1712.01010), a `/` not alone (hep-th0406113), or a script without
+/// spaces after no word of another?
+fn binds_after_break(last: char) -> bool {
+  let mut next = peek_upcoming_tokens(2, 80, 8)
+    .filter(|token| !matches!(token.get_catcode(), Catcode::BEGIN | Catcode::END));
+  let character = |token: Token| {
+    (token.get_catcode() != Catcode::CS)
+      .then(|| token.with_str(|text| text.chars().next()))
+      .flatten()
+  };
+  match next.next().and_then(character) {
+    Some('/') => next
+      .next()
+      .is_some_and(|token| token.get_catcode() != Catcode::SPACE),
+    Some(sign) if is_hyphen(sign) => {
+      (last.is_alphanumeric() || last == INK)
+        && next
+          .next()
+          .and_then(character)
+          .is_some_and(char::is_alphabetic)
+    },
+    Some(sign) => is_unspaced(sign) && !last.is_alphabetic(),
+    None => false,
+  }
+}
+
 /// What a walk back over a list met.
-#[derive(PartialEq, Eq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum Back {
   /// nothing that ends the run of text
   On,
-  /// a space, glue, a kern or a line break
-  Gap,
-  /// the end of the paragraph before
-  Start,
+  /// a space, glue, a kern, a line break or the end of the paragraph before
+  End,
+  /// what shows that the break splits one token
+  Splits,
+  /// what shows that it parts two words, whatever stands before
+  Parts,
 }
 
 /// What stands in a run for ink that is no character of it: a formula, an image, a citation, a note's mark.
 const INK: char = '\u{fffc}';
 
-/// Read `list` back to the last space into `run`, the last character first.
-fn read_back(list: &[Digested], run: &mut Vec<char>) -> Back {
+/// The run of text before a break, read back from it until [`wants_gap`] is answered.
+#[derive(Default)]
+struct Run {
+  /// the characters, the last one first
+  chars:       Vec<char>,
+  /// where in `chars` the innermost group or command begins that is read and was over before the break
+  closed:      Option<usize>,
+  /// did the last character stand in one?
+  last_closed: bool,
+  /// where in `chars` the last forced break stood: no space stands at it, so it split a token
+  broken:      Option<usize>,
+}
+
+impl Run {
+  fn push(&mut self, c: char) -> Back {
+    let read = match self.chars.first() {
+      None => {
+        self.last_closed = self.closed.is_some();
+        if is_unspaced(c) {
+          Back::Splits
+        } else {
+          Back::On
+        }
+      },
+      // (`mole-`, but not a dash standing alone)
+      Some(last) if binds(*last) => {
+        if binds(c) {
+          Back::On
+        } else {
+          Back::Splits
+        }
+      },
+      Some(_) if opens_address(&self.chars, Some(c)) => self.address(),
+      Some(_) if is_unspaced(c) => Back::Parts,
+      Some(_) => Back::On,
+    };
+    self.chars.push(c);
+    read
+  }
+
+  /// At the edge of a group or a command, or where the run ends.
+  fn edge(&self) -> Back {
+    if self.chars.first().is_some_and(|last| !binds(*last)) && opens_address(&self.chars, None) {
+      self.address()
+    } else {
+      Back::On
+    }
+  }
+
+  /// An address was read: one still open is split; one in a group or a command that is over ends there, unless its last
+  /// character is one no address ends with (`\url{http://nedwww.}\linebreak\url{ipac…}`, 2103.05372; 1810.09667).
+  fn address(&self) -> Back {
+    let Some(from) = self.closed else {
+      return Back::Splits;
+    };
+    let unfinished = self.last_closed
+      && matches!(self.chars[0], '.' | '=' | '?' | '&' | ':' | '#' | '%')
+      // (the break stands right after this address, or after a further piece of it)
+      && (from == 0 || self.broken == Some(from));
+    if unfinished {
+      Back::Splits
+    } else {
+      Back::Parts
+    }
+  }
+}
+
+fn is_hyphen(c: char) -> bool { matches!(c, '-' | '\u{2010}' | '\u{2011}' | '\u{05BE}') }
+
+/// Does a word that ends in `c` go on after it?
+fn binds(c: char) -> bool { is_hyphen(c) || matches!(c, '–' | '—' | '/' | '_' | '@') }
+
+/// Does an address begin where `chars`, read backwards, ends: `://`, a word `www.…`, or a DOI's `10.1016/`? `before`
+/// stands before it.
+fn opens_address(chars: &[char], before: Option<char>) -> bool {
+  match chars {
+    [.., '/', '/', ':'] => true,
+    [.., '.', 'w', 'w', 'w'] => !before.is_some_and(char::is_alphanumeric),
+    [rest @ .., '.', '0', '1'] => {
+      let digits = rest.iter().rev().take_while(|c| c.is_ascii_digit()).count();
+      (4..=9).contains(&digits)
+        && rest[..rest.len() - digits].last() == Some(&'/')
+        && !before.is_some_and(|c| c.is_ascii_digit())
+    },
+    _ => false,
+  }
+}
+
+/// Read `list` back to the last space into `run`.
+fn read_back(list: &[Digested], run: &mut Run) -> Back {
   for item in list.iter().rev() {
     let read = read_item_back(item, run);
     if read != Back::On {
@@ -156,31 +293,53 @@ fn read_back(list: &[Digested], run: &mut Vec<char>) -> Back {
   Back::On
 }
 
-fn read_item_back(item: &Digested, run: &mut Vec<char>) -> Back {
+/// Read what a group or a command that is over prints, with `read`: an address in it ends there ([`Run::address`]).
+fn read_closed(run: &mut Run, read: impl FnOnce(&mut Run) -> Back) -> Back {
+  // (an address begun outside is known before, in its own terms)
+  let before = run.edge();
+  if before != Back::On {
+    return before;
+  }
+  let outer = run.closed.replace(run.chars.len());
+  let mut back = read(run);
+  if back == Back::On && run.closed != Some(run.chars.len()) {
+    back = run.edge();
+  }
+  run.closed = outer;
+  back
+}
+
+fn read_item_back(item: &Digested, run: &mut Run) -> Back {
   let has = |property| item.get_property_bool(property);
-  if has("isPenalty") || has("isVerticalSpace") || has("alignmentSkippable") {
+  if has("isPenalty") {
+    if matches!(item.get_property("penalty").as_deref(), Some(Stored::Int(value)) if is_forced(*value))
+    {
+      run.broken = Some(run.chars.len());
+    }
+    return Back::On;
+  }
+  if has("isVerticalSpace") || has("alignmentSkippable") {
     return Back::On;
   }
   if has("isBreak") {
-    return Back::Gap;
+    return Back::End;
   }
-  let from = run.len();
-  let read = match item.data() {
+  match item.data() {
     DigestedData::Comment(_) => Back::On,
     DigestedData::TBox(tbox) => with(tbox.borrow().text, |text| read_text_back(text, run)),
     DigestedData::List(list) => {
       let list = list.borrow();
       // (a finished paragraph has a width, `repack_paragraph`)
       if list.properties.contains_key("width") {
-        return Back::Start;
+        return Back::End;
       }
-      read_back(&list.boxes, run)
+      read_closed(run, |run| read_back(&list.boxes, run))
     },
     DigestedData::Whatsit(whatsit) => {
       if is_list_tail_transparent(item) {
         // (a `\par` marker carries the vertical mode it went back to)
         return if is_of_a_line(item).is_none() {
-          Back::Start
+          Back::End
         } else {
           Back::On
         };
@@ -189,7 +348,7 @@ fn read_item_back(item: &Digested, run: &mut Vec<char>) -> Back {
         // (a kern or glue too small for a space prints none)
         return match digested_to_text(item) {
           Ok(spaces) if spaces.is_empty() => Back::On,
-          _ => Back::Gap,
+          _ => Back::End,
         };
       }
       let leader = item.has_property("hfill_leader");
@@ -201,73 +360,65 @@ fn read_item_back(item: &Digested, run: &mut Vec<char>) -> Back {
       if !printed || command.defined_as(&T_CS!("\\@index")) {
         return Back::On;
       }
-      let mut text = String::new();
       // (of a formula or a box of paragraphs, a note among them, no character stands in this line)
-      if !whatsit.borrow().is_math() && !item.get_property_string("mode").ends_with("vertical") {
-        ink_text_printed(item, &mut text);
+      if whatsit.borrow().is_math() || item.get_property_string("mode").ends_with("vertical") {
+        return run.push(INK);
       }
+      let from = run.chars.len();
+      let read = read_closed(run, |run| read_whatsit_back(&whatsit.borrow(), run));
+      if run.chars.len() > from {
+        return read;
+      }
+      let mut text = String::new();
+      ink_text_printed(item, &mut text);
       if text.trim().is_empty() {
-        run.push(INK);
-        return Back::On;
+        run.push(INK)
+      } else {
+        read_closed(run, |run| read_text_back(&text, run))
       }
-      read_text_back(&text, run)
     },
-    _ => {
-      run.push(INK);
-      Back::On
-    },
-  };
-  // A URL in a group or a command that is over is one token, and ends there: its last character alone counts.
-  if matches!(
-    item.data(),
-    DigestedData::List(_) | DigestedData::Whatsit(_)
-  ) && holds_url(&run[from..])
-  {
-    run.truncate(from + 1);
-    run.push(INK);
+    _ => run.push(INK),
   }
-  read
 }
 
-fn read_text_back(text: &str, run: &mut Vec<char>) -> Back {
+/// Read back what a command prints: its body, the arguments it shows, and the text a property of it holds.
+fn read_whatsit_back(whatsit: &Whatsit, run: &mut Run) -> Back {
+  let arguments = whatsit.get_args();
+  let shown = shown_arguments(whatsit);
+  let arguments = arguments.iter().zip(shown).filter(|(_, shown)| *shown);
+  let mut printed = printed_properties(whatsit);
+  printed.extend(arguments.filter_map(|(argument, _)| argument.clone()));
+  printed.extend(whatsit.get_body().ok().flatten());
+  read_back(&printed, run)
+}
+
+fn read_text_back(text: &str, run: &mut Run) -> Back {
   for c in text.chars().rev() {
     if c.is_whitespace() {
-      return Back::Gap;
+      return Back::End;
     }
-    if !is_format_char(c) {
-      run.push(c);
+    if c.is_ascii() || !is_format_char(c) {
+      let read = run.push(c);
+      if read != Back::On {
+        return read;
+      }
     }
   }
   Back::On
 }
 
-fn holds_url(run: &[char]) -> bool { run.windows(3).any(|signs| signs == ['/', '/', ':']) }
-
-/// Does a forced break after `run` ([`read_back`]) part two words? Not where the run is empty (nothing, or a space,
-/// stands before the break), nor where the break splits one token: a compound, a path or an e-mail address (after a dash,
-/// `/`, `_` or `@`, but not one standing alone; 0711.2468, hep-ph0403117, 1601.05028), a URL (cmp-lg9806019) or a word of ideographs.
-fn wants_gap(run: &[char]) -> bool {
-  let joins = |c: &char| matches!(c, '-' | '–' | '—' | '/' | '_' | '@');
-  match run.first() {
-    None => false,
-    Some(last) if joins(last) => run.iter().all(joins),
-    Some(last) => !is_ideographic(*last) && !holds_url(run),
-  }
-}
-
-/// An ideograph, kana or their full-width punctuation, which are written without spaces (hangul is not).
-fn is_ideographic(c: char) -> bool {
-  const BLOCKS: [(u32, u32); 6] = [
-    (0x3000, 0x312F),
-    (0x31A0, 0x4DBF),
-    (0x4E00, 0x9FFF),
-    (0xF900, 0xFAFF),
-    (0xFF00, 0xFFEF),
-    (0x20000, 0x3FFFF),
-  ];
-  BLOCKS
-    .iter()
-    .any(|(first, last)| (*first..=*last).contains(&u32::from(c)))
+/// A letter or a sign of a script written without spaces between its words (Hangul has them).
+fn is_unspaced(c: char) -> bool {
+  matches!(c,
+    '\u{0E00}'..='\u{109F}' // Thai, Lao, Tibetan, Myanmar
+    | '\u{1780}'..='\u{17FF}' // Khmer
+    | '\u{3000}'..='\u{312F}' // full-width punctuation, kana, Bopomofo
+    | '\u{31A0}'..='\u{4DBF}'
+    | '\u{4E00}'..='\u{9FFF}' // ideographs
+    | '\u{F900}'..='\u{FAFF}'
+    | '\u{FF00}'..='\u{FFEF}' // full-width forms
+    | '\u{20000}'..='\u{3FFFF}'
+  )
 }
 
 LoadDefinitions!({
