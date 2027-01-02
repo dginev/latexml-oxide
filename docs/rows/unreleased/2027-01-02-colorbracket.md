@@ -5,6 +5,13 @@ v0.8.2:
   - CORTEXTTWOEMAILS — [frontmatter] elsarticle: a `\cortext` that names two people with an address each, `Send correspondence to:
     A (email: (a@x.org) and B (email: b@x.org)`: the addresses go to A and B as their emails, and the note shown beside them reads
     "A (email: and B (email:)" (2503.19860); either the note keeps its words or the whole phrase goes; 1
+  - TIKZTABULARFRAME — [graphics] a rounded tikz frame around a `tabular` node is 5 to 15 px narrower than its table in the
+    browser, so the last column runs over the line (2112.02405, six tables); near FOLABELWIDTH; 1
+
+LONG_TAIL:
+
+  - ADJCFRAMETEXT — [binding] `\adjustbox{cframe=blue 1pt,bgcolor=…}{f}`: the text takes the frame's colour too, blue for
+    pdflatex's black. Synthetic; 0
 
 ## Closes
 
