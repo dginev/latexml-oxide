@@ -20,6 +20,7 @@
 use super::{
   convert_with,
   perfect_kernel_batch46::{error_count, warning_count},
+  perfect_kernel_batch84b::creators,
 };
 
 macro_rules! repro {
@@ -101,14 +102,26 @@ fn a_note_no_name_requests_stays_the_documents() {
   }
 }
 
-/// The re-part's fail-safe for a person in a row an item joins: two people as two nested `tabular`s in one cell
-/// (2609.37429's `\FormatAuthor`), which the reading takes for one name whose institution row runs on over the second
-/// person's rows, are never written as one person holding the other in a contact; today's creator stays (RED repro:
-/// two creators are right). Distinct from the guard above: no name is joined, an item is (`joined_rows`).
+/// Two people as two nested `tabular`s in one cell (2609.37429's `\FormatAuthor`) are two authors, each with the lines of
+/// the own box (AUTHORBOXES, `resolver/lines.rs` `box_columns`; pdflatex sets them side by side). With text before the
+/// boxes the reading takes them for one name whose institution row runs on over the second person's rows: the re-part's
+/// fail-safe (`joined_rows`) then never writes one person holding the other in a contact; one creator holds the block.
 #[test]
 fn a_person_in_a_row_an_item_joins_is_never_a_contact() {
-  let (log, xml) = convert_with(repro!("boxed_block_two_people_in_one_cell"), None);
+  let boxes = repro!("boxed_block_two_people_in_one_cell");
+  let (log, xml) = convert_with(boxes, None);
+  assert_eq!(error_count(&log), 0, "{log}");
+  assert_eq!(
+    creators(&xml),
+    [
+      ["Ann Able", "email=ann.able@epfl.ch", "affiliation=EPFL"],
+      ["Bob Bell", "email=bob.bell@epfl.ch", "affiliation=EPFL"],
+    ],
+    "{xml}"
+  );
+  let led = boxes.replace("\\author{\n", "\\author{By\n");
+  assert_ne!(led, boxes);
+  let (log, xml) = convert_with(&led, None);
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
-  let xml = xml.split_whitespace().collect::<Vec<_>>().join(" ");
-  assert_eq!(xml.matches("<creator ").count(), 1, "{xml}");
+  assert_eq!(creators(&xml).len(), 1, "{xml}");
 }

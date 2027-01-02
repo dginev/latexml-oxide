@@ -7,7 +7,8 @@
 //!
 //! The rules, in order (design §2 points 1-9, the FIDELITY_CHARTER §4 rulings of 2026-10-21):
 //! 1. **Geometry**: columns from `Sep(And)` (the `\and` family) and alignment tabs, unless the policy reads `\and` as
-//!    inline (llncs); rows from `Break`.
+//!    inline (llncs); boxes side by side, which `\and` makes, are columns too, where no names above own them, a
+//!    line below them every column's unless it starts a further author (`lines::box_columns`); rows from `Break`.
 //! 2. **Line type**: a line whose first ink is a mark is a labelled line, unless it is the block's first line and its
 //!    entries read as names with their marks answered below (the prefix convention); a column's first line, or one
 //!    reading as names, is a names line; a line of contacts only a contact line; any other an unmarked line, the

@@ -1,0 +1,23 @@
+% mechanism: rows of names, each row a `tabular` with `\and` in it, over a line of two: every name has it, and its words make no
+%   author
+% witness: 2601.12493
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 the line with Dan Drake alone
+% expect:  authors Ann Able | Bob Baker | Cat Cole | Dan Drake, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">Equal.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">LIVIA, Montreal, Canada<break/>Laboratory on Learning</contact>`
+% row:     has `<personname>Bob Baker</personname> <note mark="∗" role="footnotemark" xml:id="id2"/> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">LIVIA, Montreal, Canada<break/>Laboratory on Learning</contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">LIVIA, Montreal, Canada<break/>Laboratory on Learning</contact>`
+% row:     has `<personname>Dan Drake</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">LIVIA, Montreal, Canada<break/>Laboratory on Learning</contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\thanks{Equal.} \and Bob Baker$^*$ \and\end{tabular}\\ \begin{tabular}[t]{c}Cat Cole \and Dan Drake\end{tabular}\\[1em] \multicolumn{1}{p{8cm}}{\centering LIVIA, Montreal, Canada\\ Laboratory on Learning}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

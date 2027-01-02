@@ -1,0 +1,25 @@
+% mechanism: boxes below names in one-line boxes hold the places of those names, and are no authors
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors
+% engines: 0.8.0 and MAIN1826 "Mountain View" and "Inria Paris" authors
+% expect:  authors Ann Able | Bob Baker | Carl Cole, each with the two places
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Google Brain<break/>Mountain View</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Inria Paris<break/>Paris, France</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Google Brain<break/>Mountain View</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Inria Paris<break/>Paris, France</contact> </creator>`
+% row:     has `<personname>Carl Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Google Brain<break/>Mountain View</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Inria Paris<break/>Paris, France</contact> </creator>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\end{tabular}\quad
+\begin{tabular}[t]{c}Bob Baker\end{tabular}\\
+\begin{tabular}[t]{c}Carl Cole\end{tabular}\\
+\begin{tabular}[t]{c}Google Brain\\ Mountain View\end{tabular}\quad
+\begin{tabular}[t]{c}Inria Paris\\ Paris, France\end{tabular}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

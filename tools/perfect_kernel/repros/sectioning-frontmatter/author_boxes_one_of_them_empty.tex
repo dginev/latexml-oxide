@@ -1,0 +1,22 @@
+% mechanism: an empty box between two is none
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 one author holding the whole page
+% expect:  authors Ann Able | Bob Baker, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\\ Univ A\\ ann@a.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}Bob Baker\\ Univ B\\ bob@b.edu\end{tabular}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

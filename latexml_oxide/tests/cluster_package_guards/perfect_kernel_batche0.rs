@@ -2188,7 +2188,9 @@ const TOKEN_READS: &[(&str, usize)] = &[
   // container `\lx@add@author` writes around every creator call's argument (`{\lx@personname{#2}}`,
   // Base_Utility.pool.ltxml:585-589), no name a document spells — whose inside is the call's own level for a `Sep(And)`
   // (OD #993, the API route); also among `OBSERVER_BACKSLASH_LITERALS`' `resolver`
-  ("resolver", 21),
+  // AUTHORBOXES 21 -> 22: whether a box side by side with others holds a school of its own (`lines.rs`), `is_institution` on
+  // a line's printed text, no token: 2601.12493, 2504.14368
+  ("resolver", 22),
   // (DEL1 24 -> 20: the old driver's unit tests of `name_and_trailing_email`, `leading_symbol_labels`, `weldable_line`,
   // `continues_the_line`, `person_over_institution` and `strip_linebreak_options_keeping_gaps` deleted)
   // (Z18l, 19 -> 18: the tests of the deleted `labelled_emails` and `mailto_line` deleted with them)

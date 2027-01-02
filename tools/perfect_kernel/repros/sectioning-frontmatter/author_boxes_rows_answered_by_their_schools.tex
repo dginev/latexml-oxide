@@ -1,0 +1,25 @@
+% mechanism: a line below rows of boxes is that of the rows after the last whose every box holds a school (R12)
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors
+% engines: 0.8.0 and MAIN1826 one author holding the whole page
+% expect:  Univ Y with Bob Baker and Carl Cole alone
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ X</contact> </creator>`
+% row:     has `<personname>Dan Drake</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ W</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Email: " role="email">bob@y.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Y</contact> </creator>`
+% row:     has `<personname>Carl Cole</personname> <contact class="ltx_author_line" name="Email: " role="email">carl@y.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Y</contact> </creator>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\\ Univ X\end{tabular}\quad
+\begin{tabular}[t]{c}Dan Drake\\ Univ W\end{tabular}\\[1em]
+\begin{tabular}[t]{c}Bob Baker\\ bob@y.edu\end{tabular}\quad
+\begin{tabular}[t]{c}Carl Cole\\ carl@y.edu\end{tabular}\\ Univ Y}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

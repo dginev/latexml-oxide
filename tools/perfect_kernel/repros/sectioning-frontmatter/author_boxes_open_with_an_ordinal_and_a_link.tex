@@ -1,0 +1,24 @@
+% mechanism: a box opens its column's first line: an IEEE ordinal there is its name's, a link there is the name
+% witness: 2412.10792 (the ordinal)
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 one author with both addresses
+% expect:  authors 1 Ann Able | 2 Bob Baker | Cat Cole, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 3 `<creator `
+% row:     has `<personname>1 Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>2 Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact>`
+% row:     has `<personname><ref class="ltx_href" href="https://c.org/cat">Cat Cole</ref></personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email">cat@c.edu</contact>`
+\documentclass{article}
+\usepackage{hyperref}
+\title{T}
+\author{\begin{tabular}[t]{c}1\textsuperscript{st} Ann Able\\ Univ A\\ ann@a.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}2\textsuperscript{nd} Bob Baker\\ Univ B\\ bob@b.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}\href{https://c.org/cat}{Cat Cole}\\ Univ C\\ cat@c.edu\end{tabular}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

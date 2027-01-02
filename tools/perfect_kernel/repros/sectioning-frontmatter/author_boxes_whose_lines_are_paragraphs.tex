@@ -1,0 +1,34 @@
+% mechanism: a blank line ends a line of a box as its line break does, where the boxes hold no other
+% witness: 2305.17244
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 both addresses with Bob Baker
+% expect:  authors Ann Able | Bob Baker, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">University of Alpha</contact> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" xml:id="id1">ann@a.edu</text></contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">University of Beta</contact> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" xml:id="id2">bob@b.edu</text></contact>`
+\documentclass{article}
+\newcommand{\people}{\begin{minipage}[t]{.3\linewidth}\centering
+\textbf{Ann Able}
+
+University of Alpha
+
+\texttt{ann@a.edu}
+\end{minipage}
+\begin{minipage}[t]{.3\linewidth}\centering
+\textbf{Bob Baker}
+
+University of Beta
+
+\texttt{bob@b.edu}
+\end{minipage}}
+\title{T}
+\author{\people}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

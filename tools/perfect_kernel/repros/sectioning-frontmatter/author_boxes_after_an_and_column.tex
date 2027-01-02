@@ -1,0 +1,22 @@
+% mechanism: the line below two boxes in an `\and` column stands under those two, not under the column before
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 Ann Able has cat@c.edu, "Cat Cole" a note
+% expect:  authors Ann Able | Bob Baker | Cat Cole, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Gamma</contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email">cat@c.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Gamma</contact>`
+\documentclass{article}
+\title{T}
+\author{Ann Able\\ Univ A\and \begin{tabular}[t]{c}Bob Baker\\ Univ B\\ bob@b.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}Cat Cole\\ Univ C\\ cat@c.edu\end{tabular}\\ School of Gamma}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

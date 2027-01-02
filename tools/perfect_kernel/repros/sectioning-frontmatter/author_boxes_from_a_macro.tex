@@ -1,0 +1,23 @@
+% mechanism: two boxes of a title page that one macro of the paper prints: columns, as `\and` between them makes
+%   (`resolver/lines.rs` `box_columns`; latex.ltx:17219-17222)
+% witness: 2606.06895
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 both affiliations and addresses with Ann Able, "Bob Baker" a note
+% expect:  authors Ann Able | Bob Baker, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact>`
+\documentclass{article}
+\newcommand{\who}[3]{\begin{tabular}[t]{c}#1\\#2\\#3\end{tabular}}
+\title{T}
+\author{\who{Ann Able}{Univ A}{ann@a.edu}\hspace{1cm}
+\who{Bob Baker}{Univ B}{bob@b.edu}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

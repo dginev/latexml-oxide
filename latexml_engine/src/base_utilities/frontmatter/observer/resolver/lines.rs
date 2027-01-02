@@ -2,7 +2,7 @@
 //! into lines and entries, the names line split at its separators with each mark on the name beside it, and the name
 //! helpers (gaps, initials, collaborations, placement letters).
 
-use std::cell::Cell;
+use std::{cell::Cell, ops::Range};
 
 use super::*;
 
@@ -13,6 +13,11 @@ pub(super) struct Line<'a> {
   pub(super) after_blank: bool,
   /// the break before it is inside a braced group or argument (role `group`): one print unit with the line before
   pub(super) group_break: bool,
+  /// a line below boxes side by side ([`box_columns`]), or of a box below names: the first of the columns whose names it
+  /// answers
+  pub(super) shared:      Option<usize>,
+  /// a line of a box below names, their place ([`Boxes::places`])
+  pub(super) place:       bool,
 }
 
 /// A labelled entry of a labelled line: its labels, its events, whether a symbol leads it.
@@ -25,24 +30,418 @@ pub(super) struct Entry<'a> {
   pub(super) events:   Vec<&'a Event>,
 }
 
-/// The block's lines (rule 1): a `Break` ends a row, a column separator (unless `\and` is inline) a column.
+/// Whether the container at `at` stacks lines of its own: a table's cells, or breaks ending its own lines (a blank line in a
+/// minipage: 2305.17244), itself or through containers each holding but the next (`\resizebox`). A `\\` in a braced argument
+/// (role `group`) ends the line around it.
+fn stacks_lines(events: &[Event], at: usize) -> bool {
+  // (a cell is its table's; a change of font holds nothing)
+  let container =
+    |e: &Event| e.kind == EventKind::Layout && !matches!(e.role.as_deref(), Some("cell" | "font"));
+  if !container(&events[at]) {
+    return false;
+  }
+  let end = box_end(events, at);
+  let mut holder = at;
+  while holder + 1 < end
+    && container(&events[holder + 1])
+    && events[holder + 1].nest == events[holder].nest + 1
+    && box_end(events, holder + 1) == end
+  {
+    holder += 1;
+  }
+  events[holder + 1..end].iter().any(|e| {
+    let role = e.role.as_deref();
+    e.nest == events[holder].nest + 1
+      && match e.kind {
+        EventKind::Layout => role == Some("cell"),
+        EventKind::Break => role != Some("group") || e.break_kind == Some(events::BreakKind::Par),
+        _ => false,
+      }
+  })
+}
+
+/// The starts of a block's boxes of lines ([`stacks_lines`]); one of a single line is known by another of its command.
+fn line_boxes(events: &[Event]) -> Vec<usize> {
+  let layouts = |&at: &usize| events[at].kind == EventKind::Layout;
+  let stacks: Vec<usize> = (0..events.len())
+    .filter(layouts)
+    .filter(|&at| stacks_lines(events, at))
+    .collect();
+  (0..events.len())
+    .filter(layouts)
+    .filter(|&at| {
+      stacks
+        .iter()
+        .any(|&other| events[other].role == events[at].role)
+    })
+    .collect()
+}
+
+/// Whether an event ends the line before it, in the block or in a box of it.
+fn ends_line(event: &Event) -> bool {
+  matches!(
+    event.kind,
+    EventKind::Break | EventKind::Sep(SepKind::And(_) | SepKind::Column(_))
+  )
+}
+
+/// Where the content of the box at `at` ends: the first event at its level or above. A gap and a symbol typed as text
+/// record no level (`lexer.rs` `flush_gap`, `flush_symbol`).
+fn box_end(events: &[Event], at: usize) -> usize {
+  let gap = |e: &Event| matches!(e.kind, EventKind::Sep(SepKind::Gap { .. }));
+  let level = events[at].nest;
+  let end = (at + 1..events.len())
+    .find(|&k| {
+      let e = &events[k];
+      let unplaced = gap(e) || (e.kind == EventKind::Mark && e.role.as_deref() == Some("text"));
+      !unplaced && e.nest <= level
+    })
+    .unwrap_or(events.len());
+  (at + 1..end)
+    .rev()
+    .find(|&k| !gap(&events[k]))
+    .map_or(at + 1, |k| k + 1)
+}
+
+/// The boxes side by side of a block (rule 1): those that are columns, and those that stand below names and hold their places.
+#[derive(Default)]
+pub(super) struct Boxes {
+  pub(super) columns: Vec<Range<usize>>,
+  pub(super) places:  Vec<Range<usize>>,
+}
+
+/// The boxes of a block with no ink between them, each opening with a name, one of two lines or more: what `\and` makes
+/// (latex.ltx:17219-17222; 2608.07323, 2504.14368, 2609.13477, 2601.12493), each a column where no names above own it
+/// ([`BoxText`]). Else, as in most blocks, none.
+pub(super) fn box_columns(events: &[Event]) -> Boxes {
+  let starts = line_boxes(events);
+  if starts.is_empty() {
+    return Boxes::default();
+  }
+  column_runs(events, &boxes_in(events, &starts, 0..events.len()))
+}
+
+/// The boxes of `events[range]` among `starts`, one that only holds a run of columns read as its boxes.
+fn boxes_in(events: &[Event], starts: &[usize], range: Range<usize>) -> Vec<Range<usize>> {
+  let mut out = Vec::new();
+  let mut at = range.start;
+  while at < range.end {
+    if !starts.contains(&at) {
+      at += 1;
+      continue;
+    }
+    let end = box_end(events, at).min(range.end);
+    if events[at..end].iter().any(inked) {
+      let inner = boxes_in(events, starts, at + 1..end);
+      let runs = column_runs(events, &inner);
+      if runs.columns.is_empty() && runs.places.is_empty() {
+        out.push(at..end);
+      } else {
+        out.extend(inner);
+      }
+    }
+    at = end;
+  }
+  out
+}
+
+/// What the lines under the name a box opens with say of it.
+struct BoxText {
+  /// there is none
+  one_line: bool,
+  /// all are addresses: its place is printed elsewhere
+  bare:     bool,
+  /// one reads as an institution
+  school:   bool,
+  /// an address in one spells the name: it is a person's
+  person:   bool,
+}
+
+fn box_text(events: &[Event]) -> BoxText {
+  let lines: Vec<(bool, String)> = events
+    .split(ends_line)
+    .map(|line| {
+      let line: Vec<&Event> = line.iter().collect();
+      let contacts = line
+        .iter()
+        .filter(|e| inked(e))
+        .all(|e| e.kind == EventKind::Contact);
+      (contacts, events_text(&line))
+    })
+    .filter(|(_, text)| !text.is_empty())
+    .collect();
+  let name = lines.first().map_or("", |(_, text)| text);
+  let under = lines.get(1..).unwrap_or_default();
+  BoxText {
+    one_line: under.is_empty(),
+    bare:     under
+      .iter()
+      .all(|(contacts, text)| *contacts || prints_only_addresses(text)),
+    school:   under.iter().any(|(_, text)| is_institution(text)),
+    person:   under.iter().any(|(_, text)| spells(name, text)),
+  }
+}
+
+/// Whether an address of `text` spells `name`.
+pub(super) fn spells(name: &str, text: &str) -> bool {
+  addresses_in(text)
+    .iter()
+    .any(|address| spelled_name(&[name], address).is_some())
+}
+
+/// Whether a break parts two boxes: they stand in two rows.
+fn breaks_between(events: &[Event], a: &Range<usize>, b: &Range<usize>) -> bool {
+  events[a.end..b.start]
+    .iter()
+    .any(|e| e.kind == EventKind::Break)
+}
+
+/// Whether the last line of ink (a note is none) of `events` in its `\and` column reads as names; none where there is none, or
+/// the columns `boxes` stand there.
+fn ends_in_names(events: &[Event], boxes: &[Range<usize>]) -> Option<bool> {
+  let column = events
+    .iter()
+    .rposition(|e| matches!(e.kind, EventKind::Sep(SepKind::And(_) | SepKind::Column(_))))
+    .map_or(0, |at| at + 1);
+  if boxes.last().is_some_and(|b| b.end > column) {
+    return None;
+  }
+  events[column..]
+    .rsplit(ends_line)
+    .find(|line| line.iter().any(parts_boxes))
+    .map(|line| reads_as_names(&events_text(&line.iter().collect::<Vec<_>>())))
+}
+
+/// Per box of a run, whether names own it, its lines their places: a row below a line or a row of names alone, unless an
+/// address in it spells its own name; and a box of no address and no school, below names with their addresses alone or beside
+/// one in every row.
+fn owned_boxes(events: &[Event], run: &[Range<usize>], under_names: bool) -> Vec<bool> {
+  let read: Vec<(&Range<usize>, BoxText)> = run
+    .iter()
+    .map(|b| (b, box_text(&events[b.clone()])))
+    .collect();
+  let rows: Vec<&[(&Range<usize>, BoxText)]> = read
+    .chunk_by(|a, b| !breaks_between(events, a.0, b.0))
+    .collect();
+  let is_place = |(_, b): &(_, BoxText)| !(b.bare || b.school || b.person);
+  let beside = rows.len() >= 2
+    && rows
+      .iter()
+      .all(|row| row.len() >= 2 && row[0].1.bare && row[1..].iter().all(is_place));
+  let mut out = Vec::new();
+  let mut named = under_names;
+  let mut under_bare = false;
+  for row in rows {
+    // (a row of names alone goes on with the names)
+    let names = row.iter().all(|(_, b)| b.one_line);
+    let owned = if named {
+      !names && !row.iter().any(|(_, b)| b.person)
+    } else {
+      under_bare && row.iter().all(is_place)
+    };
+    out.extend((0..row.len()).map(|k| owned || beside && k > 0));
+    named = owned || names;
+    under_bare = row.iter().all(|(_, b)| b.bare);
+  }
+  out
+}
+
+/// Whether an event between two boxes is text parting them: ink, but no note, which shows only its mark beside a box.
+fn parts_boxes(event: &Event) -> bool { inked(event) && event.kind != EventKind::Note }
+
+/// Whether box `k` is a line below the boxes of people: of another command than theirs, opening with no name, alone on its
+/// line (`\multicolumn{1}{p{…}}{LIVIA, … \\ …}`, 2601.12493). One of their command may hold a person whose name reads as none.
+fn is_line_below(events: &[Event], boxes: &[Range<usize>], k: usize) -> bool {
+  let breaks = |a: usize, b: usize| events[a..b].iter().any(|e| e.kind == EventKind::Break);
+  let command = |b: &Range<usize>| &events[b.start].role;
+  let mut people = boxes[..k]
+    .iter()
+    .filter(|b| opens_with_a_name(&events[(*b).clone()]))
+    .peekable();
+  people.peek().is_some()
+    && people.all(|b| command(b) != command(&boxes[k]))
+    && !opens_with_a_name(&events[boxes[k].clone()])
+    && breaks(boxes[k - 1].end, boxes[k].start)
+    && boxes
+      .get(k + 1)
+      .is_none_or(|next| breaks(boxes[k].end, next.start))
+}
+
+/// The boxes of the runs that are columns, and their places; one box alone is, below such a run.
+fn column_runs(events: &[Event], boxes: &[Range<usize>]) -> Boxes {
+  let holds_lines = |b: &Range<usize>| {
+    let inner = &events[b.clone()];
+    let ink = |e: &Event| inked(e);
+    inner.iter().enumerate().any(|(k, e)| {
+      ends_line(e)
+        && inner[..k].iter().any(ink)
+        && (inner[k..].iter().any(ink) || e.kind != EventKind::Break)
+    })
+  };
+  // (text beside a box on its line: the run is no row of boxes)
+  let beside = |e: &&Event| ends_line(e) || parts_boxes(e);
+  let text = |e: Option<&Event>| e.is_some_and(|e| !ends_line(e));
+  let mut out = Boxes::default();
+  let boxes: Vec<Range<usize>> = (0..boxes.len())
+    .filter(|&k| !is_line_below(events, boxes, k))
+    .map(|k| boxes[k].clone())
+    .collect();
+  for run in boxes.chunk_by(|a, b| !events[a.end..b.start].iter().any(parts_boxes)) {
+    let (from, to) = (run[0].start, run[run.len() - 1].end);
+    if (run.len() >= 2 || !out.columns.is_empty())
+      && run.iter().any(holds_lines)
+      && run.iter().all(|b| opens_with_a_name(&events[b.clone()]))
+      && !text(events[..from].iter().rev().find(beside))
+      && !text(events[to..].iter().find(beside))
+    {
+      let above = ends_in_names(&events[..from], &out.columns);
+      // (below a school or an address the boxes are read through as before, unless each spells its own name)
+      let person = |b: &Range<usize>| box_text(&events[b.clone()]).person;
+      if above == Some(false) && !run.iter().all(person) {
+        continue;
+      }
+      for (b, owned) in run
+        .iter()
+        .zip(owned_boxes(events, run, above == Some(true)))
+      {
+        let kind = if owned {
+          &mut out.places
+        } else {
+          &mut out.columns
+        };
+        kind.push(b.clone());
+      }
+    }
+  }
+  out
+}
+
+/// Whether the first ink of a box reads as a name, an IEEE template's ordinal before it set aside (or joined to it,
+/// [`join_ordinals`]), in a box that is no table of several columns.
+fn opens_with_a_name(events: &[Event]) -> bool {
+  let several_columns = events.iter().enumerate().any(|(k, e)| {
+    e.kind == EventKind::Layout
+      && e.role.as_deref() == Some("cell")
+      && e.label.as_deref().is_some_and(|l| !l.ends_with(",0"))
+      && events[k + 1..box_end(events, k)].iter().any(inked)
+  });
+  if several_columns {
+    return false;
+  }
+  let mut ink = events
+    .iter()
+    .filter(|e| e.kind != EventKind::Layout)
+    .skip_while(|e| !inked(e))
+    .peekable();
+  let number = |e: &Event| {
+    e.kind == EventKind::Name && !e.text.is_empty() && e.text.chars().all(|c| c.is_ascii_digit())
+  };
+  if ink.peek().is_some_and(|e| number(e)) {
+    ink.next();
+    if !ink.next().is_some_and(|e| e.ordinal) {
+      return false;
+    }
+  }
+  match ink.peek().map(|e| &e.kind) {
+    // (a link printing a name: `link_names`)
+    Some(EventKind::Contact) => ink.next().is_some_and(|e| reads_as_names(&e.text)),
+    Some(EventKind::Name) => {
+      let name: Vec<&str> = ink
+        .take_while(|e| e.kind == EventKind::Name)
+        .map(|e| match e.text.split_once(' ') {
+          Some((_, name)) if e.ordinal => name,
+          _ => &e.text,
+        })
+        .collect();
+      reads_as_names(&name.join(" "))
+    },
+    _ => false,
+  }
+}
+
+/// The block's lines (rule 1): a `Break` ends a row, a column separator (unless `\and` is inline) a column, and boxes side
+/// by side are columns ([`box_columns`]), a line below them or in a box of places [`Line::shared`].
 pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a>> {
   let new = |column| Line {
     column,
     events: Vec::new(),
     after_blank: false,
     group_break: false,
+    shared: None,
+    place: false,
   };
+  let Boxes { columns: boxes, places } = box_columns(events);
   let mut lines = vec![new(0)];
   let mut column = 0usize;
-  for event in events {
+  // (the columns since the last line under all of them, or the last `\and` outside the boxes)
+  let mut since = 0usize;
+  let mut shared: Option<usize> = None;
+  // (the boxes so far and their columns; what `shared` was before a box of places)
+  let mut set: Vec<(usize, &Range<usize>)> = Vec::new();
+  let mut outside: Option<usize> = None;
+  for (at, event) in events.iter().enumerate() {
+    if places.iter().any(|b| b.end == at) {
+      // (a note after the box is no line of it)
+      if event.kind == EventKind::Note {
+        lines.push(Line { shared, ..new(column) });
+      }
+      shared = outside;
+    }
+    if let Some(opened) = boxes.iter().find(|b| b.start == at) {
+      let before = lines.last_mut().expect("a line");
+      while before
+        .events
+        .last()
+        .is_some_and(|e| matches!(e.kind, EventKind::Sep(SepKind::Gap { .. })))
+      {
+        before.events.pop();
+      }
+      if lines
+        .iter()
+        .any(|l| l.column == column && l.events.iter().any(|e| inked(e)))
+      {
+        column += 1;
+      }
+      if shared.take().is_some() {
+        since = column;
+      }
+      set.push((column, opened));
+      lines.push(new(column));
+    } else if boxes.iter().enumerate().any(|(k, b)| {
+      b.end == at
+        && boxes
+          .get(k + 1)
+          .is_none_or(|next| events[at..next.start].iter().any(parts_boxes))
+    }) {
+      column += 1;
+      shared = Some(unanswered_since(events, &set, since));
+      lines.push(Line { shared, ..new(column) });
+    }
+    if places.iter().any(|b| b.start == at) {
+      outside = shared;
+      shared = shared.or(Some(column));
+      if lines
+        .last()
+        .is_some_and(|l| l.events.iter().any(|e| inked(e)))
+      {
+        lines.push(new(column));
+      }
+      let opened = lines.last_mut().expect("a line");
+      (opened.shared, opened.place) = (shared, true);
+    }
     match &event.kind {
       EventKind::Break => lines.push(Line {
         group_break: event.role.as_deref() == Some("group"),
+        shared,
+        place: places.iter().any(|b| b.contains(&at)),
         ..new(column)
       }),
       EventKind::Sep(SepKind::And(_) | SepKind::Column(_)) if !and_inline => {
         column += 1;
+        if !boxes.iter().chain(&places).any(|b| b.contains(&at)) {
+          since = column;
+          shared = None;
+        }
         lines.push(new(column));
       },
       // (an inline `\and` after a line of contacts alone opens the next names of the row, as the binding's old split
@@ -65,13 +464,17 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
       _ => lines.last_mut().expect("a line").events.push(event),
     }
   }
-  // (a row of no ink between two inked rows of a column is a blank line)
+  // (a row of no ink between two inked rows of a column is a blank line; the row the boxes end, above a line below them, is
+  // inked)
   let mut inked_before: Vec<usize> = Vec::new();
   let mut blank = false;
   for line in &mut lines {
     let has_ink = line.events.iter().any(|e| inked(e));
     if !has_ink {
       blank = inked_before.contains(&line.column);
+      if line.shared.is_some() && !blank {
+        inked_before.push(line.column);
+      }
       continue;
     }
     line.after_blank = blank && inked_before.contains(&line.column);
@@ -80,6 +483,23 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
   }
   lines.retain(|line| line.events.iter().any(|e| inked(e)));
   lines
+}
+
+/// The first column a line below boxes answers, of those from `since` (R12): a row whose every box holds a school is
+/// answered, so the line is that of the rows after the last such row, or, where there is none, every one's.
+fn unanswered_since(events: &[Event], set: &[(usize, &Range<usize>)], since: usize) -> usize {
+  let rows: Vec<&[(usize, &Range<usize>)]> = set[set.partition_point(|(c, _)| *c < since)..]
+    .chunk_by(|a, b| !breaks_between(events, a.1, b.1))
+    .collect();
+  rows
+    .iter()
+    .rposition(|row| {
+      row
+        .iter()
+        .all(|(_, b)| box_text(&events[(*b).clone()]).school)
+    })
+    .and_then(|answered| rows.get(answered + 1))
+    .map_or(since, |row| row[0].0)
 }
 
 // (the observer's, shared with the in-block contact reading: `events::mark_led_pieces`)
@@ -246,8 +666,13 @@ pub(super) fn join_ordinals(events: &[Event]) -> Vec<Event> {
   let mut i = 0;
   let mut names_line = true;
   let mut line_inked = false;
+  let boxes = box_columns(events).columns;
   while i < events.len() {
     let event = &events[i];
+    if boxes.iter().any(|b| b.start == i) {
+      names_line = true;
+      line_inked = false;
+    }
     match event.kind {
       EventKind::Break => {
         names_line = false;
@@ -278,6 +703,7 @@ pub(super) fn join_ordinals(events: &[Event]) -> Vec<Event> {
           (Some((a, _)), Some((_, b))) => Some((a, b)),
           (a, b) => a.or(b),
         },
+        ordinal: true,
         ..name.clone()
       });
       i += 3;
@@ -340,20 +766,16 @@ pub(super) fn link_names(events: &[Event]) -> Vec<Event> {
 /// names do (`later_line_is_names`; 1812.07638's `Editors: \\ \href{…}{A.~Cerri}$^{1}$, …`).
 fn name_slots(events: &[Event]) -> Vec<bool> {
   let mut out = vec![false; events.len()];
-  let line_end = |e: &Event| {
-    matches!(
-      e.kind,
-      EventKind::Break | EventKind::Sep(SepKind::And(_) | SepKind::Column(_))
-    )
-  };
+  let boxes = box_columns(events).columns;
+  let opens = |at: usize| boxes.iter().any(|b| b.start == at);
   let link = |e: &Event| e.kind == EventKind::Contact && !e.text.trim().is_empty();
   let mut column_first = true;
   let mut start = 0;
   while start <= events.len() {
-    let end = events[start..]
-      .iter()
-      .position(line_end)
-      .map_or(events.len(), |p| start + p);
+    column_first |= opens(start);
+    let end = (start..events.len())
+      .find(|&at| ends_line(&events[at]) || (at > start && opens(at)))
+      .unwrap_or(events.len());
     let line = &events[start..end];
     let mark_led = line
       .iter()
@@ -394,7 +816,8 @@ fn name_slots(events: &[Event]) -> Vec<bool> {
     if let Some(sep) = events.get(end) {
       column_first = sep.kind != EventKind::Break;
     }
-    start = end + 1;
+    // (a box opens its line, a separator ends one)
+    start = if opens(end) { end } else { end + 1 };
   }
   out
 }
@@ -766,7 +1189,7 @@ pub(super) fn names_led_by_marks(lines: &[Line<'_>], outside: &[String]) -> (Vec
     let line_sets = &sets[k];
     if led[k].is_none()
       || line_sets.is_empty()
-      || lines[..k].iter().all(|l| l.column != lines[k].column)
+      || (lines[k].shared.is_none() && lines[..k].iter().all(|l| l.column != lines[k].column))
     {
       return false;
     }
@@ -1631,6 +2054,8 @@ impl Resolver {
       events:      owned.iter().collect(),
       after_blank: line.after_blank,
       group_break: line.group_break,
+      shared:      line.shared,
+      place:       line.place,
     };
     let made = self.names_line_events(index, policy, cautious, line, block_requests, group);
     if !addresses.is_empty() {

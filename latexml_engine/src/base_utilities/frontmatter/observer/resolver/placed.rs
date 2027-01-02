@@ -215,7 +215,17 @@ fn ink_texts(
     line.clear();
     printed.clear();
   }
-  for e in events {
+  // (boxes side by side end a line as `\and` does)
+  let boxes = box_columns(events);
+  for (at, e) in events.iter().enumerate() {
+    if boxes
+      .columns
+      .iter()
+      .chain(&boxes.places)
+      .any(|b| b.start == at || b.end == at)
+    {
+      end_line((&mut texts, &mut prints), &mut line, &mut printed);
+    }
     match &e.kind {
       EventKind::Name | EventKind::Sep(SepKind::Comma) => {
         line.push(e);

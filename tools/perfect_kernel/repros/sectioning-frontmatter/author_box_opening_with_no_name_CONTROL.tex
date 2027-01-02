@@ -1,0 +1,20 @@
+% mechanism: a box whose first line is no name: the run is read as before
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors: the boxes side by side as written
+% engines: MAIN1822 the same
+% expect:  the block as MAIN1822 reads it: no box is a column (the first line taken for the author is an older fault)
+% status:  GREEN (control: the same on MAIN1822)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 1 `<creator `
+% row:     has `<personname>1234 Main Road</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">ann@a.edu Bob Baker Univ B bob@b.edu</contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}1234 Main Road\\ Univ A\\ ann@a.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}Bob Baker\\ Univ B\\ bob@b.edu\end{tabular}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

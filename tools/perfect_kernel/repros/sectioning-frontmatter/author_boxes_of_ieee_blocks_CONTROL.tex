@@ -1,0 +1,20 @@
+% mechanism: IEEEtran's author blocks in minipages: the class's calls name the authors, as before
+% witness: 2602.20199
+% oracle:  pdflatex (TL 2025) 0 errors: the boxes side by side as written
+% engines: MAIN1822 the same
+% expect:  authors Ann Able | Bob Baker, each with its own lines as on MAIN1822
+% status:  GREEN (control: the same on MAIN1822)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Univ A</contact> <contact name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Univ B</contact> <contact name="Email: " role="email">bob@b.edu</contact>`
+\documentclass[journal]{IEEEtran}
+\title{T}
+\author{\begin{minipage}[t]{4cm}\centering \IEEEauthorblockN{Ann Able}\\ \IEEEauthorblockA{Univ A\\ann@a.edu}\end{minipage}\hfill\begin{minipage}[t]{4cm}\centering \IEEEauthorblockN{Bob Baker}\\ \IEEEauthorblockA{Univ B\\bob@b.edu}\end{minipage}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}
