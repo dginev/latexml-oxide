@@ -1,0 +1,19 @@
+% witness: 2501.00265 (`\let\proof\thmt@original@proof \xpatchcmd{\proof}...`: each `{proof}` undefined, its words plain text)
+% oracle:  pdflatex 0 errors: "Proof. Arg." "Proof of X. Arg two." (thm-patch.sty:182, :205)
+% engines: rust 0.8.0 and MAIN1844 1 error, `undefined:{proof}`
+% expect:  0 errors; two proofs with their titles
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `<proof> <title class="ltx_runin" font="italic">Proof.</title> <para xml:id="p1"> <p>Arg.∎</p>`
+% row:     has `<proof> <title class="ltx_runin" font="italic">Proof of X.</title>`
+\documentclass{article}
+\usepackage{amsthm}\usepackage{thmtools}\usepackage{xpatch}
+\makeatletter
+\let\proof\thmt@original@proof
+\xpatchcmd{\proof}{\itshape}{\bfseries}{}{}
+\let\thmt@original@proof\proof
+\makeatother
+\begin{document}
+\begin{proof}Arg.\end{proof}
+\begin{proof}[Proof of X]Arg two.\end{proof}
+\end{document}

@@ -5687,6 +5687,7 @@ fn broken_bib_fields_stay_in_their_entries() {
     "bib_field_verbatim_arguments",
     "bib_nocite_is_no_citation",
     "bib_address_behind_a_colour",
+    "bib_address_behind_a_colour_under_pagecolor",
   ]);
 }
 
@@ -5710,6 +5711,14 @@ fn html_rows_hold(convert: fn(&str) -> (String, String), names: &[&str]) {
   for name in names {
     let path = format!("../tools/perfect_kernel/repros/index-bib/{name}.tex");
     let source = std::fs::read_to_string(&path).expect("the repro");
+    let requires: Vec<&str> = source
+      .lines()
+      .filter_map(|line| line.strip_prefix("% requires:"))
+      .flat_map(str::split_whitespace)
+      .collect();
+    if !Requirements::packages(&requires).check(name) {
+      continue;
+    }
     let (xml, log) = convert(&path);
     let entries: Vec<String> = latexml::util::test::xml_elements(&xml, "bibitem", &[])
       .iter()

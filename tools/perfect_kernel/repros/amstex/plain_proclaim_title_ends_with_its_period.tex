@@ -1,0 +1,29 @@
+% witness: 0708.2256, 2006.15523, 2405.01179 (AHTOH.STY:164 `\probel` reads the token after the title)
+% oracle:  pdftex 0 errors: "Question. Is it so?" "Question 2. Is it really so?" "Theorem 1. Body text." "Theorem 2 (Smith
+%          [3]). ..." "Theorem 3 with x^2." "Theorem 4 (roman)." "Lemma." (plain.tex:643-644 `{\bf#1.\enspace}{\sl#2\par}`)
+% engines: Perl 0.8.8 and rust 0.8.0 0 errors, every title without its period; MAIN1844 2 errors, `Argument of \probel has
+%          an extra }`, the titles without it
+% expect:  0 errors; the title holds the period, which a macro at its end may read (KNOWN_PERL_ERRORS 1733)
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `<title font="bold">Question.</title>`
+% row:     has `<title font="bold">Question 2.</title>`
+% row:     has `<title font="bold">Theorem 1.</title>`
+% row:     has `<title font="bold">Theorem 2 (Smith [3]).</title>`
+% row:     has `<title font="bold">Lemma.</title>`
+% row:     has `</Math>.</title>`
+% row:     has `<title><text font="bold">Theorem 4 </text>(roman)<text font="bold">.</text></title>`
+% row:     has `<text font="slanted">Body text. Two sentences.</text>`
+\def\probel#1{\ifx#1.\relax\else\ \fi#1}
+\def\Question{\csname proclaim\endcsname Question\probel}
+\Question. Is it so?
+
+\Question 2. Is it really so?
+
+\proclaim Theorem 1. Body text. Two sentences.\par
+\proclaim Theorem 2 (Smith [3]). Text.\par
+\proclaim Theorem 3 with $x^2$. Text.\par
+\proclaim Theorem 4 {\rm (roman)}. Text.\par
+{\narrower\proclaim Lemma. In a group.\par}
+After.
+\bye

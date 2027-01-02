@@ -1,0 +1,23 @@
+% oracle:  pdflatex 0 errors: "Theorem 1.1 A statement." "Useful lemmas. A lemma." "See 1.1." (ntheorem.sty:716)
+% engines: rust 0.8.0 and MAIN1844 1 error, "MINE Theorem" in the text
+% expect:  0 errors; the document's `\newtheorem` from before ntheorem declares nothing
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<tag>Theorem 1.1</tag>`
+% row:     has `<tag>Useful lemmas.</tag>`
+% row:     lacks `MINE`
+\documentclass{article}
+\makeatletter
+\def\newtheorem{\@ifnextchar[{\my@thm}{\my@thm[]}}
+\def\my@thm[#1]#2#3{\newcounter{#2}\newenvironment{#2}{\refstepcounter{#2}\par MINE #3 \csname the#2\endcsname: }{\par}}
+\makeatother
+\usepackage{ntheorem}
+\newtheorem{theoreme}{Theorem}[section]
+\newtheorem*{lemme}{Useful lemmas.}
+\begin{document}
+\section{One}
+\begin{theoreme}\label{t} A statement.\end{theoreme}
+\begin{lemme} A lemma.\end{lemme}
+See \ref{t}.
+\end{document}

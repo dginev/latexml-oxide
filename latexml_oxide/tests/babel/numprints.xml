@@ -31,9 +31,8 @@
                   <XMTok meaning="123" role="NUMBER">123</XMTok>
                   <XMTok role="PUNCT">,</XMTok>
                   <XMApp xml:id="S1.SS0.SSS0.Px2.p1.m1.2">
-                    <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                    <XMTok meaning="times" role="MULOP">×</XMTok>
                     <XMTok meaning="456.134" role="NUMBER">456.134</XMTok>
-                    <XMTok role="UNKNOWN">×</XMTok>
                     <XMApp>
                       <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                       <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -583,7 +582,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" fontsize="90%" meaning="123.45e12" role="NUMBER">123.45e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok fontsize="90%" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" fontsize="90%" width="25.7pt"><Math mode="inline" tex="\textstyle 123" text="123" xml:id="S3.p3.m1.m1">
                             <XMath>
                               <XMTok meaning="123" role="NUMBER">123</XMTok>
@@ -593,7 +592,6 @@ vs.
                               <XMTok meaning=".45" role="NUMBER">.45</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok fontsize="90%" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
@@ -608,7 +606,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" fontsize="90%" meaning="123.45e12" role="NUMBER">123.45e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok fontsize="90%" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" fontsize="90%" width="25.7pt"><Math mode="inline" tex="\textstyle 123" text="123" xml:id="S3.p3.m2.m1">
                             <XMath>
                               <XMTok meaning="123" role="NUMBER">123</XMTok>
@@ -618,7 +616,6 @@ vs.
                               <XMTok meaning=".45" role="NUMBER">.45</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok fontsize="90%" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
@@ -637,7 +634,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" fontsize="90%" meaning="123.45e12" role="NUMBER">123.45e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok fontsize="90%" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" fontsize="90%" width="25.7pt"><Math mode="inline" tex="\textstyle 123" text="123" xml:id="S3.p3.m3.m1">
                             <XMath>
                               <XMTok meaning="123" role="NUMBER">123</XMTok>
@@ -647,7 +644,6 @@ vs.
                               <XMTok meaning=".45" role="NUMBER">.45</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok fontsize="90%" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
@@ -669,7 +665,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" fontsize="90%" meaning="12345.678e123" role="NUMBER">12345.678e123</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok fontsize="90%" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" fontsize="90%" width="25.7pt"><Math mode="inline" tex="\textstyle 12{,}345" text="12345" xml:id="S3.p3.m4.m1">
                             <XMath>
                               <XMTok meaning="12345" role="NUMBER">12,345</XMTok>
@@ -679,7 +675,6 @@ vs.
                               <XMTok meaning=".678" role="NUMBER">.678</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok fontsize="90%" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
@@ -694,7 +689,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" fontsize="90%" meaning="12345.678e123" role="NUMBER">12345.678e123</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok fontsize="90%" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" fontsize="90%" width="25.7pt"><Math mode="inline" tex="\textstyle 12{,}345" text="12345" xml:id="S3.p3.m5.m1">
                             <XMath>
                               <XMTok meaning="12345" role="NUMBER">12,345</XMTok>
@@ -704,7 +699,6 @@ vs.
                               <XMTok meaning=".678" role="NUMBER">.678</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok fontsize="90%" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
@@ -723,7 +717,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" fontsize="90%" meaning="12345.678e123" role="NUMBER">12345.678e123</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok fontsize="90%" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" fontsize="90%" width="25.7pt"><Math mode="inline" tex="\textstyle 12{,}345" text="12345" xml:id="S3.p3.m6.m1">
                             <XMath>
                               <XMTok meaning="12345" role="NUMBER">12,345</XMTok>
@@ -733,7 +727,6 @@ vs.
                               <XMTok meaning=".678" role="NUMBER">.678</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok fontsize="90%" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok fontsize="90%" meaning="10" role="NUMBER">10</XMTok>
@@ -770,7 +763,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" meaning="12,3e3" role="NUMBER">12,3e3</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="10.0pt"><Math mode="inline" tex="\textstyle 12" text="12" xml:id="S3.p4.m1.m1">
                             <XMath>
                               <XMTok meaning="12" role="NUMBER">12</XMTok>
@@ -780,7 +773,6 @@ vs.
                               <XMTok meaning=".3" role="NUMBER">.3</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -795,7 +787,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" meaning="12,3e3" role="NUMBER">12,3e3</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="10.0pt"><Math mode="inline" tex="\textstyle 12" text="12" xml:id="S3.p4.m2.m1">
                             <XMath>
                               <XMTok meaning="12" role="NUMBER">12</XMTok>
@@ -805,7 +797,6 @@ vs.
                               <XMTok meaning=".3" role="NUMBER">.3</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -820,7 +811,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" meaning="12,3e3" role="NUMBER">12,3e3</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="10.0pt"><Math mode="inline" tex="\textstyle 12" text="12" xml:id="S3.p4.m3.m1">
                             <XMath>
                               <XMTok meaning="12" role="NUMBER">12</XMTok>
@@ -830,7 +821,6 @@ vs.
                               <XMTok meaning=".3" role="NUMBER">.3</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -906,7 +896,7 @@ vs.
                           </Math></text></XMText>
                       <XMHint name="hphantom" width="22.2pt">
                         <XMArg>
-                          <XMTok role="UNKNOWN">×</XMTok>
+                          <XMTok meaning="times" role="MULOP">×</XMTok>
                           <XMApp>
                             <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                             <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -988,7 +978,7 @@ vs.
                           </Math></text></XMText>
                       <XMHint name="hphantom" width="22.2pt">
                         <XMArg>
-                          <XMTok color="#0000FF" role="UNKNOWN">×</XMTok>
+                          <XMTok color="#0000FF" meaning="times" role="MULOP">×</XMTok>
                           <XMApp color="#0000FF">
                             <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                             <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -1023,7 +1013,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" meaning="123456123456.123e12" role="NUMBER">123456123456.123e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="68.3pt"><Math mode="inline" tex="\textstyle 123{,}456{,}123{,}456" text="123456123456" xml:id="S3.p5.m1.m1">
                             <XMath>
                               <XMTok meaning="123456123456" role="NUMBER">123,456,123,456</XMTok>
@@ -1033,7 +1023,6 @@ vs.
                               <XMTok meaning=".123" role="NUMBER">.123</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -1057,7 +1046,7 @@ vs.
                   <XMDual>
                     <XMTok font="bold italic" meaning="123456123456.123e12" role="NUMBER">123456123456.123e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok font="bold" meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="78.6pt"><Math mode="inline" tex="\textstyle 123{,}456{,}123{,}456" text="123456123456" xml:id="S3.p5.m2.m1">
                             <XMath>
                               <XMTok font="bold" meaning="123456123456" role="NUMBER">123,456,123,456</XMTok>
@@ -1067,7 +1056,6 @@ vs.
                               <XMTok font="bold" meaning=".123" role="NUMBER">.123</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok font="bold" role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok font="bold" meaning="10" role="NUMBER">10</XMTok>
@@ -1090,7 +1078,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" meaning="123456123456.123e12" role="NUMBER">123456123456.123e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="68.3pt"><Math mode="inline" tex="\textstyle 123{,}456{,}123{,}456" text="123456123456" xml:id="S3.p6.m1.m1">
                             <XMath>
                               <XMTok meaning="123456123456" role="NUMBER">123,456,123,456</XMTok>
@@ -1100,7 +1088,6 @@ vs.
                               <XMTok meaning=".123" role="NUMBER">.123</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -1146,7 +1133,7 @@ vs.
                   <XMDual>
                     <XMTok color="#0000FF" font="italic" meaning="123456.23e1" role="NUMBER">123456.23e1</XMTok>
                     <XMApp color="#0000FF">
-                      <XMTok color="#000000" meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="68.3pt"><Math mode="inline" tex="\textstyle 123{,}456" text="123456" xml:id="S3.p6.m3.m1">
                             <XMath>
                               <XMTok meaning="123456" role="NUMBER">123,456</XMTok>
@@ -1156,7 +1143,6 @@ vs.
                               <XMTok meaning=".23" role="NUMBER">.23</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -1173,7 +1159,7 @@ vs.
                   <XMDual>
                     <XMTok font="italic" meaning="12345.123e12" role="NUMBER">12345.123e12</XMTok>
                     <XMApp>
-                      <XMTok meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="68.3pt"><Math mode="inline" tex="\textstyle 12{,}345" text="12345" xml:id="S3.p6.m4.m1">
                             <XMath>
                               <XMTok meaning="12345" role="NUMBER">12,345</XMTok>
@@ -1183,7 +1169,6 @@ vs.
                               <XMTok meaning=".123" role="NUMBER">.123</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>
@@ -1229,7 +1214,7 @@ vs.
                   <XMDual>
                     <XMTok color="#0000FF" font="italic" meaning="14561234.562e12" role="NUMBER">14561234.562e12</XMTok>
                     <XMApp color="#0000FF">
-                      <XMTok color="#000000" meaning="times" role="MULOP">⁢</XMTok>
+                      <XMTok meaning="times" role="MULOP">×</XMTok>
                       <XMText><text align="right" width="68.3pt"><Math mode="inline" tex="\textstyle 14{,}561{,}234" text="14561234" xml:id="S3.p6.m6.m1">
                             <XMath>
                               <XMTok meaning="14561234" role="NUMBER">14,561,234</XMTok>
@@ -1239,7 +1224,6 @@ vs.
                               <XMTok meaning=".562" role="NUMBER">.562</XMTok>
                             </XMath>
                           </Math></text></XMText>
-                      <XMTok role="UNKNOWN">×</XMTok>
                       <XMApp>
                         <XMTok role="SUPERSCRIPTOP" scriptpos="post1"/>
                         <XMTok meaning="10" role="NUMBER">10</XMTok>

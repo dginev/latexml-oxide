@@ -1,0 +1,15 @@
+% oracle:  pdftex 0 errors: "Theorem 1. Text." "Theorem 2: Text." "Theorem 3. Text." (amstex.tex keeps plain's `\proclaim` as
+%          `\plainproclaim`; amsppt.sty:630-631 `#1\unskip\frills@{.\enspace}`)
+% engines: rust 0.8.0 and MAIN1844 0 errors, "Theorem 3 Text."
+% expect:  0 errors; plain's title is "Theorem 3."; amsppt's own `\proclaim` is as it was (its period: row AMSPPTPROCLAIMDOT)
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `<title font="bold">Theorem 3.</title>`
+% row:     has `<title>Theorem 2:</title>`
+\input amstex
+\documentstyle{amsppt}
+\document
+\proclaim{Theorem 1} Text.\endproclaim
+\proclaim\nofrills{Theorem 2:} Text.\endproclaim
+\plainproclaim Theorem 3. Text.\par
+\enddocument

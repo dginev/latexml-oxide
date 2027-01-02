@@ -375,7 +375,8 @@ fn scan_bib_data(value: &str, read_once: bool) -> BibDataScan {
   // Pass 1 measures the `$` toggles; pass 2 emits, demoting the ones that
   // cannot be math delimiters. Running the same scanner twice, rather than
   // writing a second one, is what keeps the (subtle) skip rules in one place.
-  // A `.bib`'s field only (`BIB_FIELD_DATA`): a biber `.bbl` is document text pdflatex reads, and keeps TeX's reading.
+  // A `.bib`'s field only (`BIB_FIELD_DATA`): a biber `.bbl` is document text pdflatex reads, and keeps TeX's reading,
+  // its fields followed by what the style puts there (`bib_field_tail`).
   let lenient = lookup_value(BIB_FIELD_DATA).is_some();
   let scan = |value: &str| {
     let demote =
@@ -726,11 +727,12 @@ fn copy_balanced_group(chars: &mut std::iter::Peekable<std::str::Chars>, out: &m
 /// exactly which fields those are (`BibTeX.pool.ltxml` L740 `url` **Verbatim**,
 /// L684/L750-783 `crossref`/`doi`/`isbn`/`issn`/`lccn`/`pii` **Semiverbatim**),
 /// and this reads that declaration back off the definition instead of keeping a
-/// second copy of the list that could drift from it.
+/// second copy of the list that could drift from it. A field read as TeX ends in `tail` ([`bib_field_tail`]).
 fn bib_field_source(
   key: &str,
   field: &str,
   value: &str,
+  tail: &str,
   handler: &Rc<dyn Definition>,
 ) -> Result<String> {
   let first = handler
@@ -749,9 +751,33 @@ fn bib_field_source(
       if scan.unbalanced {
         field_bounds::warn_unbalanced(key, field, value);
       }
-      scan.text
+      scan.text + tail
     },
   })
+}
+
+/// Registers the command (letters only: the entry's mouth reads `@` as other) that a style's format of `field` puts
+/// behind the value in a `.bbl`, for entries of `entry_type` or, as `default`, of every type.
+pub fn set_bib_field_tail(entry_type: &str, field: &str, command: &str) {
+  let key = s!("bib@field@tail@{entry_type}@{field}");
+  assign_value(&key, Stored::String(pin(command)), Scope::Global);
+}
+
+/// What follows the value of `field` where the style prints it, never the `}` of our own argument: a macro that ends the
+/// value takes it as its argument (2310.03011, 2104.10698). Empty in a `.bib`, whose fields are data.
+fn bib_field_tail(entry_type: &str, field: &str) -> String {
+  if lookup_value(BIB_FIELD_DATA).is_some() {
+    return String::new();
+  }
+  [entry_type, "default"]
+    .iter()
+    .find_map(
+      |of| match lookup_value(&s!("bib@field@tail@{of}@{field}")) {
+        Some(Stored::String(command)) => Some(to_string(command)),
+        _ => None,
+      },
+    )
+    .unwrap_or_default()
 }
 
 /// Does `handler` digest the field it reads — a constructor, or a macro whose expansion holds its parameter — rather
@@ -2238,9 +2264,17 @@ LoadDefinitions!({
     // the escaping above — anything the escaper deliberately left alone (a
     // `%` inside `\url{…}`) is still read as data rather than as a comment.
     // `assembled`: `recased` is a re-cased *raw* field, i.e. .bib source text.
-    let recased_tokens = bib_tex_tokens(TeXString::assembled(recased));
+    let mut recased_tokens = bib_tex_tokens(TeXString::assembled(recased)).unlist();
+    // (the raw field has no tail: `bib_field_source` gave it to the argument this macro leaves unread)
+    let entry_type = current_entry()
+      .map(|entry| entry.borrow().entry_type.clone())
+      .unwrap_or_default();
+    let tail = bib_field_tail(&entry_type, &field_name);
+    if !tail.is_empty() {
+      recased_tokens.push(T_CS!(tail.as_str()));
+    }
     let inv = Invocation!(T_CS!("\\bib@@field"),
-      vec![tag_tokens, Tokens!(), recased_tokens]);
+      vec![tag_tokens, Tokens!(), Tokens::new(recased_tokens)]);
     Ok(inv)
   });
 
@@ -3146,7 +3180,8 @@ LoadDefinitions!({
       let value = &undouble_escaped_ampersand(value);
       match handler {
         Some((h, def)) => {
-          let v = bib_field_source(&key, field, value, &def)?;
+          let tail = if is_blank { String::new() } else { bib_field_tail(&origtype, field) };
+          let v = bib_field_source(&key, field, value, &tail, &def)?;
           let mut line = format!("\\csname {}\\endcsname{{{}}}", &h[1..], v);
           if entry.inverted.contains(&at) {
             line = format!("\\begingroup\\csname lx@bib@names@inverted\\endcsname{line}\\endgroup");
@@ -3294,7 +3329,7 @@ LoadDefinitions!({
   // before it with a Warning (gullet.rs; `G{\"}unther`, 2605.18416); each field is digested in bounds of its own; a
   // field's `$$x^2$$` stays a display (#1284), and a `$$` TeX never closes is an empty formula (`display_closes`;
   // `$$$\backslash$Lambda $$`, 2605.03831). A biber `.bbl`'s entries (biblatex_sty.rs) are document text pdflatex
-  // reads, and keep TeX's errors.
+  // reads, and keep the errors TeX has there: a value is followed by its format's tail (`bib_field_tail`).
   DefEnvironment!("{bibtex@bibliography}",
   "<ltx:bibliography xml:id='#id' \
      bibstyle='#bibstyle' citestyle='#citestyle' sort='#sort'>\

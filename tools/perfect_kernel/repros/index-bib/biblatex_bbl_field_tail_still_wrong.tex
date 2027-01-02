@@ -1,0 +1,98 @@
+% mechanism: what a biber field still lacks of biblatex's text behind its value: a title in `\mkbibemph{…}` is followed by
+%          `\blx@endunit` too, which `\removefirstdot` puts back; each item of a list by `\isdot` (biblatex.def:617-620); `note`
+%          by two commands, for a macro of two arguments; `version` by `\blx@endunit`
+% witness: 2310.03011 (one `journaltitle`, 2 Errors)
+% oracle:  pdflatex (TL 2025, 3 runs): 0 `!`; "Alpha Press and Beta House"
+% engines: rust f58bfda50 = 10 errors; BLXFIELDTAIL = 8 errors, "Alpha Pressnd Beta House"
+% expect:  0 errors; `<bib-publisher>Alpha Press and Beta House</bib-publisher>`
+% status:  RED (rows BLXGROUPEDTITLETAIL, BLXLISTITEMTAIL, BLXTWOARGTAIL)
+% preload: ar5iv.sty
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error{Missing 'biblatex' package}{}\aftergroup\endinput}{}
+\endgroup
+\preamble{%
+\newcommand{\arxiv}[1]{arXiv:\texttt{#1}\removefirstdot}%
+\def\removefirstdot#1{\if.#1{}\else#1\fi}%
+\newcommand{\eat}[1]{}%
+\newcommand{\pair}[2]{#1#2}%
+}
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{jour}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=1}{%
+           family={Ablejour},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{journaltitle}{\arxiv{2105.1}}
+      \field{title}{Plain}
+      \field{year}{2017}
+    \endentry
+    \entry{misc}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=2}{%
+           family={Ablemisc},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{\arxiv{2105.2}}
+      \field{year}{2017}
+    \endentry
+    \entry{list}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=3}{%
+           family={Ablelist},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{Plain}
+      \list{publisher}{2}{%
+        {Alpha Press\eat}%
+        {Beta House\eat}%
+      }
+      \field{year}{2017}
+    \endentry
+    \entry{two}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=4}{%
+           family={Abletwo},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{note}{Gamma\pair}
+      \field{title}{Plain}
+      \field{year}{2017}
+    \endentry
+    \entry{vers}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=5}{%
+           family={Ablevers},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{Plain}
+      \field{version}{V2\eat}
+      \field{year}{2017}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\usepackage[backend=biber,sorting=none]{biblatex}
+\begin{document}
+See \cite{jour,misc,list,two,vers}.
+\printbibliography
+End of text.
+\end{document}
