@@ -1,6 +1,7 @@
 % `\MakeUppercase[keys]{…}` and its two sisters read LaTeX's keys `lang`, `locale` and `words` (latex.ltx:22344-22394); ours
 %   read the option and left it aside: no language's rules, and the first word alone.
 % witness: synthetic (CASELOCALEKEY); no paper seen
+% requires: lgrenc.def lgrenc.dfu
 % oracle:  pdflatex 0 `!`, the text of the rows
 % engines: rust MAIN1827 "a=[IKI IRK] b=[iki i̇rk] c=[Ijsselmeer] d=[One two-three] e=[Iki izmir] f=[΄ΑΛΦΑ]", "Head one"; 0.8.0 f right
 % expect:  0 errors; without keys (`h`, `i`) nothing changes
