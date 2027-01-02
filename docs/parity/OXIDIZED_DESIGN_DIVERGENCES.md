@@ -19383,7 +19383,7 @@ it whole as one `\lx@add@author` (Base_Utility.pool.ltxml:687-693), else `SplitT
   (2509.04225's `\footremember` after a `\footrecall`), an item holding the call (`printing_apart`'s `written`). Nor is a
   definition replayed ahead of the names whose call stands in a name's own run or is run by a mark's step
   (`runs_in_place`: pro12.cls's `\adress`, a `\footnotemark` and an `\xdef`, 1111.4919, 1710.04997, 1711.08053, 1802.01778),
-  unless it defines `\thefootnote`, or locally what a later part of its cell reads.
+  unless it defines `\thefootnote`, or is local and prints nothing (`\small`) or defines what a later part of its cell reads.
 - *Declines* (written as Perl writes it, each with one Warning, once per block over the flushes): a name's words lost
   (`emit.rs:3558 written_whole`); a footnote counter moved (`:3577 counter_moved`); a declaration reading past its piece
   (`:3903 declaration_reads_past`, `:3944 printing_read_later`), or a global call printing apart that cannot be cut whole
