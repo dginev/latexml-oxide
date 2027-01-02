@@ -2,6 +2,7 @@
 %          the raw file took its `\psset` away: every option list failed. What stays of it is its rule for the family
 %          `psset`: `\define@key{psset}{foo}` makes the key `\psset@foo`, `\setkeys{psset}` is `\psset` (OD 1652)
 % witness: 0812.1376 (drawings nested in the stray text, a Fatal), cond-mat0103307 (pst-feyn.tex's `ArrowAdjust`)
+%          A loop over `\@tempa` defines its keys: nothing of ours may take that name
 % oracle:  latex, pst-key left out and its rule written as xkeyval's (`\define@key[psset]{}{foo}`): 0 `!`, the text of the row,
 %          three filled squares. With pst-key every option list errs in TeX Live 2025 (106 `!`); arXiv's build of 2008 did not
 % engines: rust MAIN1845: 26 Errors, no filled square, "D \new"
@@ -10,7 +11,7 @@
 % requires: pstricks.sty pst-node.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     has `A3. B7. C5. D9. EX. F4.`
+% row:     has `A3. B7. C5. D9. EX. F4. G1.`
 % row:     count 3 `fill="#BFBFBF"`
 % row:     lacks `solid`
 % row:     lacks `</text><picture`
@@ -19,8 +20,9 @@
 \makeatletter
 \define@key{psset}{foo}[7]{\def\foo{#1}}\define@key[psset]{pstricks}{new}{\def\new{#1}}
 \define@key{fam}{bar}{\def\foo{#1}}\def\psset@old#1{\def\foo{#1}}
+\@for\@tempa:=aa,bb\do{\define@key{loop}{\@tempa}{\def\foo{#1}}}
 \begin{document}
-\psset{foo=3}A\foo. \psset{foo}B\foo. \setkeys{psset}{foo=5}C\foo. \psset{new=9}D\new. \setkeys{fam}{bar=X}E\foo. \psset{old=4}F\foo.
+\psset{foo=3}A\foo. \psset{foo}B\foo. \setkeys{psset}{foo=5}C\foo. \psset{new=9}D\new. \setkeys{fam}{bar=X}E\foo. \psset{old=4}F\foo. \setkeys{loop}{aa=1}G\foo.
 \psset{unit=2cm}
 \begin{pspicture}(0,0)(3,1)
 \pspolygon[linewidth=0.01,fillstyle=solid,fillcolor=lightgray](0,0)(0,1)(1,1)(1,0)

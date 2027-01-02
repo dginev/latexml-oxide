@@ -1,6 +1,6 @@
 //! pst-key: the 1998 key parser of PSTricks (David Carlisle's keyval), for the pstricks of its time. Today's pstricks takes
 //! its keys through pst-xkey.tex:60-63, which the raw file would replace: every option list fails (0812.1376; OD 1652).
-//! Perl has no binding and does not read the file.
+//! Perl has no binding: `\usepackage{pst-key}` is a missing file, `\input pst-key` reads the raw file and errs.
 use crate::prelude::*;
 
 LoadDefinitions!({
@@ -19,7 +19,7 @@ pub fn load_tex_definitions() -> Result<()> {
   }
   RawTeX!(
     r"\def\lx@pstkey@psset{psset}
-\def\lx@pstkey@family#1#2#3{\def\@tempa{#3}\ifx\@tempa\lx@pstkey@psset\expandafter\@firstoftwo\else
+\def\lx@pstkey@family#1#2#3{\def\lx@pstkey@name{#3}\ifx\lx@pstkey@name\lx@pstkey@psset\expandafter\@firstoftwo\else
   \expandafter\@secondoftwo\fi{#1}{#2{#3}}}
 \def\lx@pstkey@define{\@ifnextchar\bgroup
   {\lx@pstkey@family{\lx@pstkey@define@key[psset]{}}\lx@pstkey@define@key}\lx@pstkey@define@key}
