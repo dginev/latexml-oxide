@@ -7,11 +7,9 @@ v0.8.2:
     "A (email: and B (email:)" (2503.19860); either the note keeps its words or the whole phrase goes; 1
   - TIKZTABULARFRAME — [graphics] a rounded tikz frame around a `tabular` node is 5 to 15 px narrower than its table in the
     browser, so the last column runs over the line (2112.02405, six tables); near FOLABELWIDTH; 1
-
-LONG_TAIL:
-
-  - ADJCFRAMETEXT — [binding] `\adjustbox{cframe=blue 1pt,bgcolor=…}{f}`: the text takes the frame's colour too, blue for
-    pdflatex's black. Synthetic; 0
+  - ADJBGCOLUMNCOLOR — [binding] adjustbox `bgcolor` around a tabular with `>{\color{red}}c` prints `[rgb]1,0,0r`; no paper; 1
+  - ADJBGTIKZ — [binding] a tikz node in an adjustbox with a `bgcolor` loses its text, a picture of 1×1 px; no paper known; 1
+  - ADJBGFOOTNOTE — [binding] a `\footnote` in an adjustbox with a `bgcolor` is lost, mark and text (TeX: the mark); no paper; 1
 
 ## Closes
 

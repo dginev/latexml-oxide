@@ -173,6 +173,35 @@ pub(crate) fn report_unrecognized_model(model: &str) {
   );
 }
 
+/// The empty box a text colour leaves, reverting to `\color[rgb]{r,g,b}` for the `tex` attribute.
+pub(crate) fn color_box(color: &Color) -> Result<Digested> {
+  let rgb = color.to_rgb();
+  let comps = rgb
+    .components()
+    .iter()
+    .map(|c| {
+      let v = (*c * 10000.0).round() / 10000.0;
+      if v == v.floor() {
+        format!("{}", v as i64)
+      } else {
+        format!("{v}")
+      }
+    })
+    .collect::<Vec<_>>()
+    .join(",");
+  let reversion = Invocation!("\\color", vec![
+    Some(Tokens::from(T_OTHER!("rgb"))),
+    Some(Tokens::from(T_OTHER!(&*comps)))
+  ]);
+  Ok(Digested::from(Tbox::new(
+    pin!(""),
+    None,
+    None,
+    reversion,
+    SymHashMap::default(),
+  )))
+}
+
 /// The empty box a background leaves, reverting to the `\pagecolor[model]{spec}` of the real packages. Its arguments are
 /// read by `\lx@pagecolor`'s signature: the document's own `\pagecolor` may have another.
 pub(crate) fn pagecolor_box(model: Option<&str>, spec: &str) -> Result<Digested> {
@@ -584,18 +613,7 @@ LoadDefinitions!({
 
     // Perl: Box(undef,undef,undef, Invocation(\color, T_OTHER('rgb'), T_OTHER(comps)))
     // Return an empty Tbox whose reversion produces \color[rgb]{r,g,b} for the tex attribute.
-    let rgb = color.to_rgb();
-    let comps = rgb.components().iter()
-      .map(|c| {
-        let v = (*c * 10000.0).round() / 10000.0;
-        if v == v.floor() { format!("{}", v as i64) } else { format!("{v}") }
-      })
-      .collect::<Vec<_>>().join(",");
-    let reversion_tokens = Invocation!("\\color",
-      vec![Some(Tokens::from(T_OTHER!("rgb"))),
-           Some(Tokens::from(T_OTHER!(&*comps)))]);
-    Ok(vec![Digested::from(Tbox::new(pin!(""), None, None,
-      reversion_tokens, SymHashMap::default()))])
+    Ok(vec![color_box(&color)?])
   });
   // xcolor.sty:762-763 `\color` = `\@ifnextchar[\@undeclaredcolor\@declaredcolor`:
   // the named-color branch `\@declaredcolor#1` (:792) and the modelled branch

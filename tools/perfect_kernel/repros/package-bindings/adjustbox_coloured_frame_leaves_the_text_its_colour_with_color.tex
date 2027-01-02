@@ -1,0 +1,22 @@
+% mechanism: as adjustbox_bgcolor_keeps_the_colour_of_its_text, with color.sty alone: no `\colorlet`, no current colour `.`
+% oracle:  pdflatex 0 `!`: A, C, D, I black, the text in and after each frame too; r red, w white on black, R and out red
+% engines: rust MAIN1844: C's text, fr, j and out on a blue ground, its frame black, w on white
+% expect:  0 errors; as with xcolor
+% status:  RED (MAIN1844) -> GREEN (COLORBRACKET)
+% requires: adjustbox.sty
+% row:     has `<p>A <text backgroundcolor="#E6E6E6"><text cssstyle="padding:3.0pt" framecolor="#E6E6E6" framed="rectangle">same</text></text> C <text backgroundcolor="#FFFF00"><text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">blue <text color="#FF0000">r</text></text></text> after</p>`
+% row:     has `<p>D <text backgroundcolor="#E6E6E6"><inline-block class="ltx_minipage" framed="rectangle" vattach="middle" width="142.3pt"> <p>A paragraph.</p> </inline-block></text> after</p>`
+% row:     has `<p>I <text backgroundcolor="#FFFF00">i <text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">fr</text> j</text> W <text backgroundcolor="#000000" color="#FFFFFF">w</text></p>`
+% row:     has `<p><text color="#FF0000">R <text backgroundcolor="#FFFF00"><text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">out</text></text></text> <Math mode="inline" tex="x\framebox{\hbox{{\hbox{{$y$}}}}}z"`
+\documentclass{article}
+\usepackage{color,adjustbox}
+\definecolor{lg}{gray}{.9}
+\begin{document}
+A \adjustbox{cframe=lg,bgcolor=lg}{same} C \adjustbox{cframe=blue,bgcolor=yellow}{blue \textcolor{red}{r}} after
+
+D \begin{adjustbox}{cfbox=lg 1pt,bgcolor=lg,minipage=5cm}A paragraph.\end{adjustbox} after
+
+I \adjustbox{bgcolor=yellow}{i \adjustbox{cframe=blue}{fr} j} W \adjustbox{bgcolor=black,fgcolor=white}{w}
+
+{\color{red}R \adjustbox{cframe=blue,bgcolor=yellow}{out}} $x\adjustbox{frame}{$y$}z$
+\end{document}

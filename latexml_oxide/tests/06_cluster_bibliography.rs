@@ -5711,6 +5711,14 @@ fn html_rows_hold(convert: fn(&str) -> (String, String), names: &[&str]) {
   for name in names {
     let path = format!("../tools/perfect_kernel/repros/index-bib/{name}.tex");
     let source = std::fs::read_to_string(&path).expect("the repro");
+    let requires: Vec<&str> = source
+      .lines()
+      .filter_map(|line| line.strip_prefix("% requires:"))
+      .flat_map(str::split_whitespace)
+      .collect();
+    if !Requirements::packages(&requires).check(name) {
+      continue;
+    }
     let (xml, log) = convert(&path);
     let entries: Vec<String> = latexml::util::test::xml_elements(&xml, "bibitem", &[])
       .iter()

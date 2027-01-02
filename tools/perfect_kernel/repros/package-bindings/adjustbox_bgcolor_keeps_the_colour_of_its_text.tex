@@ -1,15 +1,32 @@
 % mechanism: `\@bgcolorbox` lets `\color` mean the background and digests its box again, so the box's own coloured text became a
 %   background (Perl adjustbox.sty.ltxml:43 alike). The meaning now holds for the background's own colour only, adjustbox.sty:1349.
-% oracle:  pdflatex 0 `!`: b red on yellow; d blue and y red on gray; g red on yellow; h red
-% engines: rust MAIN1837 and perl: b on a red ground, d on a blue one, tex="x{\pagecolor[rgb]{1,0,0}y}"
-% expect:  0 errors; `color` for the text, `backgroundcolor` for the box
-% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+%   So the colour of a `cframe` or `cfbox` must end with the frame (:1202-1209): the content states its own again.
+% witness: 2410.13360 (Tables 2 and 11, coloured names)
+% oracle:  pdflatex 0 `!`: b red on yellow; d blue and y red on gray; g red on yellow; h red; A, C, D, I black, the text in
+%   and after each frame too; r red, w white on black, R and out red
+% engines: rust MAIN1844 and 0.8.0: b and r on a red ground, d on a blue one, tex="x{\pagecolor[rgb]{1,0,0}y}", w on white;
+%   MAIN1844: C's text, fr, j and out on a blue ground (0.8.0: on none, its frames without a colour); perl: b, d and y the same
+% expect:  0 errors; `color` for the text, `backgroundcolor` for the box, `framecolor` for the frame
+% status:  RED (MAIN1844) -> GREEN (COLORBRACKET)
 % requires: adjustbox.sty
 % row:     has `<p><text backgroundcolor="#FFFF00">a <text color="#FF0000">b</text> c</text><text backgroundcolor="#CCCCCC" color="#0000FF">d <Math mode="inline" tex="x{\color[rgb]{1,0,0}y}" text="x * y"`
 % row:     has `<text backgroundcolor="#00FF00">e <text backgroundcolor="#FFFF00">f <text color="#FF0000">g</text></text></text> <text color="#FF0000">h</text></p>`
+% row:     has `<p>A <text backgroundcolor="#E6E6E6"><text cssstyle="padding:3.0pt" framecolor="#E6E6E6" framed="rectangle">same</text></text> C <text backgroundcolor="#FFFF00"><text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">blue <text color="#FF0000">r</text></text></text> after</p>`
+% row:     has `<p>D <text backgroundcolor="#E6E6E6"><inline-block class="ltx_minipage" framed="rectangle" vattach="middle" width="142.3pt"> <p>A paragraph.</p> </inline-block></text> after</p>`
+% row:     has `<p>I <text backgroundcolor="#FFFF00">i <text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">fr</text> j</text> W <text backgroundcolor="#000000" color="#FFFFFF">w</text></p>`
+% row:     has `<p><text color="#FF0000">R <text backgroundcolor="#FFFF00"><text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">out</text></text></text> <Math mode="inline" tex="x\framebox{\hbox{{\hbox{{$y$}}}}}z"`
 \documentclass{article}
 \usepackage{xcolor,adjustbox}
+\definecolor{lg}{gray}{.9}
 \begin{document}
 \adjustbox{bgcolor=yellow}{a \textcolor{red}{b} c} \adjustbox{bgcolor={gray}{.8}}{\color{blue}d $x{\color{red}y}$}
 \bgcolorbox{green}{e \colorbox{yellow}{f \textcolor[rgb]{1,0,0}{g}}} \textcolor{red}{h}
+
+A \adjustbox{cframe=lg,bgcolor=lg}{same} C \adjustbox{cframe=blue,bgcolor=yellow}{blue \textcolor{red}{r}} after
+
+D \begin{adjustbox}{cfbox=lg 1pt,bgcolor=lg,minipage=5cm}A paragraph.\end{adjustbox} after
+
+I \adjustbox{bgcolor=yellow}{i \adjustbox{cframe=blue}{fr} j} W \adjustbox{bgcolor=black,fgcolor=white}{w}
+
+{\color{red}R \adjustbox{cframe=blue,bgcolor=yellow}{out}} $x\adjustbox{frame}{$y$}z$
 \end{document}

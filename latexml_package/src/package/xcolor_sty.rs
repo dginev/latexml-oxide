@@ -1101,18 +1101,7 @@ LoadDefinitions!({
 
     // Perl: Box(undef,undef,undef, Invocation(\color, T_OTHER('rgb'), T_OTHER(comps)))
     // Return a reversion-only Tbox so \color appears in tex= attributes
-    let rgb = color.to_rgb();
-    let comps = rgb.components().iter()
-      .map(|c| {
-        let v = (*c * 10000.0).round() / 10000.0;
-        if v == v.floor() { format!("{}", v as i64) } else { format!("{v}") }
-      })
-      .collect::<Vec<_>>().join(",");
-    let reversion_tokens = Invocation!("\\color",
-      vec![Some(Tokens::from(T_OTHER!("rgb"))),
-           Some(Tokens::from(T_OTHER!(&*comps)))]);
-    Ok(vec![Digested::from(Tbox::new(pin!(""), None, None,
-      reversion_tokens, SymHashMap::default()))])
+    Ok(vec![color_sty::color_box(&color)?])
   });
 
   // \set@color
