@@ -10722,7 +10722,9 @@ past it (`tail_reads_ahead`: a macro, or a command taking arguments, as the last
 groups and `\csname…\endcsname` operands) — it would read the body the replay does not have: environ's `\NewEnviron`
 begin code `\expandafter\Collect@Body\csname env@…@parse\endcsname` ran `\end{\@currenvir}` = `\end{document}` and
 looped (wiley-article.cls:446-489, 1706.00599; astlb/pazh), smfart.cls:552-558's `\begin{@genabstract}{abstract}`
-(`\@getgenabstext#1\end #2`) hung (2506.20120's smfbourbaki). For every replay, the box registers the dropped body `\setbox`es
+(`\@getgenabstext#1\end #2`) hung (2506.20120's smfbourbaki). One that reaches such a reader otherwise (`\@ifnextchar`,
+`\csname`, a helper: vc.cls:138, 2405.19056) is judged by its run: in one more group, so it closes none of the document's,
+and undone where it does not reach `\lx@replay@capture@changes` or errs. For every replay, the box registers the dropped body `\setbox`es
 itself are restored as its `\def` stores are (`filled_boxes`); so are, wherever the code filled them, the box a begin code leaves
 open for the abstract and those `\abstract{…}` fills (`replay_boxes.rs`, read from the assignment journal; not the scratch
 registers 0-9 and 255, nor a float's box), a masthead the begin code closes staying: memo-l.cls:79-84's begin code `\global\setbox\abstractbox=
