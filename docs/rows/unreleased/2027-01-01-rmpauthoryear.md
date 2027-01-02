@@ -40,6 +40,8 @@ v0.8.2:
   `[aip,author-numerical,author-year]` are numbers; `[aapm,mph,author-year]` is numbers; the options are those of
   REVTeX's own file, whatever a class built on it was given; a `\jobname.rty` does not undo the `rmp` journal's marks
   in 4-1 and 4-2, and does in 4.0. `[apsrmp]` prints no PDF.
+- NATBIBNUMLABEL also covers `rmp` with entries that have no author-year label: quant-ph0401031 lists "(1)" for the
+  PDF's "[1]".
 
 ## Closes
 
