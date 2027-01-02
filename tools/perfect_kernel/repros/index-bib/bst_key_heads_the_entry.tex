@@ -1,0 +1,25 @@
+% plainnat prints the field `key` where an entry has no author: behind an editor of ours, for an unknown type too, and with markup; not beside an author.
+% shape of: 2609.13555, 2602.20222 (control with a style that prints none: bst_numbered_labels_keep_the_years; 2609.35104)
+% list: l b e s o
+% cites: See [2], [3], [1], [5], [4]. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`; bibtex prints no editor of a `@misc`
+% expected: each entry starts as the style prints it (`item`: tags and text of the entry)
+% html: item 1 `Three wordsLaTeX Team (2014)Three words.`
+% html: item 2 `One wordAnn Able (2012)One word.`
+% html: item 3 `Two wordsEd Ekes (Ed.), Edited (2013)Two words.`
+% html: item 4 `Five wordsSoft (2016)Five words.`
+% html: item 5 `Four wordsOrg Key (2015)Four words.`
+% status: GREEN since BIBYEAR; red on MAIN1814: no entry has its key
+\begin{filecontents*}[overwrite]{bst_key_heads_the_entry.bib}
+@misc{b, author={Ann Able}, key={Unseen}, title={One word}, year={2012}}
+@misc{e, editor={Ed Ekes}, key={Edited}, title={Two words}, year={2013}}
+@misc{l, key={{\LaTeX} Team}, title={Three words}, year={2014}}
+@manual{o, key={Org Key}, organization={Some Body}, title={Four words}, year={2015}}
+@software{s, key={Soft}, title={Five words}, year={2016}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[numbers]{natbib}
+\begin{document}
+See \cite{b}, \cite{e}, \cite{l}, \cite{o}, \cite{s}. End.
+\bibliographystyle{plainnat}\bibliography{bst_key_heads_the_entry}
+\end{document}

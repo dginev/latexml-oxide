@@ -4,21 +4,27 @@
 use std::sync::{LazyLock, RwLock};
 
 use regex::Regex;
-use rustc_hash::FxHashSet as HashSet;
+use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use crate::{
   binding::{
     author_files::{FORMER_TEX_LIVE, LATEXML_OWN, STANDARD_CLASSES, stands_in_for_an_author_file},
     content::*,
   },
-  common::{arena, error::Result, object::Object, store::Stored},
+  common::{
+    arena,
+    error::{Result, SuppressLogOutputGuard, resource_fatal_latched, unlatch_runaway_fatal},
+    object::Object,
+    store::Stored,
+  },
   definition::{Definition, ExpansionBody, origin::DefinitionOrigin},
   gullet::{self, ExpansionLevel},
   mouth::{self, Mouth},
   state::*,
+  stomach::{StomachMark, check_timeout_reading, pop_frames_to},
   token::Token,
   tokens::{TeXString, Tokens},
-  util::pathname,
+  util::{logger::DiagnosticsHold, pathname},
 };
 
 /// The names one binding module defines and what it is built on, read from its source at build time
@@ -172,6 +178,14 @@ pub(super) fn stood_in_file(request: &str, binding: &str, ext: &str) -> Option<S
   // (or a file it loads does: 2608.05601's ptephy_v1.cls inputs the class)
   if let Some(declared) = declared {
     return Some(StoodIn::Copy(s!("declares itself {declared}")));
+  }
+  // (a header that names the file's own name is as good: 2605.23799's cimart.cls has its `\ProvidesClass` commented out)
+  let names_it = |text: &String| {
+    let mut named = header_names(text, ext).into_iter();
+    named.any(|name| name.eq_ignore_ascii_case(file_stem(&bound)))
+  };
+  if texts().any(names_it) {
+    return Some(StoodIn::Copy(s!("is {bound} by its header")));
   }
   let standard = standard_names();
   let mut theirs = compared_names(&bound, &standard);
@@ -350,7 +364,23 @@ pub(super) fn header_route(name: &str, ext: &str) -> Option<DeclaredFile> {
   if is_itself {
     return None;
   }
+  // (a file is what its `\Provides…` says, then its header where TeX Live's lines or the file's name bear it out, [`stood_in_file`],
+  // then its name, then the header alone: 2606.06896's autartmod.cls keeps elsart.cls's, of which autart.cls is made)
+  let in_its_name = || contains_ignoring_case(file_stem(name), &bound);
+  if original.is_none()
+    && !in_its_name()
+    && let Some(named @ DeclaredFile::Copy(..)) = route_by_name(name, ext)
+  {
+    return Some(named);
+  }
   route(name, ext, &bound, ext).filter(|route| matches!(route, DeclaredFile::Copy(..)))
+}
+
+/// Does `name` hold `part`, as aamn2e holds mn2e?
+fn contains_ignoring_case(name: &str, part: &str) -> bool {
+  name
+    .to_ascii_lowercase()
+    .contains(&part.to_ascii_lowercase())
 }
 
 /// Does the class `text` set another title page than `original`: has a line of its `\maketitle` or `\…@maketitle` that is not
@@ -402,31 +432,10 @@ const REVTEX_SOURCES: &[(&str, &[&str])] = &[
   ("ltxfront", &["revtex4-1", "revtex4-2"]),
 ];
 
-/// The bound files of type `ext` the docstrip header of `text`, its first comment lines (1303.0681's follow a line of CTeX's), says
-/// it was made as ("This is file `revtex4.cls'") or, a class, of (`revtex4.dtx  (with options: `class-pre')`, [`REVTEX_SOURCES`]);
-/// a package made of another's source is its own (2410.17019's jovcite.sty).
+/// The bound files of type `ext` that [`header_names`] names, and the classes made of a source REVTeX shares ([`REVTEX_SOURCES`]).
 fn header_files(text: &str, ext: &str) -> Vec<String> {
-  static MADE: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(
-      r"^%+\s*(?:This is file\s+[`'\x22]*([^\s`'\x22]+)\.(sty|cls)\b|(\S+)\.dtx\s+\(with options:)",
-    )
-    .expect("a valid pattern")
-  });
   let mut files: Vec<String> = Vec::new();
-  let header = text
-    .split(['\n', '\r'])
-    .map(str::trim)
-    .skip_while(|line| !line.starts_with('%'))
-    .take_while(|line| line.is_empty() || line.starts_with('%'));
-  for made in header.filter_map(|line| MADE.captures(line)) {
-    if made.get(2).is_some_and(|made_as| made_as.as_str() != ext) {
-      continue;
-    }
-    let made_of = made.get(3).filter(|_| ext == "cls");
-    let Some(source) = made.get(1).or(made_of) else {
-      continue;
-    };
-    let source = source.as_str();
+  for source in header_names(text, ext) {
     let versions = REVTEX_SOURCES
       .iter()
       .filter(|(shared, _)| shared.eq_ignore_ascii_case(source))
@@ -440,6 +449,30 @@ fn header_files(text: &str, ext: &str) -> Vec<String> {
     }
   }
   files
+}
+
+/// What the docstrip header of `text`, its first comment lines (1303.0681's follow a line of CTeX's), says it was made as ("This is
+/// file `revtex4.cls'", docstrip.tex:768; cimart.cls leaves "file" out) or, a class, of (`revtex4.dtx  (with options: `class-pre')`);
+/// a package made of another's source is its own (2410.17019's jovcite.sty).
+fn header_names<'a>(text: &'a str, ext: &str) -> Vec<&'a str> {
+  static MADE: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(
+      r"^%+\s*(?:This is (?:file\s+[`'\x22]*|[`'\x22]+)([^\s`'\x22]+)\.(sty|cls|tex)\b|(\S+)\.dtx\s+\(with options:)",
+    )
+    .expect("a valid pattern")
+  });
+  text
+    .split(['\n', '\r'])
+    .map(str::trim)
+    .skip_while(|line| !line.starts_with('%'))
+    .take_while(|line| line.is_empty() || line.starts_with('%'))
+    .filter_map(|line| MADE.captures(line))
+    .filter_map(|made| match made.get(2) {
+      Some(made_as) => made.get(1).filter(|_| made_as.as_str() == ext),
+      None => made.get(3).filter(|_| ext == "cls"),
+    })
+    .map(|name| name.as_str())
+    .collect()
 }
 
 /// Is `name`.sty, which the paper ships and `\documentstyle{name}` asks for, a file of its own beside the binding of a
@@ -526,6 +559,53 @@ pub fn gives_form(code: &str, original: &str, name: &str, body: &Tokens) -> bool
     .any(|form| states_itself(code, original, form))
 }
 
+/// The formats of citations and numbers whose setting the copy `code` may state on a line of its own ([`states_itself`]):
+/// `\bibpunct{…}…`, `\the<ctr>{…}`, `\the<ctr>}{…}`, each with all the groups after it (the copy has one of these more often too
+/// where it has a setting with fewer more often).
+fn formats_stated(code: &str, original: &str) -> HashSet<Token> {
+  static STARTS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(\\[A-Za-z@]+)\}?[\[{]").expect("a valid pattern"));
+  let braces = only_braces(code);
+  let mut formats: HashMap<&str, bool> = HashMap::default();
+  let mut compared = HashSet::default();
+  let mut stated = HashSet::default();
+  for start in STARTS.captures_iter(code) {
+    let (Some(whole), Some(name)) = (start.get(0), start.get(1)) else {
+      continue;
+    };
+    let is_format = *formats.entry(name.as_str()).or_insert_with(|| {
+      let name = T_CS!(name.as_str());
+      sets_citations(&name) || is_number_form(&name)
+    });
+    if is_format {
+      let setting = &code[whole.start()..groups_end(&braces, whole.end() - 1)];
+      if compared.insert(setting) && states_itself(code, original, setting) {
+        stated.insert(T_CS!(name.as_str()));
+      }
+    }
+  }
+  stated
+}
+
+/// Where the groups `[…]`, `{…}` that begin at `from` in an unspaced code end, by its `braces` ([`only_braces`]).
+fn groups_end(braces: &str, from: usize) -> usize {
+  let (mut end, mut depth, mut bracket) = (from, 0_usize, false);
+  for (at, byte) in braces.bytes().enumerate().skip(from) {
+    match byte {
+      b'{' => depth += 1,
+      b'}' if depth > 0 => depth -= 1,
+      b'[' if depth == 0 && !bracket => bracket = true,
+      b']' if depth == 0 && bracket => bracket = false,
+      _ if depth == 0 && !bracket => break,
+      _ => {},
+    }
+    if depth == 0 && !bracket {
+      end = at + 1;
+    }
+  }
+  end
+}
+
 /// The code of the paper's `file`, read after `binding`, and its original's ([`original_code`]).
 pub fn copy_and_original(file: &str, binding: &str) -> Option<(String, Option<String>)> {
   let path = raw_read_paths()
@@ -551,6 +631,14 @@ pub fn copies_and_originals() -> Vec<(String, Option<String>)> {
     .collect()
 }
 
+/// `code`, each byte in its place, with blanks for its `\\`, `\{` and `\}`: `\{` opens no group.
+fn only_braces(code: &str) -> String {
+  code
+    .replace(r"\\", "  ")
+    .replace(r"\{", "  ")
+    .replace(r"\}", "  ")
+}
+
 /// The code `code`, a file's, gives to the document's beginning in no definition or option of its own.
 pub fn begin_document_code(code: &str) -> String {
   static HOOKS: LazyLock<Regex> = LazyLock::new(|| {
@@ -559,11 +647,8 @@ pub fn begin_document_code(code: &str) -> String {
     )
     .expect("a valid pattern")
   });
-  // (the braces open at each byte's end; `\{` opens none)
-  let braces = code
-    .replace(r"\\", "  ")
-    .replace(r"\{", "  ")
-    .replace(r"\}", "  ");
+  // (the braces open at each byte's end)
+  let braces = only_braces(code);
   let mut depth = 0_i64;
   let depths: Vec<i64> = braces
     .bytes()
@@ -590,13 +675,13 @@ fn sets_citations(t: &Token) -> bool {
     || t.defined_as(&T_CS!("\\citestyle"))
 }
 
-/// Does running `code` reach a format of a citation or a number, in it or in a raw file's macro it names?
-fn reaches_a_format(code: &Tokens) -> bool {
+/// Does running `code` reach one of the formats `stated` ([`formats_stated`]), in it or in a raw file's macro it names?
+fn reaches_a_format(code: &Tokens, stated: &HashSet<Token>) -> bool {
   let mut seen = HashSet::default();
   let mut waiting = vec![code.clone()];
   while let Some(code) = waiting.pop() {
     for t in code.unlist_ref() {
-      if sets_citations(t) || is_number_form(t) {
+      if stated.contains(t) {
         return true;
       }
       if seen.insert(meaning_key(t))
@@ -619,86 +704,152 @@ pub fn copy_hook_formats() -> Result<Tokens> {
     let Some(original) = original else {
       continue;
     };
-    let hooks = mouth::tokenize_internal(TeXString::assembled(begin_document_code(&code)));
-    if reaches_a_format(&hooks) {
-      formats.extend(formats_set_by(hooks, &unspaced(&code), &original)?);
+    let hooks = begin_document_code(&code);
+    if hooks.is_empty() {
+      continue;
+    }
+    let code = unspaced(&code);
+    let stated = formats_stated(&code, &original);
+    if stated.is_empty() {
+      continue;
+    }
+    let hooks = mouth::tokenize_internal(TeXString::assembled(hooks));
+    if reaches_a_format(&hooks, &stated) {
+      formats.extend(formats_set_by(hooks, &code, &original, &stated)?);
     }
   }
   Ok(Tokens::new(formats))
 }
 
-/// The formats `hooks`, code of the copy `code`, set on lines of its own: each command reads its arguments as TeX's does, the
-/// conditionals and the macros on the way to a format are expanded, and nothing else is run.
-fn formats_set_by(hooks: Tokens, code: &str, original: &str) -> Result<Vec<Token>> {
-  // (a loop whose assignments are not made never ends)
-  const MOST_STEPS: usize = 20_000;
-  gullet::reading_from_mouth(Mouth::default(), || {
+/// The formats `stated` that `hooks`, code of the copy `code`, sets, read in a run that is undone (as
+/// `stomach::digest_speculatively`'s): only conditionals and the macros on the way to one of them are expanded. Another format is
+/// no way: acmart's `\@for\@tempa` would expand manyfoot's `\@tempa`, a `\thefootnote…`, without end (2606.30338).
+fn formats_set_by(
+  hooks: Tokens,
+  code: &str,
+  original: &str,
+  stated: &HashSet<Token>,
+) -> Result<Vec<Token>> {
+  // (assignments are not made, so a loop may not end)
+  const MOST_READS: usize = 100_000;
+  let Some(journal) = begin_assignment_journal() else {
+    return Ok(Vec::new());
+  };
+  let _speculative = gullet::speculative_digestion();
+  let hold = DiagnosticsHold::begin();
+  let resource_fatal_before = resource_fatal_latched();
+  let muted = SuppressLogOutputGuard::new(true);
+  let depth = get_frame_depth();
+  let mark = StomachMark::take();
+  let budget = gullet::read_budget(MOST_READS);
+  let mut formats = Vec::new();
+  let result = gullet::reading_from_mouth(Mouth::default(), || {
     gullet::unread(hooks);
-    let mut formats = Vec::new();
-    for _ in 0..MOST_STEPS {
-      let Some(t) = gullet::read_token()? else {
-        return Ok(formats);
-      };
-      if lookup_conditional(&t).is_some()
-        || t.defined_as(&T_CS!("\\expandafter"))
-        || t.defined_as(&T_CS!("\\csname"))
-      {
-        gullet::expand_once_partial(t)?;
-        continue;
-      }
-      let Some(defn) = lookup_definition(&t)? else {
-        continue;
-      };
-      let mut arguments: Vec<Option<Tokens>> = Vec::new();
-      let mut read = Vec::new();
-      if let Some(parameters) = defn.get_parameters() {
-        for argument in parameters.read_arguments(None)? {
-          arguments.push(argument.is_some().then(|| argument.revert()).transpose()?);
-        }
-        read = parameters.revert_arguments(arguments.clone())?;
-      }
-      if sets_citations(&t) {
-        let call = Tokens::new([vec![t], read].concat());
-        if states_itself(code, original, &unspaced(&call.to_string())) {
-          formats.extend(call.unlist());
-        }
-      } else if lookup_expandable(&t, None)?.is_some() {
-        // (and the groups after it, which `\@firstoftwo` in its body may read)
-        gullet::skip_spaces()?;
-        while gullet::if_next(T_BEGIN!())? {
-          read.push(T_BEGIN!());
-          read.extend(gullet::read_arg(ExpansionLevel::Off)?.unlist());
-          read.push(T_END!());
-        }
-        let read = Tokens::new(read);
-        if reaches_a_format(&read) || reaches_a_format(&Tokens::new(vec![t])) {
-          gullet::unread(read);
-          gullet::expand_once_partial(t)?;
-        }
-      } else if t.defined_as(&T_CS!("\\let")) {
-        gullet::skip_spaces()?;
-        if gullet::if_next(T_OTHER!("="))? {
-          gullet::read_token()?;
-        }
-        gullet::read_arg(ExpansionLevel::Off)?;
-      } else if !t.defined_as(&T_CS!("\\g@addto@macro"))
-        && let Some(Some(body)) = arguments.pop()
-        && let Some(name) = read.iter().find(|t| is_number_form(t))
-        && gives_form(code, original, &arena::to_string(name.get_cs_name()), &body)
-      {
-        formats.extend([T_CS!("\\def"), *name, T_BEGIN!()]);
-        formats.extend(body.unlist());
-        formats.push(T_END!());
-      }
-    }
-    while gullet::read_token()?.is_some() {}
+    read_formats(code, original, stated, &mut formats)?;
+    check_timeout_reading()
+  });
+  budget.end();
+  let unwound = pop_frames_to(depth);
+  mark.restore();
+  drop(muted);
+  let undone = journal.rollback();
+  let unfinished = match result {
+    Err(err) if resource_fatal_latched() && !resource_fatal_before && !unlatch_runaway_fatal() => {
+      hold.commit();
+      return Err(err);
+    },
+    result => result.is_err(),
+  };
+  if undone {
+    hold.discard();
+  } else {
+    hold.commit();
+  }
+  unwound?;
+  if unfinished {
     Info!(
       "ignore",
       "\\AtBeginDocument",
       "A class copy's document hook was not read to its end: the formats it sets later are not applied"
     );
-    Ok(formats)
-  })
+  }
+  Ok(
+    formats
+      .into_iter()
+      .flat_map(|(_, format)| format.unlist())
+      .collect(),
+  )
+}
+
+/// Read the input of [`formats_set_by`] to its end, each format found put on `formats` with what it sets: the last setting of one
+/// thing only, as a loop sets it at each turn.
+fn read_formats(
+  code: &str,
+  original: &str,
+  stated: &HashSet<Token>,
+  formats: &mut Vec<(Tokens, Tokens)>,
+) -> Result<()> {
+  let mut set = |what: Tokens, format: Tokens| {
+    formats.retain(|(other, _)| *other != what);
+    formats.push((what, format));
+  };
+  while let Some(t) = gullet::read_token()? {
+    if lookup_conditional(&t).is_some()
+      || t.defined_as(&T_CS!("\\expandafter"))
+      || t.defined_as(&T_CS!("\\csname"))
+    {
+      gullet::expand_once_partial(t)?;
+      continue;
+    }
+    let Some(defn) = lookup_definition(&t)? else {
+      continue;
+    };
+    let mut arguments: Vec<Option<Tokens>> = Vec::new();
+    let mut read = Vec::new();
+    if let Some(parameters) = defn.get_parameters() {
+      for argument in parameters.read_arguments(None)? {
+        arguments.push(argument.is_some().then(|| argument.revert()).transpose()?);
+      }
+      read = parameters.revert_arguments(arguments.clone())?;
+    }
+    if sets_citations(&t) {
+      let call = Tokens::new([vec![t], read].concat());
+      if states_itself(code, original, &unspaced(&call.to_string())) {
+        set(call.clone(), call);
+      }
+    } else if lookup_expandable(&t, None)?.is_some() {
+      // (and the groups after it, which `\@firstoftwo` in its body may read)
+      gullet::skip_spaces()?;
+      while gullet::if_next(T_BEGIN!())? {
+        read.push(T_BEGIN!());
+        read.extend(gullet::read_arg(ExpansionLevel::Off)?.unlist());
+        read.push(T_END!());
+      }
+      let read = Tokens::new(read);
+      if reaches_a_format(&read, stated) || reaches_a_format(&Tokens::new(vec![t]), stated) {
+        gullet::unread(read);
+        gullet::expand_once_partial(t)?;
+      }
+    } else if t.defined_as(&T_CS!("\\let")) {
+      gullet::skip_spaces()?;
+      if gullet::if_next(T_OTHER!("="))? {
+        gullet::read_token()?;
+      }
+      gullet::read_arg(ExpansionLevel::Off)?;
+    } else if !t.defined_as(&T_CS!("\\g@addto@macro"))
+      && let Some(Some(body)) = arguments.pop()
+      && let Some(name) = read.iter().find(|t| is_number_form(t))
+      && gives_form(code, original, &arena::to_string(name.get_cs_name()), &body)
+    {
+      let form = [
+        vec![T_CS!("\\def"), *name, T_BEGIN!()],
+        body.unlist(),
+        vec![T_END!()],
+      ];
+      set(Tokens::new(vec![*name]), Tokens::new(form.concat()));
+    }
+  }
+  Ok(())
 }
 
 /// The calls `\name{…}…` in `code` with nothing but braced arguments, each the name, the arguments and the whole call.
@@ -1087,7 +1238,84 @@ fn inputs(text: &str, file: &str) -> bool {
 
 #[cfg(test)]
 mod tests {
-  use super::undated_code;
+  use super::*;
+  use crate::{binding::def::dialect::def_register, common::number::Number};
+
+  /// The formats a copy states more often than its original, the only ones its hook is read for.
+  #[test]
+  fn the_formats_a_copy_states_are_found() {
+    for name in ["\\c@section", "\\c@page"] {
+      def_register(T_CS!(name), None, Number(0), None).unwrap();
+    }
+    let original = r"\def\thesection{\Roman{section}}\renewcommand{\thepage}{\arabic{page}}\def\@x{\bibpunct{[}{]}{,}{n}{}{,}}";
+    let stated = |code: &str| {
+      let mut names: Vec<String> = formats_stated(&unspaced(code), original)
+        .into_iter()
+        .map(|name| name.to_string())
+        .collect();
+      names.sort();
+      names
+    };
+    for (own, names) in [
+      ("", vec![]),
+      (
+        r"\@ifxundefined\x{\bibpunct{\unskip}{}{,}{s}{}{,}}{}",
+        vec!["\\bibpunct"],
+      ),
+      (r"\bibpunct[; ]{[}{]}{,}{n}{}{,}", vec!["\\bibpunct"]),
+      (r"\setcitestyle{round}\citestyle{aa}", vec![
+        "\\citestyle",
+        "\\setcitestyle",
+      ]),
+      (r"\def\p@section {\S\{}\let\x\thepage", vec!["\\p@section"]),
+      (r"\renewcommand{\thepage}{\roman{page}}", vec!["\\thepage"]),
+      // (no number of a counter's, a form of the original's, a name that only stands there)
+      (r"\def\thenosuch{1}", vec![]),
+      (r"\ifx\thesection\thepage\bibpunct\fi", vec![]),
+    ] {
+      assert_eq!(stated(&format!("{original}{own}")), names, "{own}");
+    }
+    let edited = original.replace("Roman", "Alph").replace("{n}", "{s}");
+    assert_eq!(stated(&edited), ["\\bibpunct", "\\thesection"]);
+  }
+
+  /// The files a header says it is (docstrip.tex:768, 774): its first comment lines, quoted where "file" is left out.
+  #[test]
+  fn a_header_names_the_file_it_is() {
+    let long = format!("{}%% This is `cim.cls'\n", "%% A line\n".repeat(400));
+    for (header, ext, names) in [
+      ("%% This is `cim.cls'\n", "cls", vec!["cim"]),
+      ("% This is file `cim.cls', generated\n", "cls", vec!["cim"]),
+      ("%% This is file cim.cls\n", "cls", vec!["cim"]),
+      ("%%This is 'cim.sty'\n", "sty", vec!["cim"]),
+      ("%% This is file `cim.tex',\n", "tex", vec!["cim"]),
+      ("%% Old\r\n%% This is `cim.cls'\r\n\\x\r\n", "cls", vec![
+        "cim",
+      ]),
+      ("%% Old\r%% This is `cim.cls'\r\\x\r", "cls", vec!["cim"]),
+      (
+        "\\NeedsTeXFormat{LaTeX2e}\n\n%% This is `cim.cls'\n",
+        "cls",
+        vec!["cim"],
+      ),
+      (
+        "%% This is file `a.cls',\n%%\n%% This is file `b.cls',\n",
+        "cls",
+        vec!["a", "b"],
+      ),
+      ("%% cim.dtx  (with options: `class')\n", "cls", vec!["cim"]),
+      ("%% cim.dtx  (with options: `package')\n", "sty", vec![]),
+      (long.as_str(), "cls", vec!["cim"]),
+      ("%% This is file `cim.sty',\n", "cls", vec![]),
+      ("%% This is cim.cls\n", "cls", vec![]),
+      ("%% This is a modification of `cim.cls'\n", "cls", vec![]),
+      ("%% This is not `cim.cls'\n", "cls", vec![]),
+      ("%% based on `cim.cls'\n", "cls", vec![]),
+      ("%% My class\n\\x\n%% This is `cim.cls'\n", "cls", vec![]),
+    ] {
+      assert_eq!(header_names(header, ext), names, "{header}");
+    }
+  }
 
   /// A change after `\%`, or of the `%` that ends a line, is a change of the code; one in a comment or a date is none.
   #[test]

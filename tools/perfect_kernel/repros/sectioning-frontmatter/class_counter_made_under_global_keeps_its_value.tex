@@ -1,0 +1,25 @@
+% A class's `\author` makes a counter with `\global\expandafter\newcommand\csname c@x@AN1\endcsname{0}` (nrc1.cls:951):
+%   `\csname`'s `\relax` must stay local (tex.web §372). Made global, it hid the new name from the front matter's
+%   second run of `\author`: the counter stayed `\relax`, `\maketitle` erred on it, and addresses and dates were lost.
+% witness: 1501.05682, 1807.04658, 2006.01224, 2101.11011, physics0506173, physics0612195, quant-ph0410110
+% oracle:  pdflatex 0 `!`: "RESULT macro:->0; macro:->0; macro:->Ann Long Able;"
+% engines: rust (0.8.0) as pdflatex; (MAIN1815) "\relax; \relax;"; perl "\relax" three times (KNOWN_PERL_ERRORS #1779)
+% expect:  0 errors, both counters 0
+% status:  RED (MAIN1815) -> GREEN (CSNAMEGLOBAL)
+% row:     errors 0
+% row:     has `macro:-&gt;0; macro:-&gt;0; macro:-&gt;Ann Long Able;`
+\begin{filecontents}[overwrite]{clstwo.cls}
+\LoadClass{article}
+\newcommand\defcnt[1]{\global\expandafter\newcommand\csname c@x@#1\endcsname{0}}
+\newcommand\stepc[1]{\bgroup\expandafter\@tempcnta\csname c@x@#1\endcsname\relax \advance\@tempcnta1 \expandafter\xdef\csname c@x@#1\endcsname{\the\@tempcnta}\egroup}
+\defcnt{au}
+\renewcommand\author[2][]{\stepc{au}\defcnt{AN\csname c@x@au\endcsname}%
+  \@namedef{au@\csname c@x@au\endcsname}{#2}\@namedef{full@\csname c@x@au\endcsname}{#1}}
+\end{filecontents}
+\documentclass{clstwo}
+\title{A Title}
+\author[Ann Long Able]{A. L. Able}
+\author[Bob Brown]{B. Brown}
+\begin{document}
+\makeatletter RESULT \texttt{\expandafter\meaning\csname c@x@AN1\endcsname; \expandafter\meaning\csname c@x@AN2\endcsname; \expandafter\meaning\csname full@1\endcsname;}
+\end{document}
