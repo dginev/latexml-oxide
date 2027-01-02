@@ -1,0 +1,56 @@
+% mechanism: biblatex.def:219-339 gives `\bibsetup`, `\biburlsetup`, `\citesetup` and `\bibfont` a text that a class patches
+% witness: 2605.08378 (PurdueThesis.cls:1015-1021 calls `\stop` when `\xpatchcmd\bibsetup` fails: no reference list);
+%          2302.11043, 2608.08227, 2609.10024 (patch, `\apptocmd`, `\appto`), 2511.08025 (`\edef\biburlsetup`), 2310.07484 (runs it)
+% oracle:  pdflatex + bibtex: 0 errors: "A=yes; B=yes; C=yes; D=yes; E=yes; F=yes; G=yes;" and the text of the second paragraph
+% engines: rust 4174f4c73 = 6 errors (`\biburlbigskip` … undefined), "A=no; B=no; C=yes; D=yes; E=no; F=no; G=no;"
+% expect:  0 errors; the patched text; the list prints after it
+% status:  RED (4174f4c73) -> GREEN (BIBCUT2)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A=yes; B=yes; C=yes; D=yes; E=yes; F=yes; G=yes;`
+% row:     has `macro:-&gt;\sloppy \interlinepenalty =10000\relax \widowpenalty =10000\relax \clubpenalty =10000\relax \flushbottom \frenchspacing \biburlsetup \emergencystretch =1em</text>`
+% row:     has `After: 0.0mu plus 2.0mu, 0.0mu plus 1.0mu, 0.0mu;`
+% row:     page `References [1] Ann Able`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{biblatex_layout_macros_have_their_text.bib}
+@article{k, author={Ann Able}, title={One: two}, journal={J}, year={2020}, url={http://a.b/c-d/e}}
+@book{m, author={Bo Cable}, title={Two}, publisher={P}, year={2021}}
+\end{filecontents*}
+\usepackage[backend=bibtex]{biblatex}
+\usepackage{xpatch}
+\addbibresource{biblatex_layout_macros_have_their_text.bib}
+\begingroup
+\xpatchcmd\bibsetup{\interlinepenalty=5000}{\interlinepenalty=10000}{\gdef\resA{yes}}{\gdef\resA{no}}
+\patchcmd{\bibsetup}{\raggedbottom}{\flushbottom}{\gdef\resB{yes}}{\gdef\resB{no}}
+\apptocmd{\bibsetup}{\emergencystretch=1em}{\gdef\resC{yes}}{\gdef\resC{no}}
+\pretocmd{\bibsetup}{\sloppy}{\gdef\resD{yes}}{\gdef\resD{no}}
+\xdef\meanA{\meaning\bibsetup}
+\endgroup
+\begingroup
+\patchcmd{\biburlsetup}{\do\:\do\-}{\do\:}{\gdef\resE{yes}}{\gdef\resE{no}}
+\patchcmd{\citesetup}{\biburlsetup}{\relax}{\gdef\resF{yes}}{\gdef\resF{no}}
+\patchcmd{\bibfont}{\normalsize}{\small}{\gdef\resG{yes}}{\gdef\resG{no}}
+\appto\citesetup{\relax}\appto\bibfont{\small}
+\toks0\expandafter{\biburlsetup}\edef\biburlsetup{\the\toks0 \Urlmuskip =0mu\relax}\biburlsetup
+\xdef\meanC{\meaning\citesetup}\xdef\meanF{\meaning\bibfont}
+\endgroup
+\renewcommand*{\bibfont}{\small}\renewcommand*{\citesetup}{\biburlsetup}
+\biburlbigskip=0mu plus 2mu\relax \biburlucskip=0mu plus 1mu\relax
+\setcounter{biburllcpenalty}{100}\setcounter{biburlucpenalty}{200}\setcounter{biburlnumpenalty}{300}
+\begin{document}
+A=\resA; B=\resB; C=\resC; D=\resD; E=\resE; F=\resF; G=\resG;
+
+\texttt{\meanA}
+
+\texttt{\meanC}
+
+\texttt{\meanF}
+
+{\bibsetup\bibfont Text in the setup of the list. See \url{http://a.b/c-d/e_F9}.}
+
+After: \the\biburlbigskip, \the\biburlucskip, \the\biburlnumskip; \url{http://a.b/c-d/e_F9}.
+
+\cite{k}, \cite{m}.
+\printbibliography
+\end{document}
