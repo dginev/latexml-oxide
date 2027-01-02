@@ -1,0 +1,54 @@
+% mechanism: TeX ends the line at a penalty of -10000 or less (tex.web §829, §831) and drops the glue after it (§879):
+%          the line end parts the words. A page without lines lists a space there, a mechanism of ours, no LaTeX rule
+% witness: 1611.00685 (`for\Huge\break General`), 0804.4537, 1206.3945, 1912.12601, 0704.2522
+% oracle:  pdflatex 0 `!`; each `;` cell has its line end at the break ("one" / "two")
+% engines: rust MAIN080, MAIN1839 and Perl 0.8.8 print "onetwo" (KNOWN_PERL_ERRORS 1789)
+% status:  RED (MAIN1839) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% row:     page `a1=for General;`
+% row:     page `Contents 1 b1=one two; 2 b2=one two;`
+% row:     page `b3=b1=one two; b4=b2=one two;`
+% row:     page `c1=one two; c2=one two; c3=one two; c4=one two; c5=one two; c6=one two; c7=one, two; c8=one. Two; c9=(one) two;`
+% row:     page `d1=one x; d2=x two; d3=one “two”; d4=one[1] two;`
+% row:     page `at http://a.org/ two; d6=one two; d7=é é; d8=one two; d9=one two;`
+% row:     page `e1=one two; e2=one two; e3=one two; e4=one two; e5=one two; e6=one two; e7=one two; e8=one two;`
+% row:     page `f1=one two; f2=one two; f3=one two; f4=one two; f5=one two; f6=one – two; f7=one — two; f8=one / two; f9=one yes;`
+% row:     page `g1=http://a.org/b two; g2=http://a.org/b two; g3=one two; h1=one two; h2=one two;`
+% row:     page `h3=one two; • h4=one two; Theorem 1 h5=one two; h6=one two; h7=one two; h8=one two; Figure 1: h9=one two;`
+% row:     page `i1=Phys. Rev.; i2=A. Able, B. Best;`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\newtheorem{theorem}{Theorem}
+\def\nl{\unskip\penalty-10000 }
+\title{a1=for\Huge\break General;}
+\author{Ann Able}
+\date{}
+\begin{document}
+\maketitle
+\tableofcontents
+\section{b1=one\protect\break two;}\label{s}
+\section{b2=one\protect\linebreak two;}\label{t}
+b3=\nameref{s} b4=\nameref{t}
+
+c1=one\break two; c2=one\linebreak two; c3=one\linebreak[4]two; c4=one\penalty-10000 two; c5=one\penalty-20000 two;
+c6=one \nl two; c7=one,\break two; c8=one.\linebreak Two; c9=(one)\break two;
+
+d1=one\break $x$; d2=$x$\linebreak two; d3=one\break ``two''; d4=one\cite{k}\break two; d5=one\footnote{at http://a.org/}\break two;
+d6=one\label{u}\break two; d7=\'e\break\'e; d8=\mbox{one}\break two; d9=\texttt{one\break two};
+
+e1=one{\break}two; e2={\itshape one\break}two; e3=one{\itshape{\break}two}; e4=one\begingroup\break\endgroup two;
+e5=one\bgroup\break\egroup two; e6=\textbf{one\break}two; e7={\itshape one\/}\break two; e8=one\kern-1pt\break two;
+
+f1=one\break\break two; f2=one\linebreak\break two; f3=one\break\linebreak two; f4=one\break\unskip\break two; f5=one\nobreak\break two;
+f6=one --\break two; f7=one ---\linebreak two; f8=one /\break two; f9=one\linebreak\ifnum\lastpenalty=-10000 yes\fi;
+
+g1=\url{http://a.org/b}\linebreak two; g2={\tt http://a.org/b}\break two; g3=\href{http://a.org/b}{one}\break two;
+
+\parbox{3cm}{h1=one\break two;} \begin{tabular}{p{3cm}}h2=one\linebreak two;\end{tabular} \footnote{h3=one\break two;}
+\begin{itemize}\item h4=one\break two;\end{itemize}
+\begin{theorem}h5=one\linebreak two;\end{theorem}
+\begin{center}h6=one\break two;\end{center}
+\begin{figure}h7=one\break two; h8=one\linebreak two;\caption{h9=one\break two; and a caption that is long enough to be set as a paragraph, over more than one line of the page}\end{figure}
+\begin{thebibliography}{9}\bibitem{k} i1=Phys.\linebreak Rev.; i2=A. Able,\break B. Best;\end{thebibliography}
+\end{document}

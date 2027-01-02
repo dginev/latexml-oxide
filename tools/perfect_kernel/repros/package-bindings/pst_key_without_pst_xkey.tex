@@ -1,0 +1,17 @@
+% mechanism: control of pst_key_beside_todays_pstricks: where no pst-xkey stands (no pstricks, or a paper's own old one),
+%          pst-key.tex is read as it is, with its own `\psset`, `\setkeys` and list of the keys left over
+% oracle:  pdflatex 0 `!`: "A3. B7. CX. Dother=3."
+% engines: rust MAIN1845: the same
+% status:  GREEN (control)
+% preload: ar5iv.sty
+% requires: pst-key.tex
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A3. B7. CX. Dother=3.`
+\documentclass{article}
+\input pst-key
+\makeatletter
+\define@key{psset}{foo}[7]{\def\foo{#1}}\define@key{fam}{bar}{\def\foo{#1}}
+\begin{document}
+\psset{foo=3}A\foo. \psset{foo}B\foo. \setkeys[\rest]{fam}{bar=X,other=3}C\foo. D\rest.
+\end{document}

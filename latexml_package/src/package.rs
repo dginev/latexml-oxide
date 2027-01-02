@@ -420,6 +420,7 @@ pub mod psfrag_sty;
 pub mod pslatex_sty;
 pub mod pspicture_sty;
 pub mod pst_grad_sty;
+pub mod pst_key_sty;
 pub mod pst_node_sty;
 pub mod pst_node_tex;
 pub mod pstricks_sty;
