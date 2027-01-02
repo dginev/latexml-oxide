@@ -498,7 +498,7 @@ fn call_tokens(mut call: Vec<Token>, only: bool) -> Tokens {
     if only {
       call.extend(item_only(&inner));
     } else {
-      call.extend(cs_group("\\lx@frontmatter@item", &[&inner]));
+      call.extend(cs_group(NAME_ITEM, &[&inner]));
     }
   }
   call.push(T_END!());
@@ -940,6 +940,9 @@ pub(super) fn event_run_at(
   };
   Some((tokens, (from, run_end), balanced_end, read_on))
 }
+
+/// The call a name or an item's tokens are written in, as Perl's `\lx@frontmatter@item` reads them.
+const NAME_ITEM: &str = "\\lx@frontmatter@item";
 
 /// A note's footnote step, as the title block digests it (`frontmatter_fields.rs`): a creator's notes written apart take
 /// theirs beside its name ([`note_steps`]), a note before a mark its name prints past it in the name's tokens ([`block_names`]).
@@ -3112,7 +3115,7 @@ fn item_call(
         Some((_, Some(tokens))) if listed => Ok(annotate_now(
           "ltx:contact",
           &keys,
-          &cs_group("\\lx@frontmatter@item", &[tokens]),
+          &cs_group(NAME_ITEM, &[tokens]),
         )),
         Some((_, Some(tokens))) => Ok(wrap(tokens)),
         Some(_) => Ok(wrap(&by_text(Some("call: no run holds it"), &assoc.text))),
@@ -3701,7 +3704,7 @@ fn declarations(
           .collect()
       };
       // (a call run where the emitter writes it: in a name's run, or as the step of a mark no name writes)
-      let written = |(from, to): (usize, usize)| {
+      let written = |(from, to): (usize, usize), call: &[Token]| {
         members.iter().any(|i| {
           name_runs
             .get(i)
@@ -3710,7 +3713,9 @@ fn declarations(
               .iter()
               .filter_map(|&after| steps.get(&(*i, after)))
               .flatten()
-              .any(|(at, step)| *at == from && step.first() == Some(&T_CS!(TITLE_MARK_STEP)))
+              .any(|(at, step)| {
+                *at == from && step.windows(call.len().max(1)).any(|run| run == call)
+              })
         })
       };
       let spanned: Vec<&Event> = declarations.iter().filter(|e| e.span.is_some()).collect();
@@ -3724,7 +3729,7 @@ fn declarations(
         if event
           .span
           .and_then(|(start, end)| Some((at(start)?, at(end)?)))
-          .is_some_and(|call| written(call) && runs_in_place(block, event, call))
+          .is_some_and(|call| written(call, span) && runs_in_place(block, event, call))
         {
           DebugFeature!(
             "frontmatter",
@@ -3780,7 +3785,15 @@ fn runs_in_place(block: &AuthorBlock, declaration: &Event, (from, to): (usize, u
     let at = |p: u16| usize::from(p).checked_sub(block.range.0);
     e.span.and_then(|(s, t)| Some((at(s)?, at(t)?)))
   };
-  if !(events.iter().filter_map(span_at)).any(|(s, t)| s < to && from < t) {
+  // (a mark or a note its cover joins, or a name of its own: the `\small` a name's run opens with prints none)
+  let prints = events.iter().any(|e| {
+    span_at(e).is_some_and(|(s, t)| match e.kind {
+      EventKind::Name => from <= s && t <= to,
+      EventKind::Mark | EventKind::Note | EventKind::Contact => s < to && from < t,
+      _ => false,
+    })
+  });
+  if !prints {
     return false;
   }
   let tokens = block.read_tokens().unlist_ref();
@@ -6950,7 +6963,7 @@ pub(in crate::base_utilities) fn emit_commands(commands: &mut Vec<RawFrontmatter
         name.extend(cites);
         name
       });
-      let item = cs_group("\\lx@frontmatter@item", &[&name]);
+      let item = cs_group(NAME_ITEM, &[&name]);
       let step = |after: bool| {
         steps
           .get(&(i, after))
