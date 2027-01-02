@@ -1,0 +1,26 @@
+% mechanism: the first `]` ends a `[short]` (latex.ltx:17391) and may leave an option open; TeX's write expands what the
+%   option holds (latex.ltx:9547-9556), however long that is: 1500 words, 1000 steps or 5000 copies are no endless loop
+% witness: none (second review of LISTCOPYCLEAN)
+% oracle:  pdflatex 0 `!`; the captions print "k", the text after them "After words."
+% engines: 0.8.0 5 errors, 2 warnings; rust MAIN1822 = 6 errors; LISTCOPYCLEANr1 = Fatal:Timeout:ReadBudget, the text lost
+% status:  RED (MAIN1822, LISTCOPYCLEANr1) -> GREEN (LISTCOPYCLEAN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>On</toccaption>`
+% row:     has `<toccaption><tag close=" ">2</tag>On</toccaption>`
+% row:     has `<toccaption><tag close=" ">3</tag>On</toccaption>`
+% row:     has `After words.</p>`
+\documentclass{article}
+\newcommand{\opt}[2][d]{(#1,#2)}
+\ExplSyntaxOn
+\cs_new:Npn\steps#1{\int_step_function:nN{#1}\use_none:n}
+\cs_new:Npn\many#1{\prg_replicate:nn{#1}{word~}}
+\cs_new_protected:Npn\setpara#1{\tl_gset:Nx\para{\prg_replicate:nn{#1}{word~}}}
+\ExplSyntaxOff
+\setpara{1500}
+\begin{document}
+\begin{figure}x\caption[On \opt[\para]{k}]{Long}\end{figure}
+\begin{figure}x\caption[On \opt[\steps{1000}]{k}]{Long}\end{figure}
+\begin{figure}x\caption[On \opt[\many{5000}]{k}]{Long}\end{figure}
+After words.
+\end{document}

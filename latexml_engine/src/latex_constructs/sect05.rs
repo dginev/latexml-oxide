@@ -1292,14 +1292,14 @@ pub(crate) fn load() -> Result<()> {
         meanings.push((key, meaning));
       }
     }
-    REPLAY_CAPTURED.with(|c| *c.borrow_mut() = meanings);
+    REPLAY_CAPTURED.set(Some(meanings));
   });
   // the end of a replayed begin code, in the body's own group: what it bound in its plain groups, new or changed
   // (`replay_class_begin_code`)
   DefPrimitive!("\\lx@replay@capture@changes", {
     let base = lookup_int("lx_replay_body_depth").max(0) as usize;
     let meanings = top_group_frames_meanings((get_frame_depth() + 1).saturating_sub(base));
-    REPLAY_CAPTURED.with(|c| *c.borrow_mut() = meanings);
+    REPLAY_CAPTURED.set(Some(meanings));
     replay_boxes::body_starts_here()
   });
   // the replay group's inert frontmatter: each entry point a local no-op taking the same arguments
@@ -1413,6 +1413,9 @@ pub(crate) fn load() -> Result<()> {
   });
   DefPrimitive!("\\lx@title@page@beside", {
     title_page_reading::note_beside_block();
+  });
+  DefPrimitive!("\\lx@title@page@footnote@mark", {
+    title_page_reading::note_footnote_mark()?;
   });
   DefMacro!("\\lx@title@page@field", sub[_args] { Ok(title_page_reading::title_read()) });
   // `\lx@captured@stores` nulls, inside the deposit group, every store K11
@@ -1541,7 +1544,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\lx@deposit@maketitle", {
     // (what the document gave the raw setters before this title page: the check's third source, read in this state)
     digest_raw_setter_calls()?;
-    note_title_block()?;
+    let footnote_mark = note_title_block()?;
     // What the class's title page prints, decided by TeX: the speculative sentinel runs (frontmatter_stores.rs
     // `before_title_page_runs`), made in the state the deposit and the replay below meet.
     crate::frontmatter_stores::before_title_page_runs()?;
@@ -1664,6 +1667,9 @@ pub(crate) fn load() -> Result<()> {
         inserts.extend(body_inserts);
         if typesets_content(&body) {
           out.push(body);
+        }
+        if let Some(mark) = footnote_mark {
+          keep_the_footnote_mark(&mark)?;
         }
       }
     }
@@ -3374,9 +3380,9 @@ fn skip_no_op_argument(body: &[Token], mut i: usize, p: &Parameter) -> usize {
 }
 
 thread_local! {
-  /// The local definitions a replayed class setter made (`\lx@replay@capture`), for [`replay_class_setter`].
-  static REPLAY_CAPTURED: RefCell<Vec<(SymStr, Stored)>> =
-    const { RefCell::new(Vec::new()) };
+  /// The local definitions a replayed class setter made (`\lx@replay@capture`), for [`replay_class_setter`]; `None`
+  /// where the replayed code has not reached its end.
+  static REPLAY_CAPTURED: RefCell<Option<Vec<(SymStr, Stored)>>> = const { RefCell::new(None) };
   /// The stores the replayed setter's own body defines (`defined_stores`), for `\lx@replay@capture`.
   static REPLAY_BODY_STORES: RefCell<Vec<SymStr>> =
     const { RefCell::new(Vec::new()) };
@@ -3388,7 +3394,7 @@ thread_local! {
 /// `REPLAY_BODY_STORES`, `REPLAY_HELPER`, `KERNEL_TITLE_DEFS`, `cited_title::BLOCK_RUN`)
 /// so persistent workers and `arena::reset()` never retain stale definitions or `SymStr`s.
 pub(super) fn reset_conversion_caches() {
-  REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
+  REPLAY_CAPTURED.set(None);
   REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
   REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
   replay_boxes::reset();
@@ -3836,7 +3842,7 @@ fn replay_dropped_class_code(
   impl Drop for ReplayBuffersGuard {
     fn drop(&mut self) {
       REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
-      REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
+      REPLAY_CAPTURED.set(None);
       REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
     }
   }
@@ -3869,18 +3875,28 @@ fn replay_dropped_class_code(
   let lock_values: Vec<Option<Stored>> = lock_keys.iter().map(|k| lookup_value(k)).collect();
   let dropped_meaning = lookup_meaning(&dropped);
   let depth = get_frame_depth();
+  // (the replay's groups: a begin code's run stands in one more, below)
+  let groups = if begin_code { 3 } else { 2 };
   // the body's own group, inside the replay's (`\lx@replay@capture@changes`)
-  AssignValue!("lx_replay_body_depth" => Stored::Int(depth as i64 + 2), Some(Scope::Global));
+  AssignValue!("lx_replay_body_depth" => Stored::Int((depth + groups) as i64), Some(Scope::Global));
   AssignValue!("lx_replaying_class_setter" => true, Some(Scope::Global));
   let hold = util::logger::DiagnosticsHold::begin();
   let journal = begin_assignment_journal();
   let list_ids = list_id_counters();
   let start = TitleRunStart::take();
+  // A begin code that takes the environment's body (environ.sty:55-84 `\Collect@Body`; vc.cls:138, 2405.19056) finds
+  // none here, runs an `\end` and closes its groups: with this one of the replay's the run ends, before the document's.
+  if begin_code {
+    bgroup();
+  }
   // The class's code, read as the class's: a `\def\author…` the body makes stays refused (state.rs
   // `install_definition`), not a document override.
   let result = with_origin(DefinitionOrigin::File, || digest(Tokens::new(replay)));
-  let ran_away = start.ran_away(result.is_err())?;
-  let left_open = get_frame_depth().saturating_sub(depth + 2);
+  // (it is the environment's begin where it reached its end, `\lx@replay@capture@changes`, without an error)
+  let reached = !begin_code || REPLAY_CAPTURED.with_borrow(Option::is_some);
+  let taken_back = begin_code && (!reached || hold.errors_raised() > 0);
+  let ran_away = start.ends(result.is_err(), taken_back)?;
+  let left_open = get_frame_depth().saturating_sub(depth + groups);
   // A body that read past the replay's closing brace, or opened a `\begingroup`, an environment or a mode switch
   // (minipage) it does not close, leaves groups open: each is closed whatever its kind (a setter has no reason to
   // leave one), and with the replay's own group its bindings end (`\lx@replay@inert`, the gobbled notes). Closed in a
@@ -3914,7 +3930,7 @@ fn replay_dropped_class_code(
     if begin_code || name == "abstract" {
       refilled = replay_boxes::refilled(&journal, begin_code);
     }
-    if ran_away || (result.is_ok() && hold.errors_raised() > 0) {
+    if ran_away || (result.is_ok() && (!reached || hold.errors_raised() > 0)) {
       undone = journal.rollback();
       if undone {
         refilled.clear();
@@ -3936,7 +3952,7 @@ fn replay_dropped_class_code(
   // document prints (2603.21941, 2312.06150, 2011.02318: "I, \authorname, declare…"), revtex4.cls's `\@author@def`
   // `\@booleanfalse\collaboration@sw` (`\let`), which its `\affiliation` tests (qm2008_abs.cls, snp.cls, jasatex.cls:
   // 0805.2253, 0806.0481, 0805.4759). Meanings only; none of an erring or unbalanced replay.
-  let captured = REPLAY_CAPTURED.with(|c| std::mem::take(&mut *c.borrow_mut()));
+  let captured = REPLAY_CAPTURED.take().unwrap_or_default();
   let mut held: Vec<SymStr> = Vec::new();
   if result.is_ok() && hold.errors_raised() == 0 && unbalanced == 0 {
     for (key, meaning) in captured {
@@ -4043,6 +4059,13 @@ fn replay_dropped_class_code(
         "The refused {subject}'s replay raised {errors} error(s): its diagnostics and assignments were undone"
       )
     );
+  } else if !reached && undone {
+    hold.discard();
+    Info!(
+      "ignore",
+      s!("\\{name}"),
+      s!("The refused {subject}'s replay did not reach its end: its assignments were undone")
+    );
   } else {
     hold.commit();
     if errors > 0 {
@@ -4079,7 +4102,9 @@ fn replay_dropped_class_code(
       T_BEGIN!()
     }
   });
-  Ok((!ran_away && errors == 0 && unbalanced == 0).then(|| Tokens::new(reopen.collect())))
+  Ok(
+    (!ran_away && reached && errors == 0 && unbalanced == 0).then(|| Tokens::new(reopen.collect())),
+  )
 }
 
 /// The list-id counters of the levels defined now (`\c@@itemize<r>`, which each list's opening steps: Perl
@@ -5696,17 +5721,19 @@ const TITLE_BLOCK_RUNS: &str = "lx_title_block_runs";
 /// frontmatter prints (`\@settitle` emptied, the title set between rules by the `\maketitle`: 2607.12944).
 pub(super) const TITLE_BLOCK_PRINTS_TITLE: &str = "lx_title_block_prints_title";
 
-/// Notes [`TITLE_BLOCK_RUNS`] and [`TITLE_BLOCK_PRINTS_TITLE`] for the title-page runs of this `\maketitle`.
-fn note_title_block() -> Result<()> {
-  let block = if replays_class_maketitle() {
-    title_page_reading::title_page_reading()?.block
+/// Notes [`TITLE_BLOCK_RUNS`] and [`TITLE_BLOCK_PRINTS_TITLE`] for the title-page runs of this `\maketitle`, and gives the
+/// footnote mark the class's own `\maketitle` leaves in force, where it is replayed.
+fn note_title_block() -> Result<Option<title_page_reading::FootnoteMark>> {
+  let (block, mark) = if replays_class_maketitle() {
+    let reading = title_page_reading::title_page_reading()?;
+    (reading.block, reading.mark.clone())
   } else {
-    None
+    (None, None)
   };
   AssignValue!(TITLE_BLOCK_RUNS => block.is_some(), Some(Scope::Global));
   AssignValue!(TITLE_BLOCK_PRINTS_TITLE => block == Some(true), Some(Scope::Global));
   cited_title::note_title();
-  Ok(())
+  Ok(mark)
 }
 
 /// The fields read as set where one read empty turns the class's `\maketitle` from its `\@maketitle`
@@ -5722,6 +5749,33 @@ fn replay_misses_block() -> Result<bool> {
   let (tried, _) = replaying(|| digest_speculatively(replay, |_| ()));
   let missed = cited_title::take_block_run().is_none();
   Ok(tried?.is_some_and(|run| run.undone && run.read.is_some()) && missed)
+}
+
+/// The `\thefootnote` a class's `\maketitle` sets in no group of its own stays in force after it, for the body's notes
+/// (tADP2e.cls:447, 1509.06411; gOMS2e.cls:313, 1609.04982): `mark`, where it prints here what it printed there (what it
+/// calls may be local to the class's code), and prints something (fcaa.cls, 1812.09734).
+fn keep_the_footnote_mark(mark: &title_page_reading::FootnoteMark) -> Result<()> {
+  let thefootnote = T_CS!("\\thefootnote");
+  if lookup_definition_stored(&thefootnote)?.as_ref() == Some(&mark.meaning) {
+    return Ok(());
+  }
+  let in_force = || {
+    let key = meaning_key(&thefootnote);
+    assign_internal(
+      TableName::Meaning,
+      key,
+      mark.meaning.clone(),
+      Some(Scope::Local),
+    );
+  };
+  push_stack_frame(false);
+  in_force();
+  let here = title_page_reading::footnote_mark_here();
+  pop_stack_frame(false)?;
+  if here?.is_some_and(|here| here.prints == mark.prints) && mark.is_printed() {
+    in_force();
+  }
+  Ok(())
 }
 
 /// Runs the class's `\maketitle` with `run`, and gives what its `\insert`s set: its code read as the class's, so that a

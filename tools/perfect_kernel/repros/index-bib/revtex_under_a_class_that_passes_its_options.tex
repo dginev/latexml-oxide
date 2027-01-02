@@ -1,0 +1,18 @@
+% A class of the paper's own that hands its options on (`\PassOptionsToClass`, latex.ltx `\@ptionlist`) makes them
+% REVTeX's: `rmp`, by author and year, "I.A" (apsrmp4-1.rtx:115-139, :226-237).
+% oracle: pdflatex (twice), 0 `!`, the row's words
+% status: RED on MAIN1822: "Cite [1], [1, 2], part I.A."
+% row: page `Cite (Able, 2012), (Able, 2012; Baker and Car, 2014), part I.A.`
+\begin{filecontents*}[overwrite]{pass.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{pass}
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{revtex4-1}}\ProcessOptions\relax\LoadClass{revtex4-1}
+\end{filecontents*}
+\documentclass[aps,rmp]{pass}
+\begin{document}
+\section{One}\subsection{Sub}\label{u}
+Cite \cite{a}, \citep{a,b}, part \ref{u}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\end{thebibliography}
+\end{document}

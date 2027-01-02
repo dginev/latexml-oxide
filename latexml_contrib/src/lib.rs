@@ -795,6 +795,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("changes", "sty", changes_sty::load_definitions),
   ("diagrams", "tex", diagrams_tex::load_definitions),
   ("equations", "sty", equations_sty::load_definitions),
+  // (the same file under an older name, `\documentstyle[12pt,equation]`: hep-ph9407210 prints its header)
+  ("equation", "sty", equations_sty::load_definitions),
   ("eso-pic", "sty", eso_pic_sty::load_definitions),
   ("forest", "sty", forest_sty::load_definitions),
   ("harvmac", "tex", harvmac_tex::load_definitions),

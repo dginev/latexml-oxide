@@ -1,0 +1,17 @@
+% mechanism: the mark a class's `\maketitle` leaves is local to the group `\maketitle` is called in (tex.web section 283)
+% oracle:  pdflatex 0 `!`: the note in the group i, the two after it 2 and 3
+% engines: rust 0.8.0 and MAIN1820 1 2 3, no Error
+% status:  GREEN (TITLEFNMARKS)
+% row:     errors 0
+% row:     has `<note mark="i" role="footnote"`
+% row:     has `<note mark="2" role="footnote"`
+% row:     has `<note mark="3" role="footnote"`
+\documentclass{article}
+\makeatletter
+\renewcommand\maketitle{\par\begingroup\@maketitle\endgroup\setcounter{footnote}{0}\renewcommand\thefootnote{\roman{footnote}}}
+\makeatother
+\begin{document}
+\title{On Nets}\author{Ann Lee}
+{\maketitle a\footnote{1}}
+b\footnote{2} c\footnote{3}
+\end{document}

@@ -1,0 +1,38 @@
+% mechanism: the first `]` ends a `[short]` (latex.ltx:17391), in TeX too, and may leave the option of a command in it open.
+%   TeX writes that copy, where a robust command or one that looks for an option stays as it stands (latex.ltx:1249,
+%   :9547-9556); a `[` that is text (`\section{On \xx [0,1)}`) stays
+% witness: 2605.28969 (`\caption[… (\hyperref[…]{…})]{…}`, two false errors)
+% oracle:  pdflatex 0 `!` in every run while no list is printed; the captions print "1", "k", "y", "example-image", …
+% engines: 0.8.0 2 errors, 3 warnings; rust MAIN1815 = 19 errors
+% status:  RED (MAIN1815) -> GREEN (LISTCOPYCLEAN)
+% requires: natbib.sty graphicx.sty hyperref.sty xspace.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>Short (</toccaption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Cited (</toccaption>`
+% row:     has `<toccaption><tag close=" ">3</tag>On Foo (0,1),</toccaption>`
+% row:     has `<toccaption><tag close=" ">4</tag>Pic</toccaption>`
+% row:     has `<toccaption><tag close=" ">5</tag>Robust</toccaption>`
+% row:     has `<toccaption><tag close=" ">6</tag>Link</toccaption>`
+% row:     has `<toccaption><tag close=" ">7</tag>Box</toccaption>`
+% row:     has `<title><tag close=" ">2</tag>y</title> <toctitle><tag close=" ">2</tag>On Foo [0,1)</toctitle>`
+% row:     has `<title><tag close=" ">3</tag>On Foo [0,1)</title> <para `
+% row:     has `<title><tag close=" ">4</tag>On Foo [0,1) Name</title> <para `
+\documentclass{article}
+\usepackage{natbib,graphicx,hyperref,xspace}
+\newcommand{\opt}[2][d]{(#1,#2)}\newcommand{\xx}{Foo\xspace}\newcommand{\np}{Name}
+\DeclareRobustCommand{\rob}[1]{(#1)}
+\begin{document}
+\section{A}\label{a}
+\begin{figure}x\caption[Short (\hyperref[a]{1})]{Long}\end{figure}
+\begin{figure}x\caption[Cited (\cite[see \ref{a}]{k})]{Long}\end{figure}
+\begin{figure}x\caption[On \xx (0,1), \opt[x]{y}]{Long}\end{figure}
+\begin{figure}x\caption[Pic \includegraphics[width=\linewidth]{example-image}]{Long}\end{figure}
+\begin{figure}x\caption[Robust \opt[x \rob]{y}]{Long}\end{figure}
+\begin{figure}x\caption[Link \href[pdfnewwindow]{http://u.v}{t}]{Long}\end{figure}
+\begin{figure}x\caption[Box \makebox[2cm]{b}]{Long}\end{figure}
+\section[On \xx [0,1) \opt[x]{y}]{Long} T.
+\section{On \xx [0,1)} T.
+\section{On \xx [0,1) \np} T.
+\begin{thebibliography}{1}\bibitem[K(1984)]{k}K.\end{thebibliography}
+\end{document}
