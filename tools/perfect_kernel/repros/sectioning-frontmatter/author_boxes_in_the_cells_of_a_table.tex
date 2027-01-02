@@ -1,0 +1,22 @@
+% mechanism: boxes in the cells of a table, the third in a later row's `\multicolumn` cell: three columns
+% witness: 2504.14368, 2609.13477
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 two addresses exchanged, "Cat Cole" an affiliation
+% expect:  authors Ann Able | Bob Baker | Cat Cole, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 3
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <note mark="∗" role="footnotemark" xml:id="id1"/> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Bob Baker</personname> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="*" role="thanks" xml:id="id2">Equal.<break/>Funded.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email">cat@c.edu</contact>`
+\documentclass{article}
+\usepackage{makecell}
+\title{T}
+\author{\begin{tabular}{cc}\makecell{Ann Able$^*$\\ Univ A\\ ann@a.edu}\hspace{4em}&\hspace{4em}\makecell{Bob Baker\footnote{Equal.\\Funded.}\\ Univ B\\ bob@b.edu}\\[2em] \multicolumn{2}{c}{\makecell{Cat Cole\\ Univ C\\ cat@c.edu}}\end{tabular}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

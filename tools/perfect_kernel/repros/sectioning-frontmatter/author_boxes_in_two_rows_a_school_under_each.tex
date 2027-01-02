@@ -1,0 +1,25 @@
+% mechanism: a line below a row of boxes stands under all of them: every name of the row, none of the row before (R12)
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 one author holding the whole page
+% expect:  authors Ann Able | Bob Baker | Cat Cole | Dan Drake, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Alpha</contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Alpha</contact>`
+% row:     has `<personname>Cat Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email">cat@c.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Delta</contact>`
+% row:     has `<personname>Dan Drake</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ D</contact> <contact class="ltx_author_line" name="Email: " role="email">dan@d.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">School of Delta</contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\\ Univ A\\ ann@a.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}Bob Baker\\ Univ B\\ bob@b.edu\end{tabular}\\ School of Alpha\\[1ex]
+\begin{tabular}[t]{c}Cat Cole\\ Univ C\\ cat@c.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}Dan Drake\\ Univ D\\ dan@d.edu\end{tabular}\\ School of Delta}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

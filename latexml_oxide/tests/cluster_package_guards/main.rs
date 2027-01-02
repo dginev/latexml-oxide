@@ -475,6 +475,8 @@ mod perfect_kernel_batchaut1;
 /// AUTHGDEF: a raw `\@author` the title page prints, with no `\author` call, is the document's authors; side-by-side
 /// tabulars in it are LaTeX's `\and`.
 mod perfect_kernel_batchauthgdef;
+/// AUTHORBOXES: boxes side by side in an author block are the columns `\and` makes.
+mod perfect_kernel_batchauthorboxes;
 /// AUTHORLOCK: the document's own `\align`, and `\begin{align}` ours, where pdflatex fails.
 mod perfect_kernel_batchauthorlock;
 /// AUTOREFSELF: an autoref name whose definition names itself is not run at its targets; a reference printing it errs

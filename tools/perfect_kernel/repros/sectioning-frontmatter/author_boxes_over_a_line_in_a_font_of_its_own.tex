@@ -1,0 +1,21 @@
+% mechanism: a line below the boxes that reads as a name in a font of its own is no author
+% witness: synthetic; "LIVIA, Montreal, Canada", 2601.12493
+% oracle:  pdflatex (TL 2025) 0 errors: each address and school under its own name
+% engines: MAIN1822 "Google Brain" an author
+% expect:  authors Ann Able | Bob Baker, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id1">Google Brain</text></contact>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id2">Google Brain</text></contact>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\\ Univ A\\ ann@a.edu\end{tabular}\hspace{1cm}
+\begin{tabular}[t]{c}Bob Baker\\ Univ B\\ bob@b.edu\end{tabular}\\[1ex] \textit{Google Brain}}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

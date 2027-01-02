@@ -4,7 +4,13 @@
 % oracle:  pdflatex 0 errors, "ann@a.edu" under "Ann Able", "bob@b.edu" under "Bob Baker"
 % engines: MAIN1814 and 0.8.0 both addresses with Bob Baker
 % expect:  each address with its own name
-% status:  RED (row EMAILBESIDENAME)
+% status:  GREEN (AUTHORBOXES, `resolver/lines.rs` `box_columns`)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="*" role="thanks" xml:id="id1">One.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Bob Baker</personname> <note class="ltx_note_frontmatter ltx_thanks_note" mark="†" role="thanks" xml:id="id2">Two.</note> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ B</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@b.edu</contact>`
 \documentclass{article}
 \title{T}
 \author{\begin{tabular}[t]{c}Ann Able\thanks{One.}\\Univ A\\ann@a.edu\end{tabular}\hspace{1cm}\begin{tabular}[t]{c}Bob Baker\thanks{Two.}\\Univ B\\bob@b.edu\end{tabular}}
