@@ -309,6 +309,8 @@ fn define_hyperref_user_commands() -> Result<()> {
   hyperref_sty::define_autoref()?;
   hyperref_sty::define_autoref_names()?;
   hyperref_sty::define_pdfbookmarks()?;
+  // nameref.sty:189-192, which a paper's own title command calls (1807.06490)
+  DefMacro!("\\NR@gettitle{}", "\\def\\@currentlabelname{#1}");
   nameref_sty::define_nameref()
 }
 
