@@ -128,8 +128,8 @@ LoadDefinitions!({
         head.extend(hidden_head);
         foot.extend(hidden_foot);
       }
-      // (in the List of Tables where a caption is listed, a hidden group's for one that shows none listed: each writes
-      // its line as its box is set, longtable.sty:464-469)
+      // (in the List of Tables where a caption is listed, a hidden group's for a table that shows none listed: each
+      // writes its line with the page that prints it, longtable.sty:464-469)
       if ![&head, &body, &foot].into_iter().any(|captions| !listed_captions(captions).is_empty())
         && let (hidden_head, hidden_foot) = hidden_captions()
         && let Some(toccaption) = hidden_head.first().or(hidden_foot.first())

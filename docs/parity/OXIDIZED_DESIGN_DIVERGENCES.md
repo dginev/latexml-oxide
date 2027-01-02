@@ -25843,7 +25843,8 @@ is kept, and of a group's captions only its last, 0 warnings. Perl keeps the fir
 captions; a caption cannot sit in a tabular row, so it goes to the tabular's nearer edge (OD #1268). The HTML List
 of Tables lists the table once (its first `toccaption`), a table with no listed caption not at all (`inlist`, which
 Perl's :36 sets for every one), and one whose listed caption stands in a hidden group beside an unlisted one by that
-caption, which longtable writes as it sets the group's box.
+caption, as longtable writes its line with each later page (a one-page table has a line its PDF lacks, as its caption).
+A `\nameref` to a table with only `\caption[]{c}` no longer prints c (nameref.sty:246-249, as pdflatex).
 **Guards** guard rows of `alignment-bindings/longtable_body_caption_after_a_head_caption.tex`,
 `alignment-bindings/longtable_body_captions_each_kept.tex`, `alignment-bindings/longtable_group_captions_all_kept.tex`,
 `alignment-bindings/longtable_only_caption_in_a_hidden_group.tex`, its controls `longtable_replaced_or_unlisted_caption_stays_away_CONTROL.tex`
@@ -26703,7 +26704,8 @@ decides; 2107.13646, 2505.14566, 2002.10610; guards `ijcai_cite_shortcite_*`, `i
 ### 1225. A cover beside a printed title stands for it only when it prints the title and every author (COVER)
 
 **Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's, more than
-half of those of an author's contact or note, or an e-mail address in one, is
+half of those of an author's contact or note, or an e-mail address in one (one set in
+pieces, `{\tt ann}@x.org` or `ann$@$x.org`, is read whole), is
 classed `ltx_titlepage_before`/`_continued` (#262) by its place, so the HTML shows the title block too (`cover_order.rs`
 `settle_covers_beside_the_title`); a cover printing them all still stands. **Perl behavior**:
 LaTeXML-structure-xhtml.xsl:359 skips `ltx:title` beside any titlepage: the title, authors and date of a notice cover
