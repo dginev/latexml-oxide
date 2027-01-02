@@ -1,0 +1,23 @@
+% witness: 1212.2151 (its class of fault: a mark left open to the document's end)
+% mechanism: iopart's `\footnote[n]` sets the counter (iopart.cls:306 `\setcounter{footnote}{#1}`, TeX's number scan); the binding
+%   asked whether `n` is a number by expanding all of it, `\end{document}` included. Asked of the kernel's reader
+%   (`read_footnote_number`), `2\relax` is a number too, and the note after it is the next
+% oracle:  pdflatex with iopart.cls (not in TeX Live; 1112.1160's copy) "File ended while scanning use of \tfn", no PDF; the
+%          first line alone: the counter 2, then 3
+% engines: rust MAIN1836 = 101 errors and Fatal:TooManyErrors, the second note marked 1; perl not run
+% expect:  2 errors, the input that ended inside the mark; 1 warning, the groups open at the end; no Fatal
+% status:  RED (MAIN1836) -> GREEN (FOOTMARKSCAN)
+% row:     errors 2
+% row:     warnings 1
+% row:     has `<p>A<note mark="2" role="footnote" xml:id="footnote2"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags>two</note> B<note mark="3" role="footnote" xml:id="footnote3"><tags> <tag>3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">footnote 3</tag> </tags>three</note></p>`
+% row:     has `<p>C<note mark="(b run away&#10;\parAfter.&#10;\par" role="footnote" xml:id="footnotex1">`
+% row:     has `Note text.</note></p>`
+\documentclass{iopart}
+\newcommand\tfn[1]{\footnote[{#1}]{Note text.}}
+\begin{document}
+A\footnote[2\relax]{two} B\footnote{three}
+
+C\tfn{(b run away
+
+After.
+\end{document}

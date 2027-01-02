@@ -1,0 +1,15 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: hep-ph9602260 (`[12pt,iopfts]`), cond-mat9804132 (`epsf` as an option)
+% oracle:  iopfts.sty:480-776 read (its fonts do not load on TeX Live 2025): bold Greek, blackboard R, the AMS relations, the signs
+% engines: rust MAIN1830 12 errors
+% expect:  0 errors; the symbols of iopfts, and epsf loaded after the class as its own style
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="\boldsymbol{\alpha}+\boldsymbol{\nabla}+\mathbf{\Omega}+\mathbb{R}+{\bi x}+a\gtrsim b"`
+% row:     has `△ ▽ ◇ ▲ ▼ ◆ ★`
+\documentstyle[12pt,twoside,iopfts,epsf]{ioplppt}
+\begin{document}
+$\balpha+\bnabla+\bOmega+\Bbb{R}+{\bi x}+a\gtrsim b$ \opentri\ \opentridown\ \opendiamond\ \fulltri\ \fulltridown\ \fulldiamond\ \fullstar
+\epsfxsize=2cm E.
+\end{document}

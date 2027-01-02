@@ -329,19 +329,19 @@ LoadDefinitions!({
   DefMacro!("\\LSID{}", "\\@add@frontmatter{ltx:note}[role=lsid]{#1}");
   DefMacro!(
     "\\PACS{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=PACS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=PACS,name={PACS:~}]{#1}"
   );
   DefMacro!(
     "\\MSC{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=MSC]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=MSC,name={MSC:~}]{#1}"
   );
   DefMacro!(
     "\\JEL{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=JEL]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=JEL,name={JEL Classification:~}]{#1}"
   );
   DefMacro!(
     "\\keyword{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Keywords:~}]{#1}"
   );
   DefMacro!(
     "\\dataset{}",

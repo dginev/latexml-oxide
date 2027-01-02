@@ -1,0 +1,22 @@
+% mechanism: hyperref's commands provided on first use were defined under `\globaldefs=1`, which also kept the loader's scratch `\x`
+%   and wrote the group's own category codes back for the whole document.
+% preload: ar5iv.sty
+% witness: constructed beside 1807.06490
+% oracle:  pdflatex with hyperref loaded 0 `!`: "a_b section 1 A&B#", then a subscript, two cells and "Qd"
+% expect:  0 errors; `_`, `&` and `#` are characters inside the group alone
+% status:  RED (MAIN1830: every later `_`, `&`, `#` printed) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `a_b `
+% row:     has `A&amp;B#`
+% row:     has `tex="a_{1}"`
+% row:     has `Qd`
+% row:     count 2 `<td `
+\documentclass{article}
+\begin{document}
+\section{One}\label{s}
+{\catcode`\_=12 \catcode`\&=12 \catcode`\#=12 \ttfamily a_b \autoref{s} A&B#}
+
+Then $a_1$, \newcommand{\q}[1]{Q#1}\q{d},
+\begin{tabular}{cc}a&b\end{tabular}.
+\end{document}

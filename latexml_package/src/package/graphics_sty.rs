@@ -746,9 +746,11 @@ LoadDefinitions!({
 
   // Perl: DefMacro('\includegraphics OptionalMatch:* [][] Semiverbatim',
   //   '\@includegraphics#1[#2][#3]{#4}');
+  // `\protected` (graphics.sty:119): an `\edef` keeps it, and expl3's text functions step over it.
   DefMacro!(
     "\\includegraphics OptionalMatch:* [][] Semiverbatim",
-    "\\@includegraphics#1[#2][#3]{#4}"
+    "\\@includegraphics#1[#2][#3]{#4}",
+    protected => true
   );
 
   DefConstructor!("\\@includegraphics OptionalMatch:* [][] Semiverbatim",

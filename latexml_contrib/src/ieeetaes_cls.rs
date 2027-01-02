@@ -57,7 +57,7 @@ LoadDefinitions!({
   // IEEE-style keywords env.
   DefEnvironment!(
     "{IEEEkeywords}",
-    "<ltx:classification scheme='keywords'>#body</ltx:classification>"
+    "<ltx:classification name='Index Terms: ' scheme='keywords'>#body</ltx:classification>"
   );
   // IEEE biography envs — wrap in an appendix-style section so they
   // pass schema validation.

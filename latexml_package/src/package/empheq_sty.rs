@@ -49,13 +49,14 @@ LoadDefinitions!({
   // styling, not kept. Perl's binding (empheq.sty.ltxml) reads and drops them all, the left-hand side too.
   RawTeX!(r"\def\lx@empheq@left{}\def\lx@empheq@right{}%
     \newcount\lx@empheq@halves
-    \define@key{lx@EmphEq}{left}{\def\lx@empheq@left{#1}%
-      \ifx\lx@empheq@left\@empty\else\def\lx@empheq@left{#1\lx@empheq@close@halves}\fi}%
-    \define@key{lx@EmphEq}{right}{\def\lx@empheq@right{#1}}%
+    \def\lx@empheq@left@labels{}\def\lx@empheq@right@labels{}%
+    \define@key{lx@EmphEq}{left}{\lx@empheq@side{left}{#1}}%
+    \define@key{lx@EmphEq}{right}{\lx@empheq@side{right}{#1}}%
     \define@key{lx@EmphEq}{box}{}\define@key{lx@EmphEq}{innerbox}{}%
     \define@key{lx@EmphEq}{outerbox}{}\define@key{lx@EmphEq}{marginbox}{}%
     \def\lx@empheq@setkeys#1{\def\lx@empheq@left{}\def\lx@empheq@right{}\global\lx@empheq@halves\z@
-      \lx@empheq@no@envs\setkeys{lx@EmphEq}{#1}}%
+      \def\lx@empheq@left@labels{}\def\lx@empheq@right@labels{}%
+      \lx@empheq@no@envs\setkeys{lx@EmphEq}{#1}\lx@empheq@left@labels\lx@empheq@right@labels}%
     \def\lx@empheq@rightbox{\ifx\lx@empheq@right\@empty\else
       \lx@empheq@box{\let\lx@empheq@TeX@right\right\let\right\lx@empheq@half@right
         \let\lx@empheq@TeX@end\end\let\end\lx@empheq@half@end\lx@empheq@right}%
@@ -65,6 +66,20 @@ LoadDefinitions!({
     \def\lx@empheq@resume{\expandafter\lx@empheq@lead@next\expandafter{\lx@empheq@left}}%
     \def\lx@empheq@ov#1#2#3{\lx@empheq@setkeys{#3}\expandafter\lx@empheq@go\expandafter{\lx@empheq@left}{#1}{#2}}%
     \def\lx@empheq@peekarg#1#2{\lx@empheq@peek{#1}{{#2}}}");
+  // empheq sets `left` and `right` in a box before the display begins (empheq.sty:137, :149-174): a `\label` there is
+  // LaTeX's own, of the number around the environment (`{subequations}`'s, the section's), not row 1's. It is made
+  // before the display, once the options are read (2412.14002).
+  DefMacro!("\\lx@empheq@side{}{}", sub[(side, value)] {
+    let (mut value, labels) = take_labels(value);
+    if side.to_string() == "left" && !value.is_empty() {
+      value.push(T_CS!("\\lx@empheq@close@halves"));
+    }
+    let define = |name: String, body: Vec<Token>| {
+      Tokens!(T_CS!("\\def"), T_CS!(name), T_BEGIN!(), Tokens::new(body), T_END!())
+    };
+    Ok(Tokens!(define(s!("\\lx@empheq@{side}"), value), define(s!("\\lx@empheq@{side}@labels"), labels)))
+  });
+
   // An overloaded environment's option is a `[` that is the very next token (empheq.sty:968, :1013
   // `\MaybeMHPrecedingSpacesOff`; mhsetup.sty:125-137): after a space or a line end the bracket is the formula's
   // (`\begin{equation}⏎[t_0,\infty)\ni t`, 2205.00836, 2210.00839, 2409.00939). mathtools' `allowspaces` skips them.
@@ -255,6 +270,66 @@ LoadDefinitions!({
     \DeclareLeftDelimiter{\lceil}\DeclareRightDelimiter{\rceil}%
     \DeclareLeftDelimiter{\lparen}\DeclareRightDelimiter{\rparen}");
 });
+
+/// `value` without its `\label`s, at any brace depth, and those `\label` calls, each with its argument and cleveref's
+/// `[type]` before it. A label in an environment that stands in a group or in another one (`\parbox{…}{\begin{equation}`,
+/// an `{enumerate}` in a `{minipage}`) is that environment's and stays.
+fn take_labels(value: Tokens) -> (Vec<Token>, Vec<Token>) {
+  let value = value.unlist();
+  // where the group or bracket that begins at `from` ends
+  let past = |from: usize, close: Token| {
+    let mut depth = 0;
+    (from + 1..value.len()).find(|&at| {
+      depth += match value[at].get_catcode() {
+        Catcode::BEGIN => 1,
+        Catcode::END if depth > 0 => -1,
+        _ => return depth == 0 && value[at] == close,
+      };
+      false
+    })
+  };
+  let after_spaces = |from: usize| (from..value.len()).find(|&at| value[at] != T_SPACE!());
+  // one past the argument of the `\label` at `at`
+  let label_end = |at: usize| {
+    let mut argument = after_spaces(at + 1)?;
+    if value[argument] == T_OTHER!("[") {
+      argument = after_spaces(past(argument, T_OTHER!("]"))? + 1)?;
+    }
+    match value[argument].get_catcode() {
+      Catcode::BEGIN => Some(past(argument, T_END!())? + 1),
+      Catcode::END => None,
+      _ => Some(argument + 1),
+    }
+  };
+  let (begin, end, label) = (T_CS!("\\begin"), T_CS!("\\end"), T_CS!("\\label"));
+  let (mut kept, mut labels) = (Vec::new(), Vec::new());
+  // (an open environment: does it stand in the formula itself?)
+  let (mut depth, mut open) = (0, Vec::new());
+  let mut at = 0;
+  while at < value.len() {
+    let token = value[at];
+    if x_equals(&token, &label)
+      && (open.is_empty() || open == [true])
+      && let Some(next) = label_end(at)
+    {
+      labels.extend_from_slice(&value[at..next]);
+      at = next;
+      continue;
+    }
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth -= 1,
+      _ if token == begin => open.push(depth == 0),
+      _ if token == end => {
+        open.pop();
+      },
+      _ => {},
+    }
+    kept.push(token);
+    at += 1;
+  }
+  (kept, labels)
+}
 
 /// How many `\left`s of `left=` wait for their `\right` in `right=`.
 fn open_halves() -> i64 {

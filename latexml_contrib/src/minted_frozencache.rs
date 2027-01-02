@@ -542,6 +542,39 @@ fn find_body<'a>(cache: &'a CacheData, code: &str, gobble: Gobble) -> Option<&'a
   (!body.passes_tex).then_some(body)
 }
 
+/// The columns cut from `code`, whose `escapeinside` is `pair`, as the cache shows them: those of the one minted
+/// ([`Gobble`]) whose layout holds the code without its escapes' delimiters, as Pygments writes an escape
+/// (pygments/formatters/latex.py `LatexEmbeddedLexer`). `None` when neither or both do.
+pub fn cached_gobble(
+  code: &str,
+  style: &str,
+  gobble: Gobble,
+  (left, right): (char, char),
+) -> Option<usize> {
+  if gobble.minted2 == gobble.minted3 {
+    return None;
+  }
+  let cache = load_cache(style)?;
+  let held = |columns: usize, minted3: bool| {
+    let mut rest = normalize_source(code, columns);
+    let mut plain = String::new();
+    while let Some((before, after)) = rest.split_once(left)
+      && let Some((escape, after)) = after.split_once(right)
+    {
+      plain.extend([before, escape]);
+      rest = after.to_string();
+    }
+    plain.push_str(&rest);
+    (cache.by_plaincode.get(&normalize_source(&plain, 0)))
+      .is_some_and(|bodies| bodies.iter().any(|body| body.minted3 == minted3))
+  };
+  match (held(gobble.minted2, false), held(gobble.minted3, true)) {
+    (true, false) => Some(gobble.minted2),
+    (false, true) => Some(gobble.minted3),
+    _ => None,
+  }
+}
+
 /// True when the current document's cache holds the style `style`.
 pub fn cache_available(style: &str) -> bool { load_cache(style).is_some() }
 

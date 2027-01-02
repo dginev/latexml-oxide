@@ -1,0 +1,33 @@
+% mechanism: under minted an escape's opening character whose close does not stand before the next string or comment, or in a
+%            comment before its end, is code and printed; an empty pair prints nothing (pygments/formatters/latex.py
+%            `_find_safe_escape_tokens`, `_find_escape_tokens`, `format_unencoded`).
+% witness: 2507.09063 (a shell pipe under `escapeinside=||`, 8 Errors), 1807.03757 (`~`, 1)
+% oracle:  pygmentize 2.19.2 `-f latex -O escapeinside=…`: A `grep x` after a printed `|`, `; echo "S_d"  echo "F"`; B the `@`
+%          of an address; C the `!` of a comment; D `@Override`, both lines' `@` code; E one escape, in a string none.
+%          pdflatex of TeX Live 2025 needs the minted program
+% engines: rust MAIN1827 and MAIN080 drop the character, or read TeX to the next one: 2 Errors, "a -e "b_c"  grep x"
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     page `A a -e "b_c" | grep x; echo "S_d" echo "F"`
+% row:     page `B user@host.org`
+% row:     page `// use it! a_b C c_d;`
+% row:     page `@Override "a@b" int f() // c D d and me@home`
+% row:     has `<text font="typewriter bold" xml:id="lstnumberx4.3">C</text>`
+% row:     has `>D</text>`
+\documentclass{article}
+\usepackage{minted}
+\begin{document}
+\begin{minted}[escapeinside=||]{bash}
+A a -e "b_c" | grep x; echo "S_d" || echo "F"
+\end{minted}
+\begin{minted}[escapeinside=@@]{text}
+B user@host.org
+\end{minted}
+\begin{minted}[escapeinside=!!]{c}
+// use it!
+a_b !\textbf{C}! c_d;
+\end{minted}
+\begin{minted}[escapeinside=@@]{java}
+@Override "a@b" int f() // c @\textbf{D}@ d and me@home
+\end{minted}
+\end{document}

@@ -1,0 +1,16 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: hep-ph9602260 (`\review{…}[…]`); constructed (a bracket inside both)
+% oracle:  pdflatex on the style itself 0 `!`: title "Long [x] end", running title "[S] t"; ioplppt.sty:363-367
+% expect:  0 errors; the option after the title is the short title
+% status:  RED (MAIN1830: the option printed as text) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title>Long [x] end</title>`
+% row:     has `<toctitle>[S] t</toctitle>`
+\documentstyle{ioplppt}
+\begin{document}
+\title{Long {[x]} end}[{[S]} t]
+\author{A One}\address{Here}
+\maketitle
+Body.
+\end{document}

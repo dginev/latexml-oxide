@@ -26,7 +26,7 @@ LoadDefinitions!({
   DefMacro!("\\DOI{}", "\\@add@frontmatter{ltx:note}[role=doi]{#1}");
   DefMacro!(
     "\\msc{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=MSC]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=MSC,name={MSC 2020:~}]{#1}"
   );
   // (`\authors[short]{full}`, as the class's own fields: cimart.cls:146-163)
   Let!("\\lx@cim@authors", "\\authors");

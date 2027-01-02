@@ -1,0 +1,28 @@
+% mechanism: minted 2 gives Pygments the code with its `gobble` and its `escapeinside`, and Pygments' gobble filter meets the
+%            escape's lexer: the code is not cut. Our version is the cache's layout, not the TeX tree's minted (version 3)
+%            (minted_frozencache.rs `cached_gobble`).
+% witness: 2406.07944 (22 Errors), 2106.02623 (11), 2310.00205 (15)
+% oracle:  the shipped cache, what minted 2 prints: `@@ s3_pkt c_n` whole under the pair; without a pair (B) cut
+% engines: rust MAIN1827 cuts two columns of the code under the pair, and the escape with them: 2 Errors
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% requires: minted.sty fvextra.sty
+% folder:  minted2_cache_under_escapes
+% row:     errors 0
+% row:     page `@@ s3_pkt c_n @@ s_t`
+% row:     page `int b;`
+% row:     has `<ref labelref="LABEL:x"/>`
+\documentclass{article}
+\usepackage[frozencache,cachedir=minted2_cache_under_escapes]{minted}
+\begin{document}
+\begin{minted}[escapeinside=||,gobble=2]{diff}
+|\label{x}|
+@@ s3_pkt c_n
+|\label{y}|
+@@ s_t
+\end{minted}
+\begin{minted}[gobble=2]{c}
+B int b;
+\end{minted}
+Line \ref{x}.
+\end{document}

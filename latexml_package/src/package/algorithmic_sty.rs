@@ -46,7 +46,8 @@ LoadDefinitions!({
   // is `\@centercr`'s, so a raw `\centering` inside the environment breaks its lines the same way. Repro
   // list-structure/algorithmic_line_break; guard `perfect_kernel_batch59::algorithmic_line_break`.
   DefMacro!("\\lx@algorithmic@centercr",
-    r"\ifhmode\unskip\else\@nolnerr\fi\lx@algorithmic@break\@ifstar\lx@algorithmic@xcentercr\lx@algorithmic@xcentercr");
+    r"\ifhmode\unskip\else\@nolnerr\fi\lx@algorithmic@break\@ifstar\lx@algorithmic@xcentercr\lx@algorithmic@xcentercr",
+    protected => true); // as `\@centercr`, latex.ltx:15402
   DefMacro!("\\lx@algorithmic@xcentercr", r"\@ifnextchar[\lx@algorithmic@icentercr\ignorespaces");
   DefMacro!("\\lx@algorithmic@icentercr[]", r"\ignorespaces");
   // Only where a line can break: `\\` between lines (no `\STATE` open, as when algpseudocode's `\State` is used

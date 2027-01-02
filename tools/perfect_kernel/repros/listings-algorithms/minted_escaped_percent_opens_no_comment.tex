@@ -1,0 +1,18 @@
+% mechanism: in a language with control sequences a backslash and the character after it are one (Pygments' `TexLexer`), so the
+%            `\%` of an escape's text opens no comment that would take its close (`LstContext::opens`, listings_sty.rs).
+% witness: none known; a review's shape
+% oracle:  Pygments 2.19.2 `-l tex`: the first and the third escape run; `\\% z|` in the second is a comment: two bars printed
+% engines: rust MAIN1834: 1 Error, the third escape printed as code; SINGLES19 before this: `|\textbf{50\%}|` as code
+% status:  RED (SINGLES19 a6dd8486c) -> GREEN (SINGLES19, round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     page `\foo 50% \foo |y\\% z| \foo60%bar`
+\documentclass{article}
+\usepackage{minted}
+\begin{document}
+\begin{minted}[escapeinside=||]{tex}
+\foo |\textbf{50\%}|
+\foo |y\\% z|
+\foo|\textbf{60\%}|bar
+\end{minted}
+\end{document}

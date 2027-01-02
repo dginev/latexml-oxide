@@ -86,10 +86,12 @@ LoadDefinitions!({
   // so later packages' chunks and the document's own `\AtBeginDocument` code run after it, as in LaTeX.
   // KNOWN_PERL_ERRORS #519; guards `perfect_kernel_batch63::{preamble_ref_redefinition_reset_at_begin_document,
   // begin_document_ref_redefinition_survives_nameref}`.
+  // Only where nameref counts as loaded then, not where a class's binding borrowed it (jhep_cls.rs; 0708.0971, 1201.4392).
   Let!("\\lx@nameref@Ref", "\\Ref");
   RawTeX!(
-    r"\def\lx@nameref@reset{\let\ref\lx@kernel@ref\expandafter\let\csname ref \endcsname\lx@kernel@ref@
-\let\pageref\lx@kernel@ref\let\Ref\lx@nameref@Ref}"
+    r"\def\lx@nameref@reset{\@ifpackageloaded{nameref}{\let\ref\lx@kernel@ref
+\expandafter\let\csname ref \endcsname\lx@kernel@ref@
+\let\pageref\lx@kernel@ref\let\Ref\lx@nameref@Ref}{}}"
   );
   if lookup_definition(&T_CS!("\\AddToHook"))?.is_some() {
     RawTeX!(r"\AddToHook{begindocument}[nameref]{\lx@nameref@reset}");
