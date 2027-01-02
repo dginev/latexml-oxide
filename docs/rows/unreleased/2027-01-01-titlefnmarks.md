@@ -5,10 +5,17 @@ v0.8.2:
   - TITLEFNMARKSEMPTY — [frontmatter] a class whose `\maketitle` ends with `\let\thefootnote\relax` or `\def\thefootnote{}`
     (fcaa.cls: 1812.09734, no notes; dgruyter_NEW.sty: 2103.02282, 7 notes): the PDF's body notes have no mark, ours stay
     1, 2, 3. To be ruled on. Control `sectioning-frontmatter/class_maketitle_mark_that_prints_nothing_keeps_the_numbers_CONTROL.tex`; 1
-  - TITLEFNMARKSFIELDDEP — [frontmatter] a class's `\maketitle` that restores `\thefootnote` only where a title field is not
-    empty: our replay reads the fields empty, sees no change and keeps the old mark (the other direction is cured). Minimal
-    input: `\ifx\@author\@empty\else\renewcommand\thefootnote{\roman{footnote}}\fi` as its last line (also under
-    `\ifx\@thanks\@empty`). None of 1,468 classes; 1
+  - TITLEFNMARKSHELPER — [frontmatter] a class's `\maketitle` leaves a mark that calls a helper, symbols or a switch local to it: we
+    carry the mark alone, and not where it prints something else outside, so the notes keep the number of before. pdflatex (i), ours
+    1: `\def\form{\roman}\renewcommand\thefootnote{(\form{footnote})}`; `†`, ours 1: `\thefootnote` tests `\@thanks`, which
+    `\maketitle` leaves set. Green guard of today's state: `class_maketitle_mark_that_reads_what_is_local_is_not_carried.tex`. No paper
+    known; 1
+  - TITLEFNMARKSHELPERONLY — [frontmatter] a class's `\maketitle` changes a helper of an unchanged `\thefootnote`, and the body keeps
+    the old mark: `\def\fnform{\arabic}\def\thefootnote{\fnform{footnote}}`, `\maketitle` ends `\def\fnform{\roman}`: pdflatex i,
+    ours 1. No paper known; 1
+  - TITLEFNMARKSSECOND — [frontmatter] a second `\maketitle` of a class that keeps its fields (no `\@maketitle`, `\@title` or `\@thanks`
+    after our first): a mark that tests `\@thanks` or `\@author` there takes the empty branch. Trigger:
+    `class_maketitle_mark_the_papers_own_fields_decide.tex` with its `\author` given once. No paper known; 1
   - TITLEFNMARKSGATE — [frontmatter] araya.cls:163 `\@ifundefined{theabstract}{}{\abscontent}`: the vocabulary check
     (`body_vocabulary_is_defined`, `sect05.rs`) reads the branch TeX does not take, so the `\maketitle` is not replayed and
     its notes stay symbols, 4 Errors (2508.16877); 1
@@ -18,5 +25,6 @@ v0.8.2:
 ## Closes
 
 - VCLSABSTRACT — a refused begin code that collects the environment's body is not replayed (`collects_the_body`, `sect05.rs`).
-- MAKETITLETHEFOOTNOTE, TITLEFNMARKS — the footnote mark a class's refused `\maketitle` ends with stays in force
-  (`keep_the_footnote_mark`, `sect05.rs`; OD 1632); left: the rows above, and a mark in math (row MFMATHMARK).
+- MAKETITLETHEFOOTNOTE, TITLEFNMARKS, TITLEFNMARKSFIELDDEP — the footnote mark a class's refused `\maketitle` ends with, its
+  title fields the paper's, stays in force (`keep_the_footnote_mark`, `sect05.rs`; OD 1632); left: the rows above, and a mark
+  in math (row MFMATHMARK).

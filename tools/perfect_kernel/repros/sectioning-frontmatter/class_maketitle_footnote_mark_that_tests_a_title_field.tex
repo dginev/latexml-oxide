@@ -1,5 +1,5 @@
 % mechanism: our replay of a class's `\maketitle` reads the title fields as empty, a state TeX never sees; a mark that hangs on a field
-%   is read from a run with the fields set. The empty field here would give A B C.
+%   is read from a run with the paper's own fields. The empty field here would give A B C.
 % oracle:  pdflatex 0 `!`: i ii iii
 % engines: rust 0.8.0 and MAIN1820 1 2 3, no Error
 % status:  GREEN (TITLEFNMARKS)

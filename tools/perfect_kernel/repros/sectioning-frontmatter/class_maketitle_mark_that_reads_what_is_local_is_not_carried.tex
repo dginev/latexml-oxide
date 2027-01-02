@@ -1,0 +1,39 @@
+% mechanism: what a class's `\maketitle` sets in no group is in force after it (tex.web section 281), the mark and what the mark calls. We
+%   carry the mark alone, so only one that prints the same outside, for notes 1, 2 and 10: here its helper, its symbols
+%   (alike for note 1, or up to note 9) or its switch stay behind, and the numbers or the mark of before stay.
+% oracle:  pdflatex 0 `!`: (i) (ii), (i) (ii), (1) (2), [1] [2], * **, #, * †
+% engines: rust 0.8.0 and MAIN1826 as here; the first version of TITLEFNMARKS 2 Errors, `(footnote)`, `\fnstyle1`, `[\savedfn]`
+% status:  GREEN (TITLEFNMARKS; a no-regression guard: green on MAIN1826)
+% row:     errors 0
+% row:     count 5 `<note mark="1" role="footnote" xml:id="footnote1`
+% row:     count 5 `<note mark="2" role="footnote" xml:id="footnote2`
+% row:     has `<note mark="1" role="footnote" xml:id="footnote1e"> <tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>K</note>`
+% row:     count 1 `<note mark="*" role="footnote"`
+% row:     count 1 `<note mark="†" role="footnote"`
+\documentclass{article}
+\makeatletter
+\def\form{\arabic}
+\def\longsymbols#1{\ifcase#1\or *\or 2\or 3\or 4\or 5\or 6\or 7\or 8\or 9\or\#\fi}
+\newif\iftitling
+\renewcommand\maketitle{\par\begingroup\@maketitle\endgroup\setcounter{footnote}{0}%
+  \ifcase\case\or
+    \def\fnform{\roman}\renewcommand\thefootnote{(\fnform{footnote})}% a helper of its own
+  \or\def\form{\roman}\renewcommand\thefootnote{(\form{footnote})}% one that means something else outside
+  \or\newcommand\fnstyle[1]{(##1)}\renewcommand\thefootnote{\fnstyle{\arabic{footnote}}}%
+  \or\let\savedfn\thefootnote\def\thefootnote{[\savedfn]}% the old mark saved
+  \or\def\@fnsymbol##1{\ifcase##1\or *\or **\or ***\fi}\renewcommand\thefootnote{\fnsymbol{footnote}}% alike for note 1 alone
+  \or\let\@fnsymbol\longsymbols\renewcommand\thefootnote{\fnsymbol{footnote}}\setcounter{footnote}{9}%
+  \or\titlingtrue\renewcommand\thefootnote{\iftitling\fnsymbol{footnote}\else\arabic{footnote}\fi}% a switch
+  \fi}
+\makeatother
+\newcommand\paper[1]{\def\case{#1}\maketitle}
+\title{On Nets}\author{Ann Lee}
+\begin{document}
+{\paper1 a\footnote{A} b\footnote{B}}
+{\paper2 a\footnote{C} b\footnote{D}}
+{\paper3 a\footnote{E} b\footnote{F}}
+{\paper4 a\footnote{G} b\footnote{H}}
+{\paper5 a\footnote{I} b\footnote{J}}
+{\paper6 a\footnote{K}}
+{\renewcommand\thefootnote{\fnsymbol{footnote}}\paper7 a\footnote{L} b\footnote{M}}
+\end{document}
