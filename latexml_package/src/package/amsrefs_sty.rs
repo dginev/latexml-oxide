@@ -70,7 +70,7 @@ LoadDefinitions!({
   // and builds the `<ltx:bibentry>` XML.
   DefMacro!("\\bib{}{}{}", sub[args] {
     use latexml_engine::bibtex::{
-      AMSREFS_AUX, AMSREFS_PROBLEM, BibEntry, NAME_INVERTED, amsrefs_name_as_bibtex, amsrefs_name_is_inverted,
+      AMSREFS_AUX, AMSREFS_PROBLEM, BibEntry, amsrefs_name_as_bibtex, amsrefs_name_is_inverted,
       parse_amsrefs_keyvals, register_entry,
     };
     let key = if args[0].is_some() { args[0].to_string() } else { String::new() };
@@ -81,7 +81,7 @@ LoadDefinitions!({
     // that string is what the `<ltx:bib-data>` BibTeX dump reproduces verbatim.
     // `untex` re-inserts the separator at the letter boundary.
     let raw_kv = if args[2].is_some() {
-      args[2].clone().owned_tokens().unwrap_or_default().untex()
+      key_list_source(args[2].clone().owned_tokens().unwrap_or_default())
     } else { String::new() };
     let mut entry = BibEntry::new(key.clone(), entry_type);
     let mut problems: Vec<String> = Vec::new();
@@ -89,7 +89,7 @@ LoadDefinitions!({
     for (field, value) in parse_amsrefs_keyvals(&raw_kv) {
       if field == AMSREFS_AUX {
         if name.take().is_some_and(|name| amsrefs_name_is_inverted(&name, &value)) {
-          entry.add_raw_field(NAME_INVERTED, "yes");
+          entry.invert_last_raw_field();
         }
       } else if field != AMSREFS_PROBLEM {
         // the keys of names (amsrefs.sty:223-225)
@@ -351,6 +351,23 @@ LoadDefinitions!({
   DefConstructor!("\\ndash", "\u{2013}"); // EN DASH
   DefConstructor!("\\mdash", "\u{2014}"); // EM DASH
 });
+
+/// The key list of an entry as source, a blank line between two fields a blank: rkeyval.sty:269-324 passes `\par` by.
+/// Ours kept it in the next field's name, which lost the field (1306.2729).
+fn key_list_source(list: Tokens) -> String {
+  let par = T_CS!("\\par");
+  let mut depth = 0usize;
+  let mut passed = list.unlist();
+  for token in &mut passed {
+    match token.get_catcode() {
+      Catcode::BEGIN => depth += 1,
+      Catcode::END => depth = depth.saturating_sub(1),
+      _ if depth == 0 && x_equals(token, &par) => *token = T_SPACE!(),
+      _ => {},
+    }
+  }
+  Tokens::new(passed).untex()
+}
 
 /// The records of an amsrefs database (`.ltb`) that `\ReadBibLoop` (amsrefs.sty:1348-1369) executes: it `\read`s
 /// the file a record at a time — a line, extended while its braces are open — and executes the records whose first

@@ -62,6 +62,8 @@ pub struct BibEntry {
   pub entry_type: String,
   fields:         Vec<(String, Tokens)>,
   raw_fields:     Vec<(String, String)>,
+  /// The raw fields, by index, whose names print surname first (amsrefs `inverted={yes}`).
+  inverted:       Vec<usize>,
 }
 
 impl BibEntry {
@@ -100,6 +102,11 @@ impl BibEntry {
 
   pub fn add_raw_field(&mut self, name: impl Into<String>, value: impl Into<String>) {
     self.raw_fields.push((name.into(), value.into()));
+  }
+
+  /// The names of the raw field added last print surname first.
+  pub fn invert_last_raw_field(&mut self) {
+    self.inverted.extend(self.raw_fields.len().checked_sub(1));
   }
 
   /// Iterate all field names (in insertion order). Used by
@@ -1813,12 +1820,12 @@ pub fn recase_title_with(
 pub fn process_identifier(s: &str) -> String { s.trim().to_string() }
 
 /// The auxiliary properties of the amsrefs value before it (`author={…}*{inverted={yes}}`), as [`parse_amsrefs_keyvals`]
-/// returns them. A name with `_` is no field: `pretty_print` and `\bibentry@create` pass it by.
-pub const AMSREFS_AUX: &str = "_aux";
-/// Behind a field that holds a name: the surname is printed first ([`amsrefs_name_is_inverted`]).
-pub const NAME_INVERTED: &str = "_inverted";
+/// returns them, under a name no entry can write: a key starts with no `*`.
+pub const AMSREFS_AUX: &str = "*aux";
 /// What rkeyval calls an error in an entry, as [`parse_amsrefs_keyvals`] returns it, for the caller to report.
-pub const AMSREFS_PROBLEM: &str = "_problem";
+pub const AMSREFS_PROBLEM: &str = "*problem";
+/// The state value under which `\bib@@@name` marks a name as printed surname first.
+const NAMES_INVERTED: &str = "bib_names_inverted";
 
 /// Moves `cur` to the first character outside braces that `stop` accepts, or to the `}` of the group it began in. A `\`
 /// takes the next character with it: `\{` and `\}` are no braces, as in TeX.
@@ -1829,12 +1836,12 @@ fn skip_balanced(cur: &mut CharCursor, stop: impl Fn(char) -> bool) {
       _ if depth == 0 && (c == '}' || stop(c)) => return,
       '{' => depth += 1,
       '}' => depth -= 1,
-      '\\' => {
-        cur.next();
-      },
       _ => {},
     }
     cur.next();
+    if matches!(c, '\\') {
+      cur.next();
+    }
   }
 }
 
@@ -1850,12 +1857,6 @@ fn read_argument(cur: &mut CharCursor) -> String {
   let group = cur.slice_from(start).to_string();
   cur.next(); // the closing `}`
   group
-}
-
-/// Does `s` start with the control word `\par`, which a blank line is?
-fn starts_with_par(s: &str) -> bool {
-  s.strip_prefix("\\par")
-    .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic()))
 }
 
 /// `s.trim()`, keeping the blank of a final `\ `: a bare `\` would take the `}` put behind it.
@@ -1899,12 +1900,6 @@ pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
       },
       Some('}' | '=') => {
         cur.next();
-        continue;
-      },
-      // `\rsk@b` passes a blank line by, as a blank.
-      Some('\\') if starts_with_par(cur.rest()) => {
-        cur.next(); // the `\`
-        cur.take_while(|c| c.is_ascii_alphabetic());
         continue;
       },
       Some(_) => {},
@@ -2090,7 +2085,7 @@ LoadDefinitions!({
     "\\bib@@@name{}{}",
     "<ltx:bib-name role='#1' class='#class'>#2</ltx:bib-name>",
     properties => sub[_args] {
-      Ok(if lookup_bool(NAME_INVERTED) {
+      Ok(if lookup_bool(NAMES_INVERTED) {
         stored_map!("class" => "ltx_bib_inverted")
       } else {
         SymHashMap::default()
@@ -2099,7 +2094,7 @@ LoadDefinitions!({
   );
   // amsrefs `inverted={yes}`, for the names of one field: `\bibentry@create` sets it inside a group.
   DefPrimitive!("\\lx@bib@names@inverted", {
-    AssignValue!(NAME_INVERTED => true);
+    AssignValue!(NAMES_INVERTED => true);
   });
 
   // \bib@@@names{} — wrapper that turns multi-name tokens into one
@@ -3126,7 +3121,6 @@ LoadDefinitions!({
     // Dispatch each field via the most specific handler. Perl L147-157.
     for (at, (field, value)) in entry.raw_fields.iter().enumerate() {
       if field.starts_with('_') { continue; }  // internal fields
-      let inverted = entry.raw_fields.get(at + 1).is_some_and(|(next, _)| next == NAME_INVERTED);
       let candidates = [
         format!("\\bib@field@{}@{}", resolved_type, field),
         if origtype != resolved_type { format!("\\bib@field@{}@{}", origtype, field) } else { String::new() },
@@ -3153,7 +3147,7 @@ LoadDefinitions!({
         Some((h, def)) => {
           let v = bib_field_source(&key, field, value, &def)?;
           let mut line = format!("\\csname {}\\endcsname{{{}}}", &h[1..], v);
-          if inverted {
+          if entry.inverted.contains(&at) {
             line = format!("\\begingroup\\csname lx@bib@names@inverted\\endcsname{line}\\endgroup");
           }
           fields.push((field, line));
@@ -4240,13 +4234,8 @@ mod tests {
   #[test]
   fn parse_kv_keys_and_equal_signs_as_rkeyval() {
     assert_eq!(
-      pairs(r"month* = {May}, \par\par date=={2020}\par , title = = {T}, \parx={1}"),
-      owned(&[
-        ("month*", "May"),
-        ("date", "2020"),
-        ("title", "T"),
-        (r"\parx", "1")
-      ])
+      pairs(r"month* = {May}, date=={2020} , title = = {T}"),
+      owned(&[("month*", "May"), ("date", "2020"), ("title", "T")])
     );
     let noequal = (AMSREFS_PROBLEM, "Missing equal sign");
     let nokey = (AMSREFS_PROBLEM, "Missing key name");
