@@ -4,17 +4,30 @@ v0.8.1:
 
   - LATERROWNAME — [frontmatter] (replaces the row of 2027-01-01-authorslost; names in later rows are authors now) of two people stacked
     in ONE box the second is read as an affiliation of the first, and the address goes to the first (2512.08264: Shreya Aravind
-    Shastry under Kavitha Jayaram). In plain lines a font of its own tells the second name; inside a table cell a change of font is no
-    evidence (`resolver/labels.rs` `later_line_is_names`); 2
+    Shastry under Kavitha Jayaram; `[Ann Able\\Bob Baker][Google Brain\\Mountain View]`, where 0.8.0 had Bob). In plain lines a
+    font of its own tells the second name; inside a table cell a change of font is no evidence (`resolver/labels.rs` `later_line_is_names`); 2
   - AUTHANDREADER — [frontmatter] (replaces the row's text) the author reader reads boxes side by side or stacked as `\and` does; the
     token pre-pass on a raw `\@author` (`split_side_by_side_tabulars`, pinned in `perfect_kernel_batche0`) can go once `\break`
     between two boxes is a line there too (`author_gdef_break_between_tabulars_is_a_line`); 1
 
 v0.8.2:
 
-  - AUTHBOXDEPT — [frontmatter] below boxes side by side that hold a school each, a department without an institution word over its
-    university is read as a further author: `[Ann Able\\Univ X][Bob Baker\\Univ Y]` and then `Machine Learning \\ University of Z`
-    (as before AUTHORBOXES; "Department of Physics" is right). No paper seen among 551 with boxes of authors; 2
+  - AUTHBOXDEPT — [frontmatter] below boxes side by side whose people hold an affiliation, a name-like line with a line under it is
+    read as a further author when it has a font of its own or a blank line before it, as before AUTHORBOXES: below
+    `[Ann Able\\Univ X][Bob Baker\\Univ Y]`, `\textit{Machine Learning}\\ University of Z` or `\textit{Google Brain}\\ Mountain
+    View` (plain, `Machine Learning\\ University of Z` is right). So is the lone box `[Computer Science\\MIT]` below people who have
+    addresses only. No paper seen among 551 with boxes of authors; 2
+  - AUTHFONTALONE — [frontmatter] a name alone below the boxes, set like the names above, is everyone's line:
+    `[\textbf{Ann Able}\\Univ X][\textbf{Bob Baker}\\Univ Y]\\ \textbf{Carl Cole}`, where 0.8.0 had the author. The events say that
+    a font changed and not which; cure: compare it with the names' font. The same with lines under him where the boxes hold
+    addresses only: `[Ann Able\\ann@x.edu][Bob Baker\\bob@y.edu]\\ \textbf{Carl Cole}\\ University of Z`. No paper known; 2
+  - AUTHBOXUNDERTOWN — [frontmatter] people in boxes below an author whose last address line reads as a name are his affiliations:
+    `Ann Able\\ Stanford University\\ Palo Alto\\ [Bob Baker\\Univ Y][Carl Cole\\Univ Z]`, 0.8.0 alike; 1
+  - AUTHDEPTAND — [frontmatter] a department of two name-like pieces printed once under a name is two authors:
+    `Ann Able\\ Electrical Engineering and Computer Science\\ MIT`, 0.8.0 alike (repeated under two names it is right); 2
+  - AUTHREPEATFONT — [frontmatter] a name-like line in a font of its own printed under two names over the same town is an author each
+    time: `\textbf{Ann Able}\\ Univ X\\ \textit{Media Systems}\\ Paris \and \textbf{Bob Baker}\\ Univ Y\\ \textit{Media
+    Systems}\\ Paris`, 0.8.0 alike; two people of one name look the same. No paper known; 1
   - AUTHSOLEADDRESS — [frontmatter] an address no name spells, under the only author of an `\and` column or a box, goes to no one: the
     candidates of an address line are all creators of the block so far, where FIDELITY_CHARTER section 4 says "the group's only
     author". `\author{Ann Able\\Univ A \and Bob Baker\\Univ B\\q2@b.edu}`: `q2@b.edu` on a nameless creator; 2
@@ -26,8 +39,9 @@ v0.8.2:
     with boxes: `\author{Ann Able\\ \def\x{Foo}University of \x \and Bob Baker\\ Univ B}` gives "University of"; with `\gdef\x{Foo}`
     before two boxes and `\x` below them the whole block's text stands in an affiliation. Counted Warnings; no witness paper; 2
   - AUTHBOXREST — [frontmatter] rows of boxes still read as before, or written whole: a box opens with a name `reads_as_names` refuses
-    ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"); an address holds a box
-    (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459); acmart's `\author` with boxes in the cells of a table (one creator, no
+    ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"; "Abdullah al-Rashid"; a Chinese or Korean name of
+    one word); an address holds a box (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459), the whole block then one
+    creator's name; acmart's `\author` with boxes in the cells of a table (one creator, no
     Warning); the school below the boxes is a box of two lines set by the people's own
     command; text beside a box on its line; lines parted by `\endgraf`, which the
     observer reads as nothing, glue their words ("Ann AbleUniversity"); 2
