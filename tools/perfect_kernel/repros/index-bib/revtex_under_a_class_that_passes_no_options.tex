@@ -1,0 +1,19 @@
+% REVTeX reads the options of its own file (`\@ptionlist{\@currname.\@currext}`, revtex4-2.cls:6221, :6245): a class
+% that loads it and passes none gives it none, so `rmp` of the document counts for nothing: numbers, "I A".
+% oracle: pdflatex (twice), 0 `!`, the row's words
+% status: RED on RMPAUTHORYEARr0: "Cite (Able, 2012), (Able, 2012; Baker and Car, 2014), part I.A."; GREEN on 0.8.0's
+%         marks, whose reference is "I.A" too
+% row: page `Cite [1], [1, 2], part I A.`
+\begin{filecontents*}[overwrite]{nopass.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{nopass}
+\DeclareOption*{}\ProcessOptions\relax\LoadClass{revtex4-2}
+\end{filecontents*}
+\documentclass[aps,rmp]{nopass}
+\begin{document}
+\section{One}\subsection{Sub}\label{u}
+Cite \cite{a}, \citep{a,b}, part \ref{u}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\end{thebibliography}
+\end{document}

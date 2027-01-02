@@ -46,10 +46,10 @@ LoadDefinitions!({
   DeclareOption!("nopreprintnumbers", {
     assign_value("revtex@preprintnumbers", Stored::Bool(false), Some(Scope::Global));
   });
-  // The society and journal, which the section numbers depend on (the `rmp` journal, apsrmp4-1.rtx:115-139; PRL's
-  // `secnumdepth`, aps4-1.rtx:564), are read from the options as the class reads them
-  // (`revtex4_support_sty::selected_journal`).
-  for substyle in ["aps", "pra", "prb", "prc", "prd", "pre", "prl",
+  // The society and journal, which the section numbers (the `rmp` journal, apsrmp4-1.rtx:115-139; PRL's `secnumdepth`,
+  // aps4-1.rtx:564) and the citations depend on, are read from the options as the class reads them
+  // (`revtex4_support_sty::selected_journal`), `author-year` and `numerical` with them (`declare_journal_citations`).
+  for substyle in ["aip", "author-year", "numerical", "aps", "pra", "prb", "prc", "prd", "pre", "prl",
     "prstab", "rmp", "osa", "osameet", "opex", "tops", "josa"].iter()
   {
     DeclareOption!(*substyle, None);
@@ -94,29 +94,8 @@ LoadDefinitions!({
     assign_value("revtex_load_graphics", true, Some(Scope::Global));
     DefMacro!("\\ocis", "\\pacs");
   });
-  // The `aip` society (revtex4-1.cls:6317 `\@process@society`) picks AIP's
-  // bibliography style (`implicit_bibstyle`); the class ignores it otherwise.
-  DeclareOption!("aip", {
-    assign_value("revtex_society", pin("aip"), Some(Scope::Global));
-  });
-  // Rev. Mod. Phys. has its own style (rmp.rtx:192, apsrmp4-2.rtx:217 `\def\@bibstyle{apsrmp\substyle@post}`).
-  DeclareOption!("rmp", {
-    assign_value("revtex_society", pin("rmp"), Some(Scope::Global));
-  });
   DeclareOption!(None, {
     Digest!("\\PassOptionsToClass{\\CurrentOption}{article}")?;
-  });
-  // REVTeX4-1 declares `author-year` / `numerical`, DEFAULT numerical
-  // (revtex4-1.cls L6001-6003 → `\@booleanfalse\authoryear@sw`): bracketed
-  // numeric citations like the PDF. Perl's revtex4-1 binding and natbib's
-  // default both give author-year, so oxide SURPASSES Perl to match the real
-  // class + PDF; a later `\setcitestyle`/`\bibpunct` still overrides. Sister
-  // logic to revtex4_cls.rs. html_feedback #6609.
-  DeclareOption!("numerical", {
-    assign_value("revtex_cite_style", pin("numbers"), Some(Scope::Global));
-  });
-  DeclareOption!("author-year", {
-    assign_value("revtex_cite_style", pin("authoryear"), Some(Scope::Global));
   });
   // revtex4-1.cls:6186-6193 `\DeclareOption{linenumbers}{\appdef\class@documenthook{\RequirePackage{lineno}…\linenumbers}}`:
   // the option loads lineno at the document's start, and papers given it call `\nolinenumbers`, `{linenomath}`
@@ -130,7 +109,6 @@ LoadDefinitions!({
   DeclareOption!("nomerge", {
     assign_value("revtex_nomerge", true, Some(Scope::Global));
   });
-  assign_value("revtex_cite_style", pin("numbers"), Some(Scope::Global));
   ProcessOptions!();
   LoadClass!("article");
   // The page a float's panels are set in rows against (the panel grid rule, `declare_panel_page`), as revtex4_cls.rs:
@@ -154,15 +132,12 @@ LoadDefinitions!({
   // Its abstract is set across the page, in the title block (revtex4-2.cls:2548-2553, revtex4.cls alike:
   // `\columnwidth\textwidth \hsize\columnwidth \@parboxrestore`; `declare_abstract_across_page`).
   declare_abstract_across_page();
-  // Queue the citation style onto natbib (numbers → numeric `[N]`; author-year →
-  // natbib's default). `\PassOptionsToPackage` on purpose, not a direct
-  // `RequirePackage("natbib", [numbers])`: pre-loading natbib here flips it ahead
-  // of revtex4_support's hyperref and that perturbation trips a latent libxml
-  // heisenbug. Queuing keeps natbib in its original position. Sister logic to
-  // revtex4_cls.rs. html_feedback #6609.
-  if lookup_string("revtex_cite_style") == "numbers" {
-    Digest!("\\PassOptionsToPackage{numbers}{natbib}")?;
-  }
+  // Citations are natbib's numbers, but for the journals cited by author and year, whose punctuation
+  // `revtex4_support_sty::declare_journal_citations` sets once natbib is loaded. `\PassOptionsToPackage` on purpose, not
+  // a direct `RequirePackage("natbib", [numbers])`: pre-loading natbib here flips it ahead of revtex4_support's hyperref
+  // and that perturbation trips a latent libxml heisenbug. Perl's binding keeps natbib's author-year default.
+  // html_feedback #6609, witness 2606.09494.
+  Digest!("\\PassOptionsToPackage{numbers}{natbib}")?;
   // revtex4-1.cls:7021 `\RequirePackage[sort&compress]{natbib}`: a citation's numbers sorted, a run of three or more
   // joined with an en dash ("[1–3]"; natbib_sty.rs, KNOWN_PERL_ERRORS #1072). Guard
   // `perfect_kernel_batch78j::revtex_citations_sort_and_compress`.
@@ -181,7 +156,6 @@ LoadDefinitions!({
   }
   revtex4_support_sty::define_section_numbers("4-1")?;
   revtex4_support_sty::define_footnote_symbols("4-1")?;
-  revtex4_support_sty::record_implicit_bibstyle("4-1");
   revtex4_support_sty::retire_option_handlers();
   revtex4_support_sty::define_float_repair()?;
   revtex4_support_sty::switch_longtable(false)?;
@@ -204,6 +178,8 @@ LoadDefinitions!({
   // Perl revtex4-1.cls.ltxml L60-63: auto-load `<jobname>.rty` if present.
   // Same convention as revtex4 — paper-local macros stashed in .rty file.
   Digest!("\\InputIfFileExists{\\jobname.rty}{}{}")?;
+  // (revtex4-1.cls:7614, :7624: the society's `\setup@hook` runs after the `.rty`)
+  revtex4_support_sty::declare_journal_citations("4-1")?;
   if lookup_bool("revtex_linenumbers") {
     DefPrimitive!("\\lx@revtex@lineno", {
       RequirePackage!("lineno");

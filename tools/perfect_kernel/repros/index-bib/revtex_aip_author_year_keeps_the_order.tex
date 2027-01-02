@@ -1,0 +1,17 @@
+% AIP under `author-year` (the last of the two options stands) prints the keys as written (aip4-1.rtx:631
+% `\let\NAT@sort\z@`) and keeps its punctuation under a `\bibliographystyle` (aip4-1.rtx:626).
+% witness: 1306.2167, 1401.3369, 2306.13763
+% oracle: pdflatex (twice), 0 `!`, the rows' text
+% status: RED on MAIN1817: "Cite Able [2012], Able [2012], Baker and Car [2015]." (0.8.0 alike)
+% row: page `Cite Able (2012), Baker and Car (2015); Able (2012).`
+% row: page `Able (2012) Ann Able. First. Baker and Car (2014) Bob Baker`
+\documentclass[aip,numerical,author-year]{revtex4-1}
+\bibliographystyle{plainnat}
+\begin{document}
+Cite \cite{a}, \cite{c,a}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\bibitem[{Baker and Car(2015)}]{c} Bob Baker and Carl Car. Third.
+\end{thebibliography}
+\end{document}

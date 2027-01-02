@@ -1,0 +1,16 @@
+% mechanism: `\footnote`, `\footnotemark`, `\footnotetext` and `\marginpar` are plain `\def`s (latex.ltx:17574, :17649,
+%   :17673, :17690), as the author's `\fo` is: the write expands them, and the option a `[short]` cut reads its end
+% witness: none (the honest side of a_short_form_cut_inside_an_option)
+% oracle:  pdflatex 10 `!`, two for each: "Argument of … has an extra }", "Paragraph ended before … was complete"
+% engines: 0.8.0 0 errors; rust MAIN1815 = 10 errors
+% status:  GREEN (MAIN1815, LISTCOPYCLEAN), CONTROL
+% row:     errors 10
+\documentclass{article}
+\makeatletter\def\fo{\@ifnextchar[\foa\fob}\def\foa[#1]#2{<#1#2>}\def\fob#1{<#1>}\makeatother
+\begin{document}
+\begin{figure}x\caption[Short \footnote[3]{n}]{Long}\end{figure}
+\begin{figure}x\caption[Short \footnotemark[3]]{Long}\end{figure}
+\begin{figure}x\caption[Short \footnotetext[3]{n}]{Long}\end{figure}
+\begin{figure}x\caption[Short \marginpar[l]{r}]{Long}\end{figure}
+\begin{figure}x\caption[Short \fo[a]{b}]{Long}\end{figure}
+\end{document}

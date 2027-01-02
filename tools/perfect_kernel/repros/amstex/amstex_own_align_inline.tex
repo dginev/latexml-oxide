@@ -1,0 +1,23 @@
+% witness: math9806089's copy of `\align`, used inline
+% oracle:  pdftex (TL 2025, \input amstex) 3 `!`, the first "AmS-TeX error: \align allowed only in display math mode"
+%          (amstex.tex:225)
+% expect:  the same error, and the text goes on: without `\onlydmatherr@` the copy called itself until the memory was out
+% status:  RED (MAIN1816: 1 error and a Fatal) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 0
+% row:     fatals 0
+% row:     has `After.</p>`
+\input amstex
+\documentstyle{amsppt}
+\catcode`\@=11
+\gdef\align{\relaxnext@\ifingather@\let\next\galign@\else
+ \ifmmode\ifinner\def\next{\onlydmatherr@\align}\else
+ \let\next\align@\fi\else
+ \def\next{\onlydmatherr@\align}\fi\fi\next}
+\catcode`\@=12
+\document
+Before.
+Inline $\align a&=b\endalign$ text.
+After.
+\enddocument
