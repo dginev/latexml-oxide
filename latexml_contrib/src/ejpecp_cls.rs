@@ -43,21 +43,28 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\KEYWORDS{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Keywords:~}]{#1}"
   );
+  // ejpecp.cls:302-309 prints the codes as given, and "Primary …, Secondary …" only with a secondary (2312.17406;
+  // none in 2206.01959, 1904.02213, 2110.05821); the copies papers ship print "AMS MSC 2010:" (1406.5876).
+  let label = crate::shipped_class::shipped_class_label("ejpecp", "MSC")?;
+  RawTeX!(&s!(
+    r"\def\lx@ejpecp@msc@name{{{}:}}",
+    label
+      .as_deref()
+      .unwrap_or("MSC2020 subject classifications")
+  ));
   DefMacro!(
     "\\AMSSUBJ{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={\\lx@ejpecp@msc@name~\\ifdefined\\@AMSSUBJSECONDARY Primary~\\fi}]{#1}"
   );
-  // ejpecp.cls L137: optional secondary AMS subject classification.
-  // Witness 2312.17406.
   DefMacro!(
     "\\AMSSUBJSECONDARY{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS-secondary]{#1}"
+    "\\gdef\\@AMSSUBJSECONDARY{#1}\\@add@frontmatter{ltx:classification}[scheme=AMS-secondary,name={\\lx@ejpecp@msc@name~Secondary~}]{#1}"
   );
   DefMacro!(
     "\\AMSSUBJPRIMARY{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={\\lx@ejpecp@msc@name~Primary~}]{#1}"
   );
   DefMacro!("\\ABSTRACT{}", "\\begin{abstract}#1\\end{abstract}");
   DefMacro!("\\AUTHORS{}", "\\author{#1}");

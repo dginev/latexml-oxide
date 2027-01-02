@@ -1,0 +1,16 @@
+% mechanism: PACSLABEL, `\subjclass` is named by the `\subjclassname` in force at `\maketitle`; of two calls with two
+%   editions the first took the second's
+% oracle:  pdflatex 0 errors, prints the last call alone: "2020 Mathematics Subject Classification. 35B05."
+% engines: rust 0.8.0 and MAIN1826 = 0 errors, both names "2020 …" in the XML
+% expect:  0 errors, each call under its own edition
+% status:  GREEN
+% row:     errors 0
+% row:     page `2000 Mathematics Subject Classification: 35Q55 2020 Mathematics Subject Classification: 35B05`
+\documentclass{amsart}
+\begin{document}
+\title{T}\author{A}
+\subjclass[2000]{35Q55}
+\subjclass[2020]{35B05}
+\maketitle
+Body.
+\end{document}

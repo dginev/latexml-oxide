@@ -1,0 +1,20 @@
+% mechanism: PACSLABEL, ejpecp.cls:302-309 prints the codes of `\AMSSUBJ` as given, and "Primary …, Secondary …" only where
+%   the paper gives `\AMSSUBJSECONDARY`
+% witness: 2312.17406
+% oracle:  pdflatex (TeX Live 2025) 0 errors: "MSC2020 subject classifications: Primary 60K35, Secondary 82B43."
+% engines: rust 0.8.0 and MAIN1830 = 0 errors, the page "AMS60K35 AMS-secondary82B43"
+% expect:  0 errors, "Primary" and "Secondary" from the class
+% status:  GREEN
+% row:     errors 0
+% row:     page `Keywords: k MSC2020 subject classifications: Primary 60K35 MSC2020 subject classifications: Secondary 82B43`
+\documentclass[EJP]{ejpecp}
+\TITLE{T}
+\AUTHORS{A}
+\KEYWORDS{k}
+\DOI{10.1214/YY-TN}
+\AMSSUBJ{60K35}
+\AMSSUBJSECONDARY{82B43}
+\ABSTRACT{C.}
+\begin{document}
+Body.
+\end{document}

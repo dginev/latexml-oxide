@@ -1940,7 +1940,8 @@ fn tblr_set_size((widest, rows): (usize, usize)) -> Result<()> {
 /// The `$…$` (or, for a text cell of a math table, `\hbox{…}`) a cell's mode puts around its text.
 fn tblr_mode_wrap(style: &TblrCellStyle, math_table: bool) -> (Vec<Token>, Vec<Token>) {
   match style.mode.as_deref() {
-    Some("math") if !math_table => (vec![T_MATH!()], vec![T_MATH!()]),
+    // (`\relax`, tabularray.sty:4576: an empty cell is no `$$`)
+    Some("math") if !math_table => (vec![T_MATH!(), T_RELAX!()], vec![T_MATH!()]),
     Some("imath") if !math_table => (vec![T_MATH!(), T_CS!("\\textstyle")], vec![T_MATH!()]),
     Some("imath") => (vec![T_CS!("\\textstyle")], vec![]),
     Some("dmath") if !math_table => (vec![T_MATH!(), T_CS!("\\displaystyle")], vec![T_MATH!()]),

@@ -158,9 +158,9 @@ LoadDefinitions!({
 /// only their last keyword) or a second block replaced the first (arximspdf's: the AMS codes of 1107.3284 and
 /// 1309.4864), and imsart.sty's own blocks set a box nothing typesets (the MSC codes of the three imsart papers).
 /// The classification's scheme is its printed heading, edition included, without the closing ":" or "." its name
-/// keeps (`\lx@ims@scheme`): the HTML shows the scheme as the classification's heading, its name only when it has none
-/// (LaTeXML-structure-xhtml.xsl:239-240, as Perl's), so the class key alone showed "MSC" where pdflatex prints "MSC 2010
-/// subject classifications:" (1410.4462) or "MSC2020 subject classifications." (2605.27137, 2407.13970), as the AMS
+/// keeps (`\lx@ims@scheme`): Perl's HTML heads the classification with the scheme (LaTeXML-structure-xhtml.xsl:239-240),
+/// ours with the name, so the class key alone showed "MSC" where pdflatex prints "MSC 2010 subject
+/// classifications:" (1410.4462) or "MSC2020 subject classifications." (2605.27137, 2407.13970), as the AMS
 /// classes' `\subjclass` gives "2020 Mathematics Subject Classification". A class without a heading for the key
 /// (arxbj's `class=MSC`) keeps the key. Needs `keyval`.
 pub fn vtex_keyword_markup() -> Result<()> {

@@ -278,7 +278,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (735)
+## Packages (736)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -382,6 +382,7 @@ raw mode.
 | `bibentry` | `.sty` | contributed |  |
 | `biblatex` | `.sty` | contributed, raw + overrides |  |
 | `bibunits` | `.sty` | ported |  |
+| `bicaption` | `.sty` | contributed, raw + overrides |  |
 | `bidi` | `.sty` | contributed |  |
 | `bigfoot` | `.sty` | beyond Perl, raw + overrides |  |
 | `bigintcalc` | `.sty` | ported, raw + overrides |  |

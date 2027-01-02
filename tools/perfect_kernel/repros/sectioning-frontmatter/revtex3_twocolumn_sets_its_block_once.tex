@@ -1,0 +1,30 @@
+% mechanism: REVTEX3TWOCOLUMN, under REVTeX 3 `\twocolumn[<title block>]` is the kernel's: the block once, no bracket.
+%   revtex4_support's no-op (revtex4*.cls undefines the command) took no argument and printed "[" and "]"
+% witness: cond-mat0305505; all 55 census papers of this shape showed a bracket
+% oracle:  pdflatex with REVTeX 3.1's own files (gr-qc0401122 ships them) 0 errors: "Lieb title M. Hastings Los Alamos
+%   (July 28, 2003) On [0, 1]. Body one. Second wide. Body two."
+% engines: rust 0.8.0 and MAIN1826 = 0 errors, "[", "]" as paragraphs, and "[Second wide.]"
+% expect:  0 errors, the title block whole and once, no bracket but the abstract's own
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     page `Lieb title M. Hastings Address: Los Alamos July 28, 2003 Abstract On [0,1]. PACS: 75.10.Jm Body one. Second wide. Body two.`
+% row:     count 1 `<title>`
+% row:     count 1 `<abstract `
+\documentstyle[aps,prl,twocolumn]{revtex}
+\begin{document}
+\twocolumn[\hsize\textwidth\columnwidth\hsize\csname @twocolumnfalse\endcsname
+\title{Lieb title}
+\author{M. Hastings}
+\address{Los Alamos}
+\date{July 28, 2003}
+\maketitle
+\begin{abstract}
+On {$[0,1]$}.
+\end{abstract}
+\pacs{75.10.Jm}
+\vskip2pc]
+Body one.
+\twocolumn [Second wide.]
+Body two.
+\end{document}

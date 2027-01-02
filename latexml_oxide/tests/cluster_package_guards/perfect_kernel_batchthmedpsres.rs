@@ -102,7 +102,7 @@ const ROWS: &[Row] = &[
     counts:   (0, 0),
     creators: &[&["A. Author"]],
     elements: &[("classification", &[
-      "<classification name=\"2020 Mathematics Subject Classification:\u{a0}\" scheme=\"2000 Mathematics Subject Classification\">Primary 05C10</classification>",
+      "<classification name=\"2000 Mathematics Subject Classification:\u{a0}\" scheme=\"2000 Mathematics Subject Classification\">Primary 05C10</classification>",
       "<classification name=\"2020 Mathematics Subject Classification:\u{a0}\" scheme=\"2020 Mathematics Subject Classification\">Primary 31B05</classification>",
     ])],
     absent:   &[],

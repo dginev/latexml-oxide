@@ -106,6 +106,7 @@ pub mod beilstein_cls;
 pub mod bibentry_sty;
 pub mod biblatex_control;
 pub mod biblatex_sty;
+pub mod bicaption_sty;
 pub mod bmcart_cls;
 pub mod bmvc2k_cls;
 pub mod breqn_sty;
@@ -803,6 +804,7 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
   ("mciteplus", "sty", mciteplus_sty::load_definitions),
   ("backref", "sty", backref_sty::load_definitions),
   ("bibentry", "sty", bibentry_sty::load_definitions),
+  ("bicaption", "sty", bicaption_sty::load_definitions),
   ("ccaption", "sty", ccaption_sty::load_definitions),
   ("cclayout", "sty", cclayout_sty::load_definitions),
   ("caption2", "sty", caption2_sty::load_definitions),

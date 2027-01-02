@@ -6,6 +6,8 @@ use crate::and_by_meaning::and_runs;
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // interact.cls:717 `\keywordsname`, the heading of `{keywords}`; :718-720 the codes' below
+  DefMacro!("\\lx@keywords@name", "KEYWORDS\\lx@nobreakspace");
   // interact.cls:261
   latexml_package::engine::latex_constructs::declare_body_notes_in_arabic()?;
   RequirePackage!("amsmath");
@@ -114,7 +116,7 @@ LoadDefinitions!({
   // {amscode} env — interact L507.
   DefEnvironment!(
     "{amscode}",
-    "<ltx:classification scheme='AMS'>#body</ltx:classification>"
+    "<ltx:classification name='AMS CLASSIFICATION ' scheme='AMS'>#body</ltx:classification>"
   );
   // \amscodename — the "AMS CLASSIFICATION" label (interact.cls L718:
   // `\newcommand\amscodename{AMS CLASSIFICATION}`). Used inside {amscode}'s
@@ -186,11 +188,11 @@ LoadDefinitions!({
     );
     DefEnvironment!(
       "{jelcode}",
-      "<ltx:classification scheme='JEL'>#body</ltx:classification>"
+      "<ltx:classification name='JEL CLASSIFICATION ' scheme='JEL'>#body</ltx:classification>"
     );
     DefEnvironment!(
       "{pacscode}",
-      "<ltx:classification scheme='PACS'>#body</ltx:classification>"
+      "<ltx:classification name='PACS CLASSIFICATION ' scheme='PACS'>#body</ltx:classification>"
     );
     DefEnvironment!(
       "{classcode}",

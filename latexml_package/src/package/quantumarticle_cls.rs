@@ -173,7 +173,7 @@ LoadDefinitions!({
   // quantumarticle.cls L1412-1414: \keywords{x} stores in \@keywords.
   // Render as classification block to preserve the metadata.
   DefMacro!("\\keywords{}",
-    "\\lx@add@classification[scheme=keywords]{#1}");
+    "\\lx@add@classification[scheme=keywords,name={\\lx@keywords@name}]{#1}");
   // some elsearticle style commands?  (Perl PR #2767)
   DefMacro!("\\ead[]{}", "\\email{#1}"); // Strictly if #1=url, should be homepage.
 

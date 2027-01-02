@@ -1,0 +1,22 @@
+% witness: 1806.07788 (jhh-misc2.sty:75 sets `\[` in `\AtBeginDocument`, before autonum is loaded)
+% oracle:  pdflatex (two runs) 0 `!`: a = b (1), c = d (2), "See 1, 2."
+% engines: 0.8.0 as TeX; MAIN1834: 1 Error (`&` in `{equation*}`), one row, no number
+% expect:  two numbered rows: autonum's hook is not there, so a `\[` saved when autonum loads is not the one to keep
+% status:  GREEN (AUTONUMBRACKET)
+% row:     errors 0
+% row:     count 1 `<equationgroup `
+% row:     count 2 `<tag role="refnum">`
+% row:     page `See 1, 2.`
+\begin{filecontents*}[overwrite]{autonum.sty}
+\RequirePackage{etoolbox}\RequirePackage{amsmath}
+\end{filecontents*}
+\begin{filecontents*}[overwrite]{misc.sty}
+\AtBeginDocument{\def\[#1\]{\begin{align}#1\end{align}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{misc}
+\usepackage{autonum}
+\begin{document}
+\[ a &= b \label{x} \\ c &= d \label{y} \]
+See \ref{x}, \ref{y}.
+\end{document}
