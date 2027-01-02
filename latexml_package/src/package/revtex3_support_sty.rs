@@ -132,23 +132,38 @@ LoadDefinitions!({
   // `\twocolumn[<title block>]` (cond-mat0305505).
   Let!("\\twocolumn", "\\lx@kernel@twocolumn");
 
-  // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone, with no "PACS numbers:" before it as REVTeX 4 has: two
-  // papers in three write their own (`\pacs{PACS numbers: 71.10.Pm}`, cond-mat0006224). Text that does not begin
-  // with a code is set as it stands.
+  // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone, so two papers in three write its label in it: that is the
+  // name (`\pacs{PACS numbers: 71.10.Pm}`, cond-mat0006224). Text that neither begins with a code nor has such a label
+  // gets none (hep-th0002215).
   DefMacro!("\\pacs{}", sub[(codes)] {
-    let begins_with_a_code = codes
-      .unlist_ref()
-      .iter()
-      .find(|t| matches!(t.get_catcode(), Catcode::LETTER | Catcode::OTHER))
-      .is_some_and(|t| t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit())));
-    let mut call = if begins_with_a_code {
-      TokenizeInternal!(r"\lx@add@classification[scheme=pacs,name={PACS:~}]")
-    } else {
-      TokenizeInternal!(r"\lx@add@classification[name={}]")
-    }
-    .unlist();
+    let mut text = codes.unlist();
+    let is_char = |t: &Token| matches!(t.get_catcode(), Catcode::LETTER | Catcode::OTHER);
+    let is_digit = |t: &Token| is_char(t) && t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit()));
+    let first_code = text.iter().position(is_digit).unwrap_or(text.len());
+    let depth = text[..first_code].iter().fold(0, |depth, t| match t.get_catcode() {
+      Catcode::BEGIN => depth + 1,
+      Catcode::END => depth - 1,
+      _ => depth,
+    });
+    let label_end = text[..first_code].iter().rposition(is_char);
+    let mut call = match label_end {
+      None if first_code < text.len() => {
+        TokenizeInternal!(r"\lx@add@classification[scheme=pacs,name={PACS:~}]").unlist()
+      },
+      Some(end) if first_code < text.len() && depth == 0 && text[end] == T_OTHER!(":") => {
+        let label: Vec<Token> = text.drain(..first_code).take(end + 1).collect();
+        let mut call = TokenizeInternal!(r"\lx@add@classification[scheme=pacs,name=").unlist();
+        call.push(T_BEGIN!());
+        call.extend(label);
+        call.extend(TokenizeInternal!("~").unlist());
+        call.push(T_END!());
+        call.push(T_OTHER!("]"));
+        call
+      },
+      _ => TokenizeInternal!(r"\lx@add@classification[name={}]").unlist(),
+    };
     call.push(T_BEGIN!());
-    call.extend(codes.unlist());
+    call.extend(text);
     call.push(T_END!());
     Ok(Tokens::new(call))
   });
