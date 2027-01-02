@@ -174,9 +174,8 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
         closed |= begun && depth < start;
         continue;
       }
-      let name = token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string));
-      let printed = match (token.get_catcode(), name) {
-        (Catcode::CS, Some(name)) if VERBATIM_ARG_COMMANDS.contains(&name.as_str()) => {
+      let printed = match (token.get_catcode(), command_name(&token)) {
+        (Catcode::CS, Some(name)) if reads_an_address(&name) => {
           read.address = read_address()?;
           break;
         },
@@ -231,13 +230,25 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
   read
 }
 
+/// The name of a control sequence, without its backslash.
+fn command_name(token: &Token) -> Option<String> {
+  token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string))
+}
+
+/// Whether the command `name` reads an address as its argument.
+fn reads_an_address(name: &str) -> bool { VERBATIM_ARG_COMMANDS.contains(&name) }
+
+/// Whether [`printed_by_symbol`] knows the print of the control symbol `name`, which reads nothing after it.
+fn is_printed_symbol(name: &str) -> bool {
+  matches!(name, "_" | "#" | "%" | "&" | "$" | "{" | "}" | "-" | "/")
+}
+
 /// The text of a control symbol: an escaped character, a tilde or circumflex on nothing, a permission to break the line.
 /// None of them is expanded: the kernel's robust `\-` calls itself where `\protect` is not LaTeX's own.
 fn printed_by_symbol(symbol: &str) -> Result<Option<String>> {
   Ok(match symbol {
-    // (one added here goes into `only_expands` too)
-    "_" | "#" | "%" | "&" | "$" | "{" | "}" => Some(symbol.to_string()),
     "-" | "/" => Some(String::new()),
+    _ if is_printed_symbol(symbol) => Some(symbol.to_string()),
     "~" | "^" => {
       let under = read_arg(ExpansionLevel::Off)?.to_string();
       under.trim().is_empty().then(|| symbol.to_string())
@@ -352,22 +363,15 @@ fn expand_unexecuted(token: Token) -> Result<bool> {
 /// Whether all that `token` may expand to, its macros opened each once (`seen`), is text whose print [`read_markup`] knows,
 /// in boxes, colours and fonts, with each argument in it: no assignment, no register, no code of ours. Nothing is expanded.
 fn only_expands(token: &Token, seen: &mut Vec<Token>) -> bool {
-  match token.get_catcode() {
-    Catcode::MATH => return false,
-    code if !code.is_active_or_cs() => return true,
-    _ => {},
+  if token.defined_as(&T_MATH!()) {
+    return false;
   }
-  if seen.contains(token) {
+  if !token.is_active_or_cs() || seen.contains(token) {
     return true;
   }
   seen.push(*token);
-  let known = token.with_cs_name(|cs| {
-    let name = cs.strip_prefix('\\').unwrap_or_default();
-    VERBATIM_ARG_COMMANDS.contains(&name)
-      || matches!(name, "_" | "#" | "%" | "&" | "$" | "{" | "}" | "-" | "/")
-  });
   // (`\expandafter\egroup\fi` ends each `\textbf`)
-  if known
+  if command_name(token).is_some_and(|name| reads_an_address(&name) || is_printed_symbol(&name))
     || layout(token)
     || group_step(token) != 0
     || operands_without_print(token).is_some()
@@ -375,11 +379,14 @@ fn only_expands(token: &Token, seen: &mut Vec<Token>) -> bool {
   {
     return true;
   }
-  let meaning = lookup_meaning(token);
-  match meaning {
-    Some(Stored::Token(character)) => character.get_catcode() != Catcode::MATH,
-    Some(Stored::Conditional(_)) => true,
-    Some(Stored::Expandable(command)) => match command.get_expansion() {
+  let Ok(Some(command)) = lookup_definition(token) else {
+    return false;
+  };
+  if command.get_conditional_type().is_some() {
+    return true;
+  }
+  if command.is_expandable() {
+    return match command.get_expansion() {
       Some(ExpansionBody::Tokens(body)) => {
         let pieces = body.substitution_plan();
         (1..=command.get_num_args()).all(|n| pieces.contains(&BodyPiece::Parameter(n)))
@@ -388,16 +395,14 @@ fn only_expands(token: &Token, seen: &mut Vec<Token>) -> bool {
       Some(ExpansionBody::Closure(_)) => false,
       // (an empty body: `\protect` here)
       None => command.get_num_args() == 0,
-    },
-    // (a font command or a box: what it prints is its argument)
-    Some(Stored::Constructor(command)) => {
-      command.declared_font().is_some()
-        || command
-          .declared_mode()
-          .is_some_and(|declared| declared.mode == Some(pin!("restricted_horizontal")))
-    },
-    _ => text_symbol(token).is_some(),
+    };
   }
+  // (a font command or a box: what it prints is its argument)
+  command.declared_font().is_some()
+    || command
+      .declared_mode()
+      .is_some_and(|declared| declared.mode == Some(pin!("restricted_horizontal")))
+    || text_symbol(token).is_some()
 }
 
 /// Reads the operands of an assignment `token` makes as TeX reads them, unexpanded (tex.web §1215, §1218, §1221): what a
