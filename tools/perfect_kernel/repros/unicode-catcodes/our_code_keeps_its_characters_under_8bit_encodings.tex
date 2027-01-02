@@ -1,0 +1,37 @@
+% mechanism: the TeX code of our own bindings (`raw_tex`) wrote `°`, `×`, `é` and ran the byte of that number in the document's
+%   encoding (`Mouth::catcode_of`); each package itself writes a command (siunitx.sty:8092 `\textdegree`).
+% witness: 2307.04899 (koi8-r)
+% oracle:  pdflatex 0 `!`: "12.5°, 1°2′3″, 6°, 5 × 10³, 3 février 2020, 3 août 2020." after each name
+% engines: rust MAIN1837 7 E: "6∞" (applemac, maccyr), "6А" (iso88595), "6" (koi8-r, cp437), "5в10³", "fИvrier", "aoűt" (latin2)
+% expect:  0 errors; the same line seven times
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: siunitx.sty+layer numprint.sty french.ldf t2aenc.def
+% row:     errors 0
+% row:     count 7 `text="12.5°"`
+% row:     count 7 `text="6 * degree"`
+% row:     count 7 `>°</XMText>`
+% row:     count 7 `<text class="ltx_number">5×10<sup>3</sup></text>, 3 février 2020, 3 août 2020.</p>`
+% row:     page `koi8-r: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `applemac: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `maccyr: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `iso88595: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `cp1251: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `latin2: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+% row:     page `cp437: 12.5°, 1°2′3″, 6°, 5×103, 3 février 2020, 3 août 2020.`
+\documentclass{article}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[latin1]{inputenc}
+\usepackage{siunitx}
+\usepackage{numprint}\npproductsign{\times}
+\usepackage[french]{babel}
+\newcommand{\try}[1]{\inputencoding{#1}#1: \ang{12.5}, \ang{1;2;3}, \SI[unit-font-command=\textup]{6}{\degree},
+  \numprint{5e3}, {\day=3 \year=2020 \month=2 \today, \month=8 \today}.\par}
+\begin{document}
+\try{koi8-r}
+\try{applemac}
+\try{maccyr}
+\try{iso88595}
+\try{cp1251}
+\try{latin2}
+\try{cp437}
+\end{document}

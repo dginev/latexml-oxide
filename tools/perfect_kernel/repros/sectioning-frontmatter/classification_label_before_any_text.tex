@@ -1,0 +1,19 @@
+% mechanism: PACSLABEL, the space between a classification's label and its text, by what the text begins with: a space,
+%   a tie, a formula (whose own text begins with a space no one sees), a font command, nothing
+% oracle:  pdflatex (showpacs) 0 errors, each call alone: "PACS numbers: 05.45.-a", "… 02.30", "… x^2 second", "… 61.43"
+% engines: rust 0.8.0 and MAIN1826 = 0 errors, the page "pacs 05.45.-a pacs 02.30 pacsx2 second pacs61.43"
+% expect:  0 errors, one space after each label
+% status:  GREEN
+% row:     errors 0
+% row:     page `PACS: 05.45.-a PACS: 02.30 PACS: x2 second PACS: 61.43`
+\documentclass[showpacs]{revtex4}
+\begin{document}
+\title{T}\author{A}
+\begin{abstract}C.\end{abstract}
+\pacs{ 05.45.-a}
+\pacs{~02.30}
+\pacs{$x^2$ second}
+\pacs{\textbf{61.43}}
+\maketitle
+Body.
+\end{document}

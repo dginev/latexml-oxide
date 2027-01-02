@@ -1,0 +1,18 @@
+% witness: none (the neighbour of `everydisplay_reader_to_dollars_ends_with_its_display`)
+% oracle:  pdflatex errs as ours does: LaTeX's `\equation` opens `$$` and so runs the list, whose argument then ends at no
+%          `$$` of the text ("Paragraph ended before \@displaysetup was complete")
+% engines: 0.8.0, MAIN1823, EVERYDISPLAY: 1 Error, 1 Warning
+% expect:  the Error stays
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 1
+\documentclass{article}
+\makeatletter
+\everydisplay{\@displaysetup}\def\@displaysetup#1$${\hbox{[set]}#1$$}
+\makeatother
+\begin{document}
+\begin{equation} a=b \end{equation}
+
+Last paragraph.
+\end{document}

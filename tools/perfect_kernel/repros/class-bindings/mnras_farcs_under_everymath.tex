@@ -1,0 +1,16 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 0 `!`: the signs of `\farcs` and `\fs` stand above the decimal point
+% engines: MAIN1823: 2 Warnings, `\everymath` run again inside the formula and read as the sign's argument, the sign out of its
+%          superscript; the binding of aa the same
+% expect:  each sign a superscript of its point (Stomach.pm:514: no `\everymath` where the mode does not change)
+% status:  RED (MAIN1823) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text=". ^ prime2"`
+% row:     has `text=". ^ s"`
+\documentclass{mnras}
+\everymath{\displaystyle}
+\begin{document}
+A width of 12\farcs5 and 3\fs2.
+\end{document}

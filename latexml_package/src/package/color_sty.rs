@@ -173,6 +173,48 @@ pub(crate) fn report_unrecognized_model(model: &str) {
   );
 }
 
+/// The empty box a text colour leaves, reverting to `\color[rgb]{r,g,b}` for the `tex` attribute.
+pub(crate) fn color_box(color: &Color) -> Result<Digested> {
+  let rgb = color.to_rgb();
+  let comps = rgb
+    .components()
+    .iter()
+    .map(|c| {
+      let v = (*c * 10000.0).round() / 10000.0;
+      if v == v.floor() {
+        format!("{}", v as i64)
+      } else {
+        format!("{v}")
+      }
+    })
+    .collect::<Vec<_>>()
+    .join(",");
+  colour_command_box("\\lx@color", "\\color", Some("rgb"), &comps)
+}
+
+/// The empty box a background leaves, reverting to the `\pagecolor[model]{spec}` of the real packages.
+pub(crate) fn pagecolor_box(model: Option<&str>, spec: &str) -> Result<Digested> {
+  colour_command_box("\\lx@pagecolor", "\\pagecolor", model, spec)
+}
+
+/// An empty box reverting to `user[model]{spec}`, its arguments written by the signature of `ours`: the document's own
+/// command may have another (beamer's `\color` reads an `<overlay>`, pagecolor.sty's `\pagecolor` no model).
+fn colour_command_box(ours: &str, user: &str, model: Option<&str>, spec: &str) -> Result<Digested> {
+  let mut reversion = Invocation!(T_CS!(ours), vec![
+    model.map(|model| Tokens::from(T_OTHER!(model))),
+    Some(Tokens::from(T_OTHER!(spec)))
+  ])
+  .unlist();
+  reversion[0] = T_CS!(user);
+  Ok(Digested::from(Tbox::new(
+    pin!(""),
+    None,
+    None,
+    Tokens::new(reversion),
+    SymHashMap::default(),
+  )))
+}
+
 /// A model raw code defines (xcolor's `\XC@mod@<model>`, xcolor.sty:565; color's `\color@<model>`, color.sty:118) is
 /// known, as pdflatex takes it, and LaTeXML has no conversion for it: colorspace.sty's `\definecolorspace` models
 /// (:316, :325, :335, :346) and its `&spot` (:59), whose tint transforms only the PDF driver computes. The words stay
@@ -371,7 +413,9 @@ pub fn lookup_color_obj(name: &str) -> Color {
       emit_error(
         "unexpected",
         name,
-        &format!("Can't find color named '{name}'; assuming Black"),
+        &latexml_core::generate_message!(format!(
+          "Can't find color named '{name}'; assuming Black"
+        )),
       );
       color::BLACK
     },
@@ -551,7 +595,9 @@ LoadDefinitions!({
 
   // \color[model]{spec} or \color{name}
   // Perl: returns Box(undef,undef,undef, Invocation(\color, T_OTHER('rgb'), T_OTHER(components)))
-  DefPrimitive!("\\color[]{}", sub[(model_opt, spec)] {
+  // `\lx@color` is ours for what our bindings digest again, as `\lx@pagecolor` below: beamerbaseoverlay.sty:597 or the
+  // paper may give `\color` other arguments.
+  DefPrimitive!("\\lx@color[]{}", sub[(model_opt, spec)] {
     let model_str = model_opt.and_then(|m| do_expand(m).ok()).map(|t| t.to_string());
     let spec_str = do_expand(spec)?.to_string();
     let color = parse_color(model_str.as_deref(), &spec_str);
@@ -564,43 +610,31 @@ LoadDefinitions!({
 
     // Perl: Box(undef,undef,undef, Invocation(\color, T_OTHER('rgb'), T_OTHER(comps)))
     // Return an empty Tbox whose reversion produces \color[rgb]{r,g,b} for the tex attribute.
-    let rgb = color.to_rgb();
-    let comps = rgb.components().iter()
-      .map(|c| {
-        let v = (*c * 10000.0).round() / 10000.0;
-        if v == v.floor() { format!("{}", v as i64) } else { format!("{v}") }
-      })
-      .collect::<Vec<_>>().join(",");
-    let reversion_tokens = Invocation!("\\color",
-      vec![Some(Tokens::from(T_OTHER!("rgb"))),
-           Some(Tokens::from(T_OTHER!(&*comps)))]);
-    Ok(vec![Digested::from(Tbox::new(pin!(""), None, None,
-      reversion_tokens, SymHashMap::default()))])
+    Ok(vec![color_box(&color)?])
   });
+  Let!("\\color", "\\lx@color");
   // xcolor.sty:762-763 `\color` = `\@ifnextchar[\@undeclaredcolor\@declaredcolor`:
   // the named-color branch `\@declaredcolor#1` (:792) and the modelled branch
   // `\@undeclaredcolor[#1]#2` (:764) are called DIRECTLY by fancyqr.sty:20-22
   // (`\@declaredcolor{tl!50!br}`); both engines bind `\color` monolithically
   // and lacked them (KPE #177). Guard:
   // `perfect_kernel_batch54::color_switch_branches_are_defined`.
-  DefMacro!("\\@declaredcolor{}", "\\color{#1}");
-  DefMacro!("\\@undeclaredcolor[]{}", "\\color[#1]{#2}");
+  DefMacro!("\\@declaredcolor{}", "\\lx@color{#1}");
+  DefMacro!("\\@undeclaredcolor[]{}", "\\lx@color[#1]{#2}");
 
   // \pagecolor[model]{spec}
   // Perl: returns Box(undef,undef,undef, Invocation(\pagecolor, $model, $spec))
-  DefPrimitive!("\\pagecolor[]{}", sub[(model_opt, spec)] {
+  // `\lx@pagecolor` is what our bindings call, as no real package calls `\pagecolor` for a cell or a box
+  // (colortbl.sty:89, color.sty:163): pagecolor.sty:123, bclogo.sty:35 or the paper may give that one
+  // argument (2309.17333, 2211.00056, 2112.02405, 2209.12982, 2503.19860, 2601.12196).
+  DefPrimitive!("\\lx@pagecolor[]{}", sub[(model_opt, spec)] {
     let model_str = model_opt.and_then(|m| do_expand(m).ok()).map(|t| t.to_string());
     let spec_str = do_expand(spec)?.to_string();
     let color = parse_color(model_str.as_deref(), &spec_str);
     merge_font(fontmap!(bg => color));
-
-    // Perl returns Box(undef,undef,undef, Invocation(\pagecolor, $model, $spec))
-    let reversion_tokens = Invocation!("\\pagecolor",
-      vec![model_str.as_deref().map(|s| Tokens::from(T_OTHER!(s))),
-           Some(Tokens::from(T_OTHER!(&*spec_str)))]);
-    Ok(vec![Digested::from(Tbox::new(pin!(""), None, None,
-      reversion_tokens, SymHashMap::default()))])
+    Ok(vec![pagecolor_box(model_str.as_deref(), &spec_str)?])
   });
+  Let!("\\pagecolor", "\\lx@pagecolor");
 
   // color.sty:110-112 `\protected\def\nopagecolor{\@ifundefined{no@page@color}
   // {\PackageInfo{color}{nopagecolor not supported}}{\no@page@color}}` — a driver
@@ -625,19 +659,22 @@ LoadDefinitions!({
   // \textcolor[model]{spec}{text}; color.sty:104 `\@textcolor` is
   // `\protect\leavevmode{\color#1{#2}#3}`: the paragraph starts before the colour
   // group, so `\everypar` material stays uncoloured and a leading `\hbox` is in
-  // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`).
+  // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`). `\protected` (:103, :157; xcolor.sty:809, :820): the
+  // look at a cell's head stops there (pdftex.web:23645 `get_x_or_protected`), so a `&` ends the cell (2605.02247).
   DefMacro!(
     "\\textcolor[]{}{}",
-    "\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}"
+    "\\protect\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}",
+    protected => true
   );
 
   // \colorbox[model]{spec}{text}; color.sty:163-164 `\color@b@x` opens with
   // `\leavevmode`, so the box starts the paragraph (Perl color.sty.ltxml:105 is the
   // bare `\hbox`, which does not, and the space after it was dropped; arXiv
-  // 2605.21713 appendix_a.tex:186).
+  // 2605.21713 appendix_a.tex:186). `\protect` for an `\if` (`gullet::is_protected_behind_protect`): TeX's reads `\unhbox` there.
   DefMacro!(
     "\\colorbox[]{}{}",
-    "\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}"
+    "\\protect\\leavevmode\\hbox{\\ifx.#1.\\lx@pagecolor{#2}\\else\\lx@pagecolor[#1]{#2}\\fi#3}",
+    protected => true
   );
   // color.sty:158 (xcolor.sty:821) `\color@box{[model]}{spec}`, the internal realboxes' `\Colorbox` calls
   // (realboxes.sty:268-270; witness 2411.07667): the user-level `\colorbox` it stands for.

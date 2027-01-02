@@ -505,6 +505,10 @@ LoadDefinitions!({
   // Hence we need to lock them, to avoid the native redefinition.
 
   DefMacro!("\\ifdefprotected DefToken {} {}", sub[(cs,ttrue,tfalse)] {
+  // LaTeX's `\par` is a `\protected` macro, a constructor here; `\ifdefmacro` reads its `\meaning`, so both agree.
+  if latexml_engine::is_latex_par_macro(&cs) {
+    return Ok(ttrue);
+  }
   let definition = lookup_definition(&cs)?;
   if definition.is_none() || !definition.as_ref().unwrap().is_expandable() {
     // Undefined, or not an expandable definition, therefore not protected

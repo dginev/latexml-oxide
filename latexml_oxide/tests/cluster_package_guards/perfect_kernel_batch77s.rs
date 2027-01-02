@@ -29,7 +29,7 @@ fn longtable_starred_caption_keeps_its_text() {
     &[(
       "table",
       "S0.T2",
-      r#"<table inlist="lot" xml:id="S0.T2"><tags><tag>Table 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Table 2</tag></tags><caption>LT star</caption><tabular xml:id="S0.T2.1"><tr xml:id="S0.T2.1.1"><td align="left" xml:id="S0.T2.1.1.1">x</td></tr></tabular></table>"#,
+      r#"<table xml:id="S0.T2"><tags><tag>Table 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Table 2</tag></tags><caption>LT star</caption><tabular xml:id="S0.T2.1"><tr xml:id="S0.T2.1.1"><td align="left" xml:id="S0.T2.1.1.1">x</td></tr></tabular></table>"#,
     )],
   );
   assert!(

@@ -60,15 +60,16 @@ pub(super) fn construct_list(
   };
   let waits = props.get("before_list").is_some()
     && body.is_some_and(|body| prints_before_list(body) != Some(false));
-  if !waits {
-    document.open_element(element, Some(attributes(props)), None)?;
-  }
+  let list = if waits {
+    None
+  } else {
+    Some(document.open_element(element, Some(attributes(props)), None)?)
+  };
   if let Some(body) = body {
     document.absorb(body, None)?;
   }
-  if !waits {
-    document.close_element(element)?;
-    return Ok(());
+  if let Some(list) = list {
+    return close_opened_list(document, &list);
   }
   // (else the box `before` opened, closed by `after`, closed the list)
   if let Some(id) = props.get("id")
@@ -78,6 +79,19 @@ pub(super) fn construct_list(
   }
   // (latex.ltx `\endtrivlist`'s `\par`: the paragraph of the box `before` opened, or of `after`'s text)
   document.maybe_close_element("ltx:p")?;
+  Ok(())
+}
+
+/// Closes the list `\begin` or a bare `\itemize` opened, and no other of its name: what follows a bare one in an
+/// environment (`\begin{pf}\itemize{…}\end{pf}`, 1609.02104) may have closed it already.
+pub(super) fn close_opened_list(document: &mut Document, list: &Node) -> Result<()> {
+  let mut open = Some(document.get_node().clone());
+  while let Some(node) = open {
+    if &node == list {
+      return document.close_node(list);
+    }
+    open = node.get_parent();
+  }
   Ok(())
 }
 

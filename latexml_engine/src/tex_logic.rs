@@ -5,11 +5,13 @@
 use crate::prelude::*;
 
 /// Whether `token` is the kernel's paragraph end where LaTeX makes it the macro `\para_end:` (latex.ltx:9134-9136: `\par`,
-/// `\@@par`, `\endgraf` and their `\let` copies): TeX expands it, so `\if`, `\ifcat` and `\noexpand` treat it as a macro.
-pub(crate) fn is_latex_par_macro(token: &Token) -> bool {
+/// `\@@par`, `\endgraf` and their `\let` copies): TeX expands it, so `\if`, `\ifcat`, `\noexpand` and `\meaning` treat it
+/// as a macro. The names the format keeps for the primitive (:9130, :9133) share its meaning here and are no macro.
+pub fn is_latex_par_macro(token: &Token) -> bool {
   token.get_catcode() == Catcode::CS
     && x_equals(token, &T_CS!("\\lx@normal@par"))
     && has_meaning(&T_CS!("\\para_end:"))
+    && !token.with_str(|name| matches!(name, "\\tex_par:D" | "\\para_raw_end:" | "\\RawParEnd"))
 }
 
 LoadDefinitions!({

@@ -9114,7 +9114,7 @@ Rust fix (57ah): `\FloatBarrier` is `\par` (`placeins_sty.rs`); the float flushi
 
 latex_constructs.pool.ltxml:5914-5935 declares `\MakeUppercase`, `\MakeLowercase` and `\MakeTitlecase` with `[1]`. The kernel's read `O{} +m` (latex.ltx:22367-22378), the optional being the locale keys (`lang=`); textcase lets `\MakeTextUppercase` to them. `\MakeUppercase[lang=en]{word}` is "[lang=en]word"; pdflatex prints "WORD".
 
-Rust fix (57ah, 57ai): e-TeX-protected inner commands (`\cs_new_protected`, latex.ltx:22380-22394) behind the kernel's expandable fronts, which re-brace what they read, so `\MakeUppercase\foo` takes `\foo` whole and any `\edef` keeps the call (`latex_constructs/sect13.rs`; the pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument). The locale's own mappings (Turkish dotted i) are not modelled.
+Rust fix (57ah, 57ai): e-TeX-protected inner commands (`\cs_new_protected`, latex.ltx:22380-22394) behind the kernel's expandable fronts, which re-brace what they read, so `\MakeUppercase\foo` takes `\foo` whole and any `\edef` keeps the call (`latex_constructs/sect13.rs`; the pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument). With keys LaTeX's own command runs, so the locale's own mappings hold (OXIDIZED_DESIGN_DIVERGENCES #308).
 
 **Guard**: `perfect_kernel_batch57::case_changers_read_their_locale` (repro `singletons/case_changers_read_their_locale`).
 
@@ -13465,6 +13465,8 @@ Fixed in Rust (64zd, OD #504): `sectioning-frontmatter/revtex3_section_numbers_a
 
 latex_constructs.pool.ltxml:1168: `\begin{titlepage}\begin{centering}x\end{centering}\end{titlepage}` gives
 `Error:undefined:{centering}` (pdflatex: centred text). Fixed in Rust (64x).
+A `\\` after `\centering` ends the row of a `p` cell, not the line: `\begin{titlepage}\begin{tabular}{p{4cm}p{2cm}}\centering A \\ B & C\\ D & E\\
+\end{tabular}\end{titlepage}` has three rows (pdflatex two). Fixed in Rust (SINGLES17).
 
 ## 589. `\lx@mung@bibliography` ends the list holding the `\bibitem`s, losing the list's local definitions
 
@@ -18904,9 +18906,8 @@ expression is the number it evaluates to: `\footnotemark[\numexpr\value{footnote
 raises "Missing number, treated as zero"; the mark prints nothing (`<note role="footnotemark">`, no `mark`) and the text
 stands apart. Minimal trigger: `A\footnote{One.} B\footnote{Two.}\footnotemark[\numexpr\value{footnote}-1]
 \footnotetext[\numexpr\value{footnote}-1]{Again.}` (pdflatex "B21", "1 Again."; Perl 2 Warnings). Fixed in Rust (78u,
-latex_constructs/mod.rs `footnote_number_digits`: an expansion led directly by `\numexpr` with no `\relax` of its own is read
-through `\the\numexpr…\relax`; since 78v also the `…\relax]` form, the leftover `\relax` no part of the number, and a
-`[ \numexpr…]` with its leading space, as scan_int skips it, tex.web §440-§445: guard
+latex_constructs/mod.rs `read_footnote_number`: the `[<n>]` is read by the engine's number scan, so the `…\relax]` form and a
+`[ \numexpr…]` with its leading space are numbers too, tex.web §440-§445: guard
 `perfect_kernel_batch78v::footnote_mark_numexpr_relax_and_space_are_numbers`).
 Repro package-bindings/footnote_mark_numexpr_is_a_number; guard
 `perfect_kernel_batch78u::footnote_mark_numexpr_is_a_number`.
@@ -20323,9 +20324,9 @@ Body.
 %   target for label=LABEL:fn1"; Ann Able Univ X, Bob Baker Univ Y, "Funded." dropped
 ```
 
-Not fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #928 round 9): the text is kept, with 0 warnings, but on a creator of no
-name after the two authors rather than on Ann Able (SYNC_STATUS "A `\thanks` opening with `\label` sits on a nameless
-creator"; RED catalog repro sectioning-frontmatter/llncs_thanks_label_on_a_nameless_creator).
+Fixed in Rust: the note goes to an author who requests its label, else it stays with the author it stands at, also where the
+block is split as Perl does and a `\footnoteref` only prints the mark (1506.01895; guard repro
+sectioning-frontmatter/labelled_author_note_stays_with_its_author; the trigger above is llncs_thanks_label_on_a_nameless_creator).
 
 ## 1206. A line of notes only after an author block's `\\` becomes an empty affiliation, its notes the document's
 

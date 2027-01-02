@@ -25,16 +25,25 @@ LoadDefinitions!({
 
   // tac.cls L339: \amsclass{<codes>} — preamble AMS subject classification.
   // L341: \let\subjclass\amsclass. Witness 2312.12356.
+  // (the edition is the copy's: 2000 in 0709.0837's, 2010 in 1212.5853's, 2020 in 2401.17250's)
+  let label =
+    crate::shipped_class::shipped_class_label("tac", "Mathematics Subject Classification")?;
+  RawTeX!(&s!(
+    r"\def\lx@tac@amsclass@name{{{}:}}",
+    label
+      .as_deref()
+      .unwrap_or("Mathematics Subject Classification")
+  ));
   DefMacro!(
     "\\amsclass{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={\\lx@tac@amsclass@name~}]{#1}"
   );
   Let!("\\subjclass", "\\amsclass");
   // tac.cls custom frontmatter helpers — preserve author content as
   // ltx:note where possible, no-op otherwise.
   DefMacro!(
     "\\keywords{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Key words and phrases:~}]{#1}"
   );
   DefMacro!(
     "\\runninghead{}",

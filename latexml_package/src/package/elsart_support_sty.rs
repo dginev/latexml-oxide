@@ -115,8 +115,8 @@ LoadDefinitions!({
 
   // Abstract keywords with continuation
   DefMacro!("\\KWD{}", "\\@add@frontmatter{ltx:keywords}{#1}");
-  DefMacro!("\\AMS{}",  "\\@add@frontmatter{ltx:classification}[scheme=MSC]{#1}");
-  DefMacro!("\\PAC{}",  "\\@add@frontmatter{ltx:classification}[scheme=PACS]{#1}");
+  DefMacro!("\\AMS{}",  "\\@add@frontmatter{ltx:classification}[scheme=MSC,name={MSC:~}]{#1}");
+  DefMacro!("\\PAC{}",  "\\@add@frontmatter{ltx:classification}[scheme=PACS,name={PACS:~}]{#1}");
 
   // Theorem environments — Perl L69-91: elsart.cls's. A class binding that loads this file for its other markup
   // but whose class defines none of them (arxbj.cls:1418-1431 defines `{thm}` only) sets

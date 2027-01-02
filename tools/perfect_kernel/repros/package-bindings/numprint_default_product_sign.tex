@@ -1,0 +1,20 @@
+% mechanism: our numprint set its product sign to "×" after the file had set its own default `\cdot` (numprint.sty:1228);
+%   `\npstyleenglish` and `[autolanguage]` in English choose "×" (:1247).
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "5 · 10³, x5 · 10³, 7 × 10³, x7 × 10³, 8 · 10³."
+% engines: rust MAIN1837 "5×10³, x5×10³"; Perl keeps the file's (numprint.sty.ltxml:87-94)
+% expect:  pdflatex's signs; in the formulas operators
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: numprint.sty
+% row:     errors 0
+% row:     has `<p><text class="ltx_number">5⋅10<sup>3</sup></text>, <Math`
+% row:     has `<text class="ltx_number">7×10<sup>3</sup></text>`
+% row:     has `<text class="ltx_number">8⋅10<sup>3</sup></text>.</p>`
+% row:     count 1 `<XMTok name="cdot" role="MULOP">⋅</XMTok>`
+% row:     count 1 `<XMTok meaning="times" role="MULOP">×</XMTok>`
+\documentclass{article}
+\usepackage{numprint}
+\begin{document}
+\numprint{5e3}, $x\numprint{5e3}$,
+{\npstyleenglish\numprint{7e3}, $x\numprint{7e3}$}, \numprint{8e3}.
+\end{document}

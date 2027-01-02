@@ -1,0 +1,102 @@
+% witness: 2210.06595, 1401.1261, 1012.0342 (29 of 30 references lost), 1304.1015, 0907.5283 (`title={…}*{language={german}}`)
+% oracle:  pdflatex 0 errors, ten references: rkeyval.sty:44-50, :410-412 read a `*` right behind a braced value, blanks
+%          after it skipped, as the start of the value's auxiliary properties (amsrefs.sty:269-270 `inverted`, `language`)
+% engines: rust MAIN1826 = 23 errors, the key behind a suffix holds its `{`; 0.8.0 = 0, each suffix a junk item;
+%          Perl = 0, the suffix as text of the name (KNOWN_PERL_ERRORS #1785)
+% expect:  0 errors, 0 warnings; each title and journal, no junk item, no text of a suffix
+% status:  RED -> GREEN (CASCADE2)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 10 `<bibentry `
+% row:     has `<bib-title>Title tight</bib-title>`
+% row:     has `<bib-title>Title starblank</bib-title>`
+% row:     has `<bib-title>Title percent</bib-title>`
+% row:     has `<bib-title>Title starend</bib-title>`
+% row:     has `<bib-title>Title blankval</bib-title>`
+% row:     has `<bib-title>Title closing</bib-title>`
+% row:     has `<bib-title>Title nocomma</bib-title>`
+% row:     has `<bib-title>Title editor</bib-title>`
+% row:     has `<bib-title>Title upper</bib-title>`
+% row:     has `<bib-title>Title nested deep</bib-title>`
+% row:     count 9 `<bib-title>Jour `
+% row:     has `<bib-publisher>Pub editor</bib-publisher>`
+% row:     has `<bib-part role="pages">1–2</bib-part>`
+% row:     lacks `<bib-data role="*`
+% row:     lacks `inverted=`
+% row:     lacks `language=`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{amsrefs}
+\begin{document}
+Before \cite{tight}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{tight}{article}{
+  author={Li, Lian}*{inverted={yes}},
+  title={Title tight},
+  journal={Jour tight}*{language={english}},
+  date={2017},
+}
+\bib{starblank}{article}{
+  author={Li, Lian}* {inverted={yes}},
+  title={Title starblank},
+  journal={Jour starblank},
+  date={2017},
+}
+\bib{percent}{article}{
+  author={Li, Lian}%
+  *{inverted={yes}},
+  title={Title percent},
+  journal={Jour percent},
+  date={2017},
+}
+\bib{starend}{article}{
+  author={Li, Lian}*
+  {inverted={yes}},
+  title={Title starend},
+  journal={Jour starend},
+  date={2017},
+}
+\bib{blankval}{article}{
+  author={}*{inverted={yes}},
+  author={Doe, John},
+  title={Title blankval},
+  journal={Jour blankval},
+  date={2017},
+}
+\bib{closing}{article}{
+  author={Li, Lian},
+  title={Title closing},
+  journal={Jour closing},
+  date={2017},
+  pages={1--2}*{language={english}}}
+\bib{nocomma}{article}{
+  author={Li, Lian}*{inverted={yes}}
+  title={Title nocomma}*{language={english}}
+  journal={Jour nocomma}
+  date={2017}}
+\bib{editor}{book}{
+  author={Doe, John},
+  title={Title editor},
+  editor={Li, Lian}*{inverted={yes}},
+  translator={Wang, Xiao}*{inverted={yes}},
+  publisher={Pub editor}*{language={english}},
+  date={2017},
+}
+\bib{upper}{article}{
+  Author={Li, Lian}*{Inverted={yes}},
+  title={Title upper},
+  journal={Jour upper},
+  date={2017},
+}
+\bib{nested}{article}{
+  author={{Li}, {Lian}}*{language={english},inverted={yes}},
+  title={Title {nested {deep}}}*{},
+  journal={Jour nested},
+  date={2017},
+}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

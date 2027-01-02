@@ -7919,7 +7919,11 @@ text keeps its case where pdflatex uppercases it) and lacks `\begin`, `\end`, `\
 `\cite␣`; `\DeclareUppercaseMapping` (code-point mappings, lgrenc.def:875-896) stays a no-op; the
 `\l__text_expand_*` tables exist only when expl3 is loaded (dump vs NODUMP runs differ).
 
-**Guards**: `case_change_equivalents::*`.
+With keys (`\MakeUppercase[locale=tr]{…}`, `words=all`) LaTeX's own command runs (latex.ltx:22380-22394), from the dump. There a
+command that peeks (`peeks_by_futurelet`: `\@ifnextchar`, `\@ifstar`, `\nocite`) is kept whole and peeks when it runs, so `\item` or
+`\marginpar` in the argument works; pdflatex errs on them. In `\text_expand:n` called directly they still never end.
+
+**Guards**: `case_change_equivalents::*`, repros `expansion-primitives/case_changers_{take_the_kernel_keys,with_keys_end}*`.
 
 ### 310. → #304 (A file ending inside a text, a macro argument or a preamble recovers as TeX does (Perl: the read stops at the mouth's end))
 
@@ -12528,7 +12532,7 @@ multicolumn_pcol_pmatrix_keeps_its_rows, multicolumn_pcol_prefix_with_arguments_
 ### 562. A repeat load of hyperref takes its new options through `\hypersetup`; a package that requires its requirer back ends the cycle with an Info (Perl: the options are dropped; Perl marks the package loaded first)
 
 A class binding may load a package its real class does not: revtex4_support (revtex4_support.sty.ltxml:23),
-elsarticle (elsarticle.cls.ltxml:52), PoS, jmlr and sagej load hyperref. The author's later
+elsarticle (elsarticle.cls.ltxml:52), jmlr and sagej load hyperref. The author's later
 `\usepackage[colorlinks]{hyperref}` is then a repeat load, which LaTeX would refuse with "Option clash" — but in real
 LaTeX it is the first hyperref load, and colorlinks loads color (hyperref.sty:4532-4537). Perl drops the options
 (KNOWN_PERL_ERRORS #628), so `\textcolor`, `\color` and `\definecolor` are undefined (about 860 run-340 first errors).
@@ -12536,8 +12540,9 @@ LaTeX it is the first hyperref load, and colorlinks loads color (hyperref.sty:45
 **Rust** (batch 65r, `binding/content.rs` `apply_new_options_on_reload`): a binding may name its key-value setter in
 `<file>_keyval_setter`; the options a repeat load has that the first did not are digested as `<setter>{options}`, with
 an Info ("Applying options … from a repeat load"). hyperref names `\hypersetup`, whose `colorlinks` loads color. The
-"Option clash" Info stays. Witnesses 2609.24844, 2609.13110, 1711.02465, 1904.06989 (PoS). Guard
-`perfect_kernel_batch65r::hyperref_colorlinks_after_class_preload`.
+"Option clash" Info stays. Witnesses 2609.24844, 2609.13110, 1711.02465. Guard
+`perfect_kernel_batch65r::hyperref_colorlinks_after_class_preload`. JHEP, JHEP2, JHEP3 and PoS only lend hyperref's names
+(`jhep_cls.rs` `borrow_hyperref`), and the author's load is their first (1904.06989, PoS).
 
 A binding-load re-entrance — a package required while it is itself being loaded — was a Warning. LaTeX ends such a
 cycle silently: `\ProvidesPackage` defines `\ver@<file>` before the body runs, and Perl marks `<request>_loaded` before
@@ -13516,6 +13521,8 @@ display (`\left\lbrace\right.`, the phantom and kerns presentational). A constru
 keeps its own end, so takes no `right`. Timing: empheq.sty:961 makes the `overload` redefinitions `\AtBeginDocument`;
 ours makes them when the package loads (empheq_sty.rs), so an AMS environment a preamble package redefines after
 empheq loads keeps that package's definition, where LaTeX's overload would replace it at `\begin{document}`.
+A `\label` in `left` or `right` is made before the display, with the number around the environment, as empheq's box
+outside the display gives it (empheq.sty:137, :149-174; 2412.14002; repro cross-references/empheq_label_in_an_option).
 KNOWN_PERL_ERRORS #846. Repros package-bindings/{empheq_overload_left, empheq_lbrace_empty_fence}; guards
 `perfect_kernel_batch68v::{batch68v_empheq_overload_left_and_right, batch68v_empheq_lbrace_empty_fence_known_gap}` (the
 second pins the math parser's 7 warnings on the empty fence `\left\{\right.` opening a cell, a known gap — math parsing
@@ -16734,16 +16741,16 @@ latex_constructs/mod.rs): `numbered_footnote_mark` prints `[<n>]` through `\thef
 when it expands to digits (`2`, `\arabic{footnote}`) or is a count register (`\value{footnote}` — digested on its own
 it was a register assignment, "Missing number, treated as zero", and the mark printed nothing); a `[<n>]` that TeX's
 scan leaves nothing printable of (`\relax`, `\value` of a counter not yet defined, `2\relax`; not a blank `[]`, a text
-mark's "no mark", arxstspdf's `\freefootnotetext[]`: RED `footnotemark_blank_is_tex_zero_red`) is read by the
-`\setcounter` siblings' reader, `read_braced_value` (GA1f `tex_footnote_number`: the mark TeX's, 0 with its one "Missing
-number"; 2407.13730, 2606.19583; guard rows `footnotemark_missing_number_reads_as_tex`,
+mark's "no mark", arxstspdf's `\freefootnotetext[]`: RED `footnotemark_blank_is_tex_zero_red`) is TeX's 0 with its one
+"Missing number" (2407.13730, 2606.19583); all are read by the engine's number scan (`read_footnote_number`, tex.web
+§440-§445), which expands nothing behind the first token that prints, so a mark left open to the document's end is no
+runaway (1212.2151; guard rows `footnote_mark_left_open_to_the_end_in_a_table`, `footnotemark_missing_number_reads_as_tex`,
 `footnotetext_missing_number_pairs_with_its_mark`), and any other mark
 (`\footnotemark[$\dagger$]`, "Missing number" in LaTeX) is printed as given, as before and as Perl does, with no
 diagnostic (main-session decision 2026-10-22: no diagnostic for now, the Warning false-alarmed on classes that read the
 mark as text; the faithful counter-definition rule is SYNC row 596's open part); an e-TeX expression
-(`[\numexpr\value{footnote}-1]`) is a number since 78u (KNOWN_PERL_ERRORS #1135; the `…\relax]` and leading-space forms not
-yet, review rev78u); `given_footnote_number` reads
-`[<n>]` for a number once per note, its diagnostics held, and the mark and
+(`[\numexpr\value{footnote}-1]`) is a number since 78u (KNOWN_PERL_ERRORS #1135), in every form TeX's scan
+reads; `given_footnote_number` reads `[<n>]` for a number once per note, its diagnostics held, and the mark and
 `_fnvalue` reuse it, so a `[<n>]` whose expansion errs (`\footnotemark[\the\relax]`) is no number and the mark's
 digestion reports the error once, as pdflatex (review probes rev78o2 valerr, val: 78o r2 2 and 3 errors) (read so, a `\footnotetext[<mark>]{…}` no longer drops the space after it, which the digested argument
 lost: `perfect_kernel_batch68y::aa_tablefootmark_sets_the_mark_in_text`). `declare_fnsymbol_title_block` (called by the article, report, book, extarticle, extreport, extbook
@@ -17698,7 +17705,8 @@ that follows an unreferenced one prints a later number than the PDF (31 census p
 `<env>+` forms — the environment as amsmath left it (autonum.sty:176-183 `\autonum@renameEnvironment`) — are aliases of
 the environments, for `equation`, `gather`, `multline`, `flalign`, `align`, `alignat`, `split` (1405.2249,
 1904.08614: `{align+}`, undefined without them). Its `\[`, redefined as an `{equation}` numbered only when referenced,
-stays unnumbered. Its reference patchers (`\autonum@generatePatchedReference{cmd}`, `…CSL`, `…General`, autonum.sty:302-322),
+stays unnumbered; where the paper's own copy of the file lacks that redefinition (autonum.sty:132-134), the author's `\[`
+stays (1605.06420, 1912.07104; repros package-bindings/autonum_copy_*). Its reference patchers (`\autonum@generatePatchedReference{cmd}`, `…CSL`, `…General`, autonum.sty:302-322),
 which a document may call for its own reference commands (2211.09537's `{autoref}`), are no-ops: there is nothing to
 mark. Its display `\label` empties `\df@label` before amsmath's `\label@in@display` (autonum.sty:257-283), so a
 second label replaces the first with no "Multiple \label's" (2606.31769, 2606.10944): the binding sets
@@ -17758,8 +17766,8 @@ classification — `AMS`, `MSC`, `MSC2010`, `MSC2020` — is an `ltx:classificat
 classification's scheme is the printed heading, edition included, without the closing ":" or "." its name keeps
 (`\lx@ims@scheme`: "MSC 2010 subject classifications", 1410.4462; "MSC2020 subject classifications", 2605.27137 and
 2407.13970, through the copy's `\ims@href`), as the AMS classes' `\subjclass` gives "2000 Mathematics Subject
-Classification": the HTML heads a classification with its scheme and shows the name only without one
-(LaTeXML-structure-xhtml.xsl:239-240, Perl's the same), so the class key alone read "MSC". A key the class gives no
+Classification": Perl's HTML heads a classification with its scheme (LaTeXML-structure-xhtml.xsl:239-240), ours with its
+name (KNOWN_PERL_ERRORS #1783), so the class key alone read "MSC". A key the class gives no
 heading keeps the key (arxbj's `class=MSC`, where pdflatex prints no heading). Shared change: arxbj's and arximspdf's
 `class=AMS` schemes are their headings ("AMS 2000 subject classifications", was "AMS"), and their `class=MSC…` blocks are
 classifications (were keywords).
@@ -19396,7 +19404,12 @@ it whole as one `\lx@add@author` (Base_Utility.pool.ltxml:687-693), else `SplitT
   runs in a box no one uses at its place among the block's steps (`emit.rs printing_kept`, `\lx@title@mark@step`), as
   TeX runs it there: iucrjournals.cls's `\IUCrAufn` stores the note `\maketitle` prints after the title (2609.21618,
   2511.12314, 2509.01370). A call whose print the emitter writes is not run again: a note it writes and steps
-  (2509.04225's `\footremember` after a `\footrecall`), an item holding the call (`printing_apart`'s `written`).
+  (2509.04225's `\footremember` after a `\footrecall`), an item holding the call (`printing_apart`'s `written`). Nor are
+  the definitions of the blocks a flush writes replayed ahead of the names where their calls all run in place, each once, in
+  a name's tokens or by a mark's step (`calls_in_place`: pro12.cls's `\adress`, a `\footnotemark` and an `\xdef`, 1111.4919,
+  1710.04997, 1711.08053, 1802.01778). One that can't — written nowhere or twice, a definition of `\thefootnote`, or a local
+  one a later part of its cell may read — has them all replayed: alone it would pass the calls before it (1901.08787). Silent
+  local ones before the first that prints or defines globally run ahead as ever.
 - *Declines* (written as Perl writes it, each with one Warning, once per block over the flushes): a name's words lost
   (`emit.rs:3558 written_whole`); a footnote counter moved (`:3577 counter_moved`); a declaration reading past its piece
   (`:3903 declaration_reads_past`, `:3944 printing_read_later`), or a global call printing apart that cannot be cut whole
@@ -23424,6 +23437,7 @@ comment, each body ending with its `(OD #N)`.
 | amsrefs.sty | `amsrefs_sty.rs` | amsrefs `{bibsection}` is a bound environment | #118 |
 | minted.sty | `minted_sty.rs` | minted honours `escapeinside`, so a `\label` inside code registers on its line | #127 |
 | multibbl.sty | `multibbl_sty.rs` | `\cite`, `\nocite`, `\bibliography` and `\bibliographystyle` name their list first; the list is its `<list>.bbl`, or its files | — |
+| ioplppt.sty | `ioplppt_cls.rs` | IOP's LaTeX 2.09 preprint style shares iopart's markup and keeps its own titles, journals, signs and floats; `\i` and `\d` are the letters of mathematics in formulas and LaTeX's in text | — |
 | nccmath.sty | `nccmath_sty.rs` | the package is read as it is; `\eqs` and `\eqs*` are eqnarray and eqnarray* as a command | — |
 | colortab.sty, colortab.tex | `colortab_sty.rs`, `colortab_tex.rs` | the user layer: a colour row gives each column's cells their background | — |
 | nicematrix.sty | `nicematrix_sty.rs` | nicematrix `\begin{<x>NiceMatrix}` renders as a real math array with `\CodeBefore` cell colors | #145 |
@@ -25829,11 +25843,14 @@ and `\caption[lot]{c}` write one, `\caption[]{c}` and `\caption*{c}` none). `\en
 `\lx@longtable@grab` (`latexml_package` `longtable_sty.rs`) takes every caption standing, in order: a shown group's
 rows and captions replace its part's, so a later group of the same kind replaces an earlier one (an empty
 `\endlastfoot` clears a "Cont next page" `\endfoot`'s); only `\endfirsthead` hides `\endhead`, only `\endlastfoot`
-hides `\endfoot`, and such a hidden group drops them (a "(continued)" head, KNOWN_PERL_ERRORS #1333; after a
-captionless `\endfirsthead` too, whose empty box page 1 prints, longtable.sty:239). `\@@longtable`'s
+hides `\endfoot`, and such a hidden group drops them (a "(continued)" head, KNOWN_PERL_ERRORS #1333), with one
+exception: when the table shows no caption at all, the last `\endhead`'s goes above it and the last `\endfoot`'s below
+(one text in both above only) where longtable lists it, not `\caption*`, `\caption[]` or an AASTeX `\tablecaption`
+(`hidden_captions`, 1304.7938): pdflatex prints it on the later pages (:487-517 `\LT@output`), and it is nowhere else. So
+a one-page table shows one its PDF lacks, and an unlisted one of later pages alone is not shown. `\@@longtable`'s
 after_digest sets the head's captions, then the body's nearer its top (OD #1268), before the tabular, every
 other body caption after it, in source order, then the foot's captions; each is an `<ltx:caption>`, with an
-`<ltx:toccaption>` unless starred (a `\caption[]{c}` still makes one, row R LTEMPTYOPT). A caption that no group
+`<ltx:toccaption>` where longtable writes the line (`\lx@longtable@caption@nostar`; Perl makes one for `\caption[]{c}` too). A caption that no group
 took before the next `\caption` came is set aside in `LONGTABLE_BODY_CAPTIONS` (`\lx@longtable@caption@`), not
 overwritten.
 **Perl behavior**: `LookupValue('LONGTABLE_HEAD_CAPTIONS') || LookupValue('LONGTABLE_CAPTIONS')`
@@ -25845,9 +25862,14 @@ is kept, and of a group's captions only its last, 0 warnings. Perl keeps the fir
 **Why**: pdflatex prints every caption of the body and of the head and foot groups on page 1 and the last page ("Table
 1: Main title" … "Table 1: Bottom"); the words were lost silently. The schema's `table_model` admits any number of
 captions; a caption cannot sit in a tabular row, so it goes to the tabular's nearer edge (OD #1268). The HTML List
-of Tables still lists the table once (its first `toccaption`).
+of Tables lists the table once (its first `toccaption`), a table with no listed caption not at all (`inlist`, which
+Perl's :36 sets for every one), and one whose listed caption stands in a hidden group beside an unlisted one by that
+caption, as longtable writes its line with each later page (a one-page table has a line its PDF lacks, as its caption).
+A `\nameref` to a table with only `\caption[]{c}` no longer prints c (nameref.sty:246-249, as pdflatex).
 **Guards** guard rows of `alignment-bindings/longtable_body_caption_after_a_head_caption.tex`,
-`alignment-bindings/longtable_body_captions_each_kept.tex` and `alignment-bindings/longtable_group_captions_all_kept.tex`
+`alignment-bindings/longtable_body_captions_each_kept.tex`, `alignment-bindings/longtable_group_captions_all_kept.tex`,
+`alignment-bindings/longtable_only_caption_in_a_hidden_group.tex`, its controls `longtable_replaced_or_unlisted_caption_stays_away_CONTROL.tex`
+and `longtable_hidden_tablecaption_stays_away_CONTROL.tex`, and `alignment-bindings/longtable_empty_list_entry_is_not_listed.tex`
 (`guard_rows::alignment_bindings`).
 **Upstream**: Rust-only.
 
@@ -26702,12 +26724,15 @@ decides; 2107.13646, 2505.14566, 2002.10610; guards `ijcai_cite_shortcite_*`, `i
 
 ### 1225. A cover beside a printed title stands for it only when it prints the title and every author (COVER)
 
-**Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's is
+**Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's, more than
+half of those of an author's contact or note, or an e-mail address in one (one set in
+pieces, `{\tt ann}@x.org` or `ann$@$x.org`, is read whole), is
 classed `ltx_titlepage_before`/`_continued` (#262) by its place, so the HTML shows the title block too (`cover_order.rs`
 `settle_covers_beside_the_title`); a cover printing them all still stands. **Perl behavior**:
 LaTeXML-structure-xhtml.xsl:359 skips `ltx:title` beside any titlepage: the title, authors and date of a notice cover
-are lost. **Why**: pdflatex prints both; 2306.06021, 2010.09227; controls hep-th9608143, 1202.4064; guards
-`cover_*_stands_for_no_title`, `cover_printing_the_whole_title_block_keeps_standing` rows.
+are lost. **Why**: pdflatex prints both; 2306.06021, 2010.09227, 2506.09270, 2605.26012 (affiliations, a note); hep-th9608143 and
+hep-ph9410254 show names and addresses twice, as their PDFs, for a funding note and an e-mail; half, as a cover may write
+"University" for "Univ."; control 1202.4064; guards `cover_*_stands_for_no_title`, `cover_*_keeps_standing*` rows.
 
 ### 1226. An amsmath `{equation}` whose intertext display cleared `\if@eqnsw` prints no number after it (EQDDEMPTYNUM)
 
@@ -29133,9 +29158,9 @@ its own (`\lx@note@series`, the `_fnseries` that `relocate_footnote` pairs withi
 it, before or after (`\sidenote{One.} … \footnotemark[1]` leaves "One." at its sidenote and the mark a mark, as in
 pdflatex). A footnote `[<n>]` naming a numeric register (count, dimen, glue, `\chardef`, `\mathchardef`; a muskip too,
 row FNMARKMUSKIP) is now read
-with `\number` (`footnote_number_digits`; tex.web §429 coerces a dimen or glue to its sp value, as pdflatex's
+as a number (`read_footnote_number`; tex.web §429 coerces a dimen or glue to its sp value, as pdflatex's
 `\c@footnote #1\relax` does), not with `\the`, whose unit was left as text. A token register is no number: TeX puts
-it back with "Missing number, treated as zero" (tex.web §415), and so does `tex_footnote_number`, a Warning per note,
+it back with "Missing number, treated as zero" (tex.web §415), and so does `read_footnote_number`, a Warning per note,
 the note marked 0.
 
 `\@footnotemark` and `\@footnotetext` in a row are LaTeX's own `\footnote` (latex.ltx:17649-17657), which note commands of
@@ -29290,8 +29315,8 @@ material" in place of them (:449-453).
 
 **Rust** (`lipics_cls.rs`; DG rulings 2026-12-17): from lipics-v2019 on each `\ccsdesc` is one `ltx:classification`
 through `\lx@add@classification`, its levels split at the top-level `~` and joined by " → " (`\textrightarrow`), the
-empty ones dropped; its scheme and name the class's heading, so the HTML heading (which shows `@scheme` before `@name`,
-as Perl's XSLT) reads it. **Divergence 1: a third level is kept** ("A → B → C"), content first, where pdflatex prints "A
+empty ones dropped; its scheme and name the class's heading, so the HTML heading reads it
+(the name, KNOWN_PERL_ERRORS #1783; Perl's the scheme). **Divergence 1: a third level is kept** ("A → B → C"), content first, where pdflatex prints "A
 → B" (2302.06420). lipics-v2018's `\ccsdesc` is the same join as text, and its `\subjclass` one classification under the
 2012 heading (no longer `scheme=AMS`); lipics.cls and v2016 the 1998 heading. `\keywords` is `\lx@add@keywords` named
 "Keywords and phrases". `\category`, `\relatedversion`, `\relatedversiondetails`, `\supplement` and `\supplementdetails`
@@ -30021,10 +30046,15 @@ them; a group, formula or conditional open at the field's end is closed there wi
 2607.28909), and the Errors of a field cut or closed so are Warnings; an undefined name is a Warning, its text kept
 (2511.05248), and any other Error stays one. The same text as document text, in a `{thebibliography}`, a shipped `.bbl`
 or a biber `.bbl` (whose entries reach `{bib@entry}` through biblatex_sty.rs's `\ProcessBibTeXEntry` outside
-`{bibtex@bibliography}`) keeps both TeX errors: arXiv's build reads those, and pdflatex errs on them. A natbib
+`{bibtex@bibliography}`) keeps both TeX errors: arXiv's build reads those, and pdflatex errs on them; not so the
+`publisher` of an `article` in a biber `.bbl`, which biblatex's standard driver does not print (standard.bbx:28-64), so it is data
+(biblatex_sty.rs `\bib@field@article@publisher`; 2110.11771, 4 Errors → 0, 2510.14502, 2 → 0). A natbib
 `\bibitem` label's full-author part (natbib.sty:776 `\NAT@all@names`), which pdflatex sets only in a starred or
-`longnamesfirst` citation (:390-394), is digested for its tag the same way (natbib_sty.rs `\lx@NAT@fullauthors`); a
-starred citation of it, which pdflatex errs on, gets no Error either (row NATFULLSTAR). A `\bibitem` label under a class
+`longnamesfirst` citation (:390-394), is digested for its tag the same way (natbib_sty.rs `\lx@NAT@data`); a
+starred citation of it, which pdflatex errs on, gets no Error either (row NATFULLSTAR). So are the label's short authors and
+its year while no citation has printed the entry: natbib.sty:822 writes them to the `.aux`, and only a citation sets them
+(0804.0004, 0804.2951, 0909.0957, 1204.1264: 4 Errors → 0, astro-ph0609455: 8 → 0); an entry cited before the list keeps
+its Errors. A fragile macro cut there errs in TeX's `\write`; ours warns (row NATFULLSTAR). A `\bibitem` label under a class
 whose `\@lbibitem` never typesets it is data too: the PASJ classes parse it for the `.aux` and call `\item[]`
 (pasj01.cls:1620-1645), so their binding sets `lx@bibitem@label@untypeset` and `\lx@bibitem` digests the entry's tags
 with its key bound (2311.01721: 2 Errors → 0, pdflatex 0), unless hyperref replaced that `\@lbibitem` by its typesetting
@@ -30043,7 +30073,8 @@ bib_field_shapes_in_thebibliography_keep_their_errors, bib_field_shapes_in_a_bib
 `perfect_kernel_batchpasjbiblabel::{pasj_bibitem_label_is_data, pasj_bibitem_label_cited_before_keeps_the_cite_errors,
 article_bibitem_label_typeset_errs, pasj_bibitem_label_open_group_ends_data,
 pasj_bibitem_labels_open_and_close_groups, pasj_hyperref_bibitem_label_typeset}`; the rows of the repros
-`package-bindings/natbib_full_authors_are_entry_data.tex` and `natbib_full_authors_open_group_ends_data.tex`.
+`package-bindings/natbib_full_authors_are_entry_data.tex`, `natbib_full_authors_open_group_ends_data.tex`,
+`natbib_label_cut_uncited.tex` and `index-bib/biblatex_article_publisher_is_data.tex`.
 
 ### 1493. The parse kludge's script rebuild keeps the script's xml:id (BRAKETID)
 

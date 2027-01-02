@@ -1,0 +1,21 @@
+% thm-patch.sty:66 `\thmt@original@newtheorem` is amsthm's own `\newtheorem`: a theorem declared with it is not wrapped, so
+% it has no `\thmt@original@<env>`; the next `\newtheorem` is thmtools' again.
+% oracle:  pdflatex 0 errors, "a:0 b:1 c:0"
+% status:  RED (MAIN1844: "a:0 b:0 c:0") -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `a:0 b:1 c:0`
+\documentclass{article}
+\usepackage{amsthm,thmtools}
+\makeatletter
+\thmt@original@newtheorem{qa}{Aa}
+\newtheorem{qb}{Bb}
+\let\newtheorem\thmt@original@newtheorem
+\newtheorem{qc}{Cc}
+\def\has#1{\@ifundefined{thmt@original@#1}{0}{1}}
+\begin{document}
+a:\has{qa} b:\has{qb} c:\has{qc}
+\begin{qa}A.\end{qa}
+\begin{qb}B.\end{qb}
+\begin{qc}C.\end{qc}
+\end{document}

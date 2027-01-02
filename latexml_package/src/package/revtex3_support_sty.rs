@@ -127,6 +127,49 @@ LoadDefinitions!({
   //======================================================================
   // Additional or different definitions from revtex4_support
 
+  // REVTeX 3 defines no `\twocolumn` and calls the kernel's (aps.sty v3.1:552, :994, :1089, as gr-qc0401122 ships
+  // it); REVTeX 4's classes undefine it (revtex4.cls:2913), and the no-op for them printed the brackets of
+  // `\twocolumn[<title block>]` (cond-mat0305505).
+  Let!("\\twocolumn", "\\lx@kernel@twocolumn");
+
+  // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone. Codes alone are named here; two papers in three write a
+  // label, the name where it is plain text (`PACS numbers: 71.10.Pm`, cond-mat0006224). Anything else is set as written
+  // (`{\bf PACS:} 98.62.Sb`, astro-ph0004102; hep-ph9902441, cond-mat9601121, hep-th0002215).
+  DefMacro!("\\pacs{}", sub[(codes)] {
+    let mut text = codes.unlist();
+    let is_char = |t: &Token| matches!(t.get_catcode(), Catcode::LETTER | Catcode::OTHER);
+    let is_digit = |t: &Token| is_char(t) && t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit()));
+    let is_space = |t: &Token| t.get_catcode() == Catcode::SPACE;
+    let colon = T_OTHER!(":");
+    let first_code = text.iter().position(is_digit);
+    let (before, _) = text.split_at(first_code.unwrap_or(0));
+    let labelled = before.iter().all(|t| is_char(t) || is_space(t))
+      && before.iter().filter(|t| **t == colon).count() == 1
+      && before.iter().rfind(|t| !is_space(t)) == Some(&colon);
+    let name = if first_code.is_some() && before.iter().all(is_space) {
+      TokenizeInternal!("PACS:~").unlist()
+    } else if labelled {
+      let mut label: Vec<Token> = text.drain(..before.len()).skip_while(is_space).collect();
+      while label.last().is_some_and(is_space) {
+        label.pop();
+      }
+      label.extend(TokenizeInternal!("~").unlist());
+      label
+    } else {
+      Vec::new()
+    };
+    let options = if name.is_empty() { "name=" } else { "scheme=pacs,name=" };
+    let mut call = TokenizeInternal!(r"\lx@add@classification").unlist();
+    call.push(T_OTHER!("["));
+    call.extend(TokenizeInternal!(options).unlist());
+    call.push(T_BEGIN!());
+    call.extend(name);
+    call.extend([T_END!(), T_OTHER!("]"), T_BEGIN!()]);
+    call.extend(text);
+    call.push(T_END!());
+    Ok(Tokens::new(call))
+  });
+
   // REVTeX 3's own `\address` (aps.sty v3.1), the address of the author group before it (the group rule,
   // `annotate=run`, KNOWN_PERL_ERRORS #1190); revtex4's is its obsolete alias of `\affiliation`
   // (revtex4_support_sty.rs).

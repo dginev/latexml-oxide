@@ -1,0 +1,22 @@
+% witness: 2408.05811 (the limit a look-ahead met muted what ended the document)
+% mechanism: a float reads its panels' widths once more on the page's line, without diagnostics; a width that loops there only
+%   ends that reading (`IgnoreDiagnosticsScope`), and must mute nothing after it
+% oracle:  pdflatex 1 error, the undefined command; "a" and "b" side by side
+% engines: rust MAIN1826 = 0 errors, 0 warnings; 0.8.0 = 1 error
+% expect:  1 error, the undefined command
+% status:  RED (MAIN1826) -> GREEN (SINGLES18)
+% preload: ar5iv.sty
+% row:     errors 1
+% row:     warnings 0
+% row:     has `<ERROR class="undefined" xml:id="p2.1">\undefinedthing</ERROR>`
+\documentclass{article}
+\newdimen\full
+\def\loop{\again}\def\again{\loop}
+\begin{document}
+\full=\linewidth start
+\begin{figure}
+\begin{minipage}{\ifdim\linewidth=\full\else\ifdim\linewidth=.4\full\else\loop\fi\fi .4\linewidth}a\end{minipage}
+\begin{minipage}{.4\linewidth}b\end{minipage}\caption{c}
+\end{figure}
+\undefinedthing end
+\end{document}

@@ -1,0 +1,23 @@
+% witness: 1506.01895 (`\author{M. Boileau\footnote{\label{anr}…}, … L. Paoluzzi\footnoteref{anr}…}`: two notes lost)
+% mechanism: a `\label` in an author's note names the note, so the note went to an author who asks for that label; where a
+%   `\footnoteref` only prints the mark, none asks, and every note of the block was lost (KNOWN_PERL_ERRORS 1204). It stays
+%   with the author it stands at: `\footnote` and `\thanks`, label first or last, two notes of one author, equal texts.
+% oracle:  pdflatex 0 errors: "Ann Able∗, Cy Cole,†‡ Eve Early§ Bob Baker∗ Di Dunn†", four notes
+% engines: rust MAIN1822 = no note, 7 warnings; 0.8.0 = the notes, 0 warnings
+% expect:  each note after its own author (the warning: the block is written as Perl splits it)
+% status:  RED (MAIN1822) -> GREEN (SINGLES18)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     count 4 `<note `
+% row:     has `<personname>Ann Able</personname> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="*" role="thanks" xml:id="id1">Zalpha grant</note> </creator>`
+% row:     has `<personname>Cy Cole</personname> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="†" role="thanks" xml:id="id2">Zbeta grant, as <ref labelref="LABEL:f1"/></note> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="‡" role="thanks" xml:id="id3">Zgamma grant</note> </creator>`
+% row:     has `<personname>Eve Early</personname> <note class="ltx_note_frontmatter ltx_thanks_funding" mark="§" role="thanks" xml:id="id4">Zalpha grant</note> </creator>`
+\documentclass{article}
+\makeatletter\newcommand\footnoteref[1]{\protected@xdef\@thefnmark{\ref{#1}}\@footnotemark}\makeatother
+\begin{document}\title{Ztitle}
+\author{Ann Able\footnote{\protect\label{f1}Zalpha grant}, Cy Cole\thanks{Zbeta grant, as \protect\ref{f1}\protect\label{f2}}\textsuperscript{,}\footnote{\protect\label{f3}Zgamma grant}
+\and Eve Early\footnote{\protect\label{f4}Zalpha grant} \and Bob Baker\footnoteref{f1} \and Di Dunn\footnoteref{f2}}
+\maketitle
+Body. key=\ref{f1};
+\end{document}

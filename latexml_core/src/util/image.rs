@@ -651,33 +651,38 @@ pub fn to_bp(x: &str) -> f64 {
   v * factor
 }
 
-/// Does every key of a graphic's `options` size its box as pdfTeX would (`IMAGE_SIZED`): a key
-/// [`parse_graphicx_options`] applies, or one graphicx leaves the box's size to (`clip`, `draft`, …)? A key it does not
-/// apply (adjustbox's `\includegraphics` export keys, `max width=5cm`), or only for some files (`bb`, `natwidth`:
-/// [`graphicx_ops_for`]), leaves the box unmeasured.
+/// Does every key of a graphic's `options` size the image as pdfTeX would (`IMAGE_SIZED`): a key
+/// [`parse_graphicx_options`] applies, one graphicx leaves its size to (`clip`, `draft`, …), or one of adjustbox's `export`
+/// that only places it? A key it does not apply (`max width=5cm`), or only for some files (`bb`, `natwidth`:
+/// [`graphicx_ops_for`]), leaves the image unmeasured.
 pub fn graphicx_options_sized(options: &str) -> bool {
+  // Each key of adjustbox wraps the image as sized so far (adjustbox.sty:481-489, :719-751, :950-984; graphbox has none of
+  // these names), and a size key after it scales the wrapping box (`\Gin@esetsize`): the image's own size only for a
+  // `width` or `scale` after a shift (`valign`, `raise`) of an image not sized before.
+  let (mut sized, mut shifted, mut shifted_sized, mut spread) = (false, false, false, false);
   options.split(',').all(|option| {
-    let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
-    matches!(
-      key,
-      "" | "width"
-        | "height"
-        | "totalheight"
-        | "scale"
-        | "xscale"
-        | "yscale"
-        | "angle"
-        | "keepaspectratio"
-        | "page"
-        | "viewport"
-        | "trim"
-        | "clip"
-        | "draft"
-        | "final"
-        | "interpolate"
-        | "decodearray"
-        | "quiet"
-    )
+    match option.split_once('=').map_or(option, |(key, _)| key).trim() {
+      "width" | "scale" => {
+        sized = true;
+        !spread && !shifted_sized
+      },
+      "height" | "totalheight" | "xscale" | "yscale" => {
+        sized = true;
+        !spread && !shifted
+      },
+      "valign" | "raise" => {
+        shifted_sized |= sized;
+        shifted = true;
+        true
+      },
+      "left" | "right" | "center" | "inner" | "outer" => {
+        spread = true;
+        true
+      },
+      "" | "angle" | "keepaspectratio" | "page" | "viewport" | "trim" | "clip" | "draft"
+      | "final" | "interpolate" | "decodearray" | "quiet" => true,
+      _ => false,
+    }
   })
 }
 
@@ -1576,8 +1581,8 @@ pub fn read_image_size(path: &Path) -> Option<ImageSize> {
 // without the memo every inclusion re-read the file — hwemoji's manual
 // includes its 6.7 MB, 3,677-page `hwemoji-assets.pdf` ~7,800 times through
 // `\hwemoji@insert` (hwemoji.sty:11), three reads each, and timed out at
-// 420 s once #230 let the asset resolve (2 s before). Guard:
-// `cluster_package_guards::graphics_asset_memo::repeated_inclusions_of_one_asset_read_it_once`.
+// 420 s once #230 let the asset resolve (2 s before). Guards: `sizing_characterization_tests::*_is_read_once`, one a
+// memo; `cluster_package_guards::graphics_asset_memo::repeated_inclusions_of_one_asset_all_show_it`, the document.
 type SizeMemo<T, K = PathBuf> = std::cell::RefCell<rustc_hash::FxHashMap<K, Option<T>>>;
 std::thread_local! {
   static IMAGE_DIMENSIONS_MEMO: SizeMemo<ImageSize> =
@@ -2259,6 +2264,35 @@ fn px_to_pt(px: f64) -> f64 { px * 72.27 / 96.0 }
 #[cfg(test)]
 mod candidate_order_tests {
   use super::*;
+
+  /// Which orders of keys leave the image the size its options state, as pdflatex sizes `\includegraphics[…]` with
+  /// adjustbox's `export` (row FIGADJUSTKEYS; 2010.12045).
+  #[test]
+  fn an_alignment_key_leaves_the_image_its_size() {
+    for options in [
+      "width=5cm,trim=1 1 1 1,clip=true",
+      "width=5cm,valign=t,keepaspectratio=true",
+      "valign=t,width=5cm",
+      "raise=2pt,scale=.5",
+      "width=5cm,left=",
+      "width=5cm,right=5cm,valign=c",
+    ] {
+      assert!(graphicx_options_sized(options), "{options}");
+    }
+    for options in [
+      "left=,width=5cm",
+      // (TeX scales the raised box: its height is the strut's, or the image was sized before)
+      "valign=t,height=3cm",
+      "width=5cm,valign=t,totalheight=2cm",
+      "width=5cm,valign=t,scale=.5",
+      "valign=t,width=5cm,raise=2pt,scale=.5",
+      "width=5cm,max width=3cm",
+      // (graphbox's)
+      "width=5cm,align=t",
+    ] {
+      assert!(!graphicx_options_sized(options), "{options}");
+    }
+  }
 
   /// The base-name retry's hits from one directory, listed by it in either order, come out in one: by type in
   /// `\Gin@extensions` order, its uppercase extensions after its lowercase ones (`x.jpg` before `x.PNG`, `x.pdf` before
@@ -3090,6 +3124,79 @@ mod sizing_characterization_tests {
       b"%PDF-1.4\n<< /Type /Page /T (\xFF) >>\n<< /Type/Page >>\n<< /Type /Pagesx >>\n",
     );
     assert_eq!(read_pdf_page_count(&loose), Some(2));
+  }
+
+  /// What `read` gives for a file `first`, for the file replaced by `second` in the same conversion, and for it in the
+  /// next one, whose start clears the memos: a file changed in between shows a read, where a clock only hints at one.
+  fn across_a_replacement<T>(
+    name: &str,
+    first: &[u8],
+    second: &[u8],
+    read: impl Fn(&Path) -> T,
+  ) -> [T; 3] {
+    clear_image_size_memo();
+    let file = fixture(name, first);
+    let before = read(&file);
+    std::fs::write(&*file, second).expect("replace the fixture");
+    let replaced = read(&file);
+    clear_image_size_memo();
+    [before, replaced, read(&file)]
+  }
+
+  /// `IMAGE_DIMENSIONS_MEMO`: an image's size is read once a conversion.
+  #[test]
+  fn an_image_size_is_read_once() {
+    assert_eq!(
+      across_a_replacement(
+        "once.png",
+        &png_header(200, 100),
+        &png_header(30, 40),
+        read_image_size
+      ),
+      [(200, 100), (200, 100), (30, 40)].map(|(w, h)| Some(ImageSize::Pixels(w, h)))
+    );
+  }
+
+  /// `PDF_PAGE_BOX_MEMO`: a PDF page's box is read once a conversion, each page's for itself.
+  #[test]
+  fn a_pdf_page_box_is_read_once() {
+    let two_pages = |first: &str, second: &str| {
+      format!(
+        "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+         2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n\
+         3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {first}] >>\nendobj\n\
+         4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {second}] >>\nendobj\n\
+         trailer\n<< /Root 1 0 R >>\n"
+      )
+    };
+    let boxes = |path: &Path| [1, 2].map(|page| read_pdf_page_box(path, page));
+    assert_eq!(
+      across_a_replacement(
+        "once.pdf",
+        two_pages("200 100", "300 150").as_bytes(),
+        two_pages("30 40", "50 60").as_bytes(),
+        boxes
+      ),
+      [
+        [Some((200.0, 100.0)), Some((300.0, 150.0))],
+        [Some((200.0, 100.0)), Some((300.0, 150.0))],
+        [Some((30.0, 40.0)), Some((50.0, 60.0))],
+      ]
+    );
+  }
+
+  /// `PDF_PAGE_COUNT_MEMO`: a PDF's page count is read once a conversion.
+  #[test]
+  fn a_pdf_page_count_is_read_once() {
+    assert_eq!(
+      across_a_replacement(
+        "count.pdf",
+        b"%PDF-1.4\n<< /Type /Pages /Count 3 >>\n",
+        b"%PDF-1.4\n<< /Type /Pages /Count 7 >>\n",
+        read_pdf_page_count
+      ),
+      [Some(3), Some(3), Some(7)]
+    );
   }
 
   /// `natural_size_pt` is the only place a file-read number is actually

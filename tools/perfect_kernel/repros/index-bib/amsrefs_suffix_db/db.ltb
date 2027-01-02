@@ -1,0 +1,9 @@
+\bib{a}{article}{
+  author={Li, Lian}% a comment
+  *{inverted={yes}},
+  title={Foo%
+    bar},
+  journal={Jour},
+  date={2017},
+}
+\bib{unc}{article}{author={Doe, John} *{inverted={yes}}, number{1}, title={Uncited}, journal={Jour}, date={2017}}

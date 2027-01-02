@@ -7974,6 +7974,7 @@ pub(crate) const FONT_DECLARATIONS: &[&str] = &[
   "\\upshape",
   "\\slshape",
   "\\scshape",
+  "\\normalshape",
   "\\sscshape",
   "\\swshape",
   "\\ulcshape",

@@ -29,6 +29,9 @@ LoadDefinitions!({
     "\\proof",
     r"\@proof[{\normalfont\bfseries Proof}\@gobbletwo]"
   );
+  // (its end too: a paper that relaxed amsthm's pair before this load left it `\relax`, and each proof stood in the one
+  // before; 1502.02536, 1604.06518, 1709.06390)
+  Let!("\\endproof", "\\end@proof");
   claim_borrowed_meanings(&["\\proof", "\\endproof", "\\begin{proof}", "\\end{proof}"]);
   // jmlr2e.sty L57-63 pulls in epsfig, amssymb, graphicx, hyperref.
   // Mirror that so user code that calls \hypersetup / \href / \blacklozenge
@@ -146,7 +149,7 @@ LoadDefinitions!({
   // {keywords} env — frontmatter list, render as classification block.
   DefEnvironment!(
     "{keywords}",
-    "<ltx:classification scheme='keywords'>#body</ltx:classification>"
+    "<ltx:classification name='Keywords: ' scheme='keywords'>#body</ltx:classification>"
   );
   // jmlr2e.sty:151-153 defines only the environment, whose begin code (a group, "Keywords:") a
   // `\keywords{A, B}` written as a command runs: pdflatex prints the braced list after the

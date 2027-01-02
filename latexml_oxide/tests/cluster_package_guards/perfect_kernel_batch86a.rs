@@ -105,7 +105,7 @@ fn imsart_keyword_blocks_footnote_option() {
 
 /// imsart by default (2407.13970, 2605.27137): imsart.sty sets the blocks in `\keyword@box`; refused, every entry is
 /// kept, the math of one too, and a `class=MSC2020` block is the classification, its scheme the copy's `\setpkgattr`
-/// heading (through its `\ims@href`) without its ":", which the HTML shows as the classification's heading (86a r1's
+/// heading (through its `\ims@href`) without its ":"; the HTML shows the name, that heading with its ":" (86a r1's
 /// `scheme="MSC2020"` showed "MSC2020"). Was `<keywords>L2 rates, </keywords>` and two `<classification
 /// scheme="keywords">` of the blocks' leftovers. Variants: arxbj's blocks, the same markup under arxbj's headings (a
 /// `class=MSC` block, which arxbj gives no heading, keeps the key: 1106.2467's arxbj.cls); a document's own
@@ -130,7 +130,7 @@ fn imsart_keyword_blocks_in_the_box() {
   let html = post_with(&xml, "resources/XSLT/LaTeXML-html5.xsl");
   assert!(
     html.contains(
-      "<h6 class=\"ltx_title ltx_title_classification\">MSC2020 subject classifications</h6>"
+      "<h6 class=\"ltx_title ltx_title_classification\">MSC2020 subject classifications:</h6> Primary"
     ),
     "{html}"
   );
@@ -189,7 +189,10 @@ fn omnibus_kwd_entries_add_up() {
       "<keywords name=\"Keywords:\u{a0}\">",
       "alpha, beta, L 2 spaces,",
     ),
-    ("<classification scheme=\"keywords\"/>", ""),
+    (
+      "<classification name=\"Keywords:\u{a0}\" scheme=\"keywords\"/>",
+      "",
+    ),
   ]);
   assert!(
     xml.contains("alpha, beta, <Math mode=\"inline\" tex=\"L^{2}\" text=\"L ^ 2\""),
@@ -201,8 +204,14 @@ fn omnibus_kwd_entries_add_up() {
       "<keywords name=\"Keywords:\u{a0}\">",
       "alpha, beta, gamma, delta,",
     ),
-    ("<classification scheme=\"keywords\"/>", ""),
-    ("<classification scheme=\"keywords\"/>", ""),
+    (
+      "<classification name=\"Keywords:\u{a0}\" scheme=\"keywords\"/>",
+      "",
+    ),
+    (
+      "<classification name=\"Keywords:\u{a0}\" scheme=\"keywords\"/>",
+      "",
+    ),
   ]);
 }
 

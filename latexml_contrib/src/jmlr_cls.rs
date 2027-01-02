@@ -62,13 +62,18 @@ LoadDefinitions!({
   // `{algorithm2e}` is undefined and its `\caption` cascades to "outside any
   // known float" (pmlr-sample). Guard:
   // `perfect_kernel_batch54::class_stubs_require_their_float_packages`.
-  RequirePackage!("algorithm2e", options => vec!["algo2e".to_string(), "ruled".to_string()]);
+  // Not where the paper's copy leaves the load out to use algorithmicx, whose `\For` it replaces (1811.11925, 1912.04862,
+  // 2108.09264, 2111.07564, 2302.14412, 2602.06348). A load in a branch counts; one in another shipped file does not.
+  if crate::shipped_class::shipped_class_loads_or("jmlr", "algorithm2e", true)? {
+    RequirePackage!("algorithm2e", options => vec!["algo2e".to_string(), "ruled".to_string()]);
+  }
   // jmlr.cls:246-247 — title helpers (pmlr-sample's `\title{…\titlebreak…}`).
   RawTeX!(r"\newcommand*{\titlebreak}{\newline}\newcommand*{\titletag}[1]{}");
   // jmlr.cls loads jmlrutils.sty (raw-loadable here): `\subfigure`/`\subtable`,
   // `\subfigref`/`\subtabref`, `\includeteximage`, `\jmlrminsubcaptionwidth`,
   // the `\floatconts` family, `enumerate*` (pmlr-sample). Guard:
-  // `perfect_kernel_batch54::jmlr_has_the_jmlrutils_surface`.
+  // `perfect_kernel_batch54::jmlr_has_the_jmlrutils_surface`. Its copies use the class's xkeyval (:45; 2602.06348).
+  RequirePackage!("xkeyval");
   RequirePackage!("jmlrutils");
   // jmlr.cls:743-745 `\artchapter` (`\ClassError{jmlr}{Chapters not permitted in articles}`) with `\let\chapter
   // \artchapter`, and :950-959 `\jmlrbookcommands`' `\bookchapter`: the class has a `\chapter`, so a package's
@@ -203,7 +208,7 @@ LoadDefinitions!({
   // {keywords} env.
   DefEnvironment!(
     "{keywords}",
-    "<ltx:classification scheme='keywords'>#body</ltx:classification>"
+    "<ltx:classification name='Keywords: ' scheme='keywords'>#body</ltx:classification>"
   );
 
   // jmlrcombine helpers used in tables / floats.

@@ -633,7 +633,7 @@ Text.
     (
       "table",
       "S0.T1",
-      r#"<table inlist="lot" xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular xml:id="S0.T1.1"><tr xml:id="S0.T1.1.1"><td align="left" xml:id="S0.T1.1.1.1">w</td></tr></tabular></table>"#,
+      r#"<table xml:id="S0.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular xml:id="S0.T1.1"><tr xml:id="S0.T1.1.1"><td align="left" xml:id="S0.T1.1.1.1">w</td></tr></tabular></table>"#,
     ),
     (
       "figure",

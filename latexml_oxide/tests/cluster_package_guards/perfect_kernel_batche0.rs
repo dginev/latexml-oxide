@@ -2563,6 +2563,8 @@ const OBSERVER_BACKSLASH_LITERALS: &[(&str, usize)] = &[
   // a cut piece's leading close moved with `Field::whole` from `classify/notes.rs`, whose count falls by it; 2606.27043)
   // (FMSHAREDLINE 71 -> 72: `\lx@author@printed@before`, the call it writes for `RCreator::printed_before`, a lead-in
   // line's `before` — it writes it, no decision reads it; 1110.1237, 2106.10165)
+  // (PRO12ADRESS 72 - 2 + 2: `\lx@frontmatter@item`, written out three times, is one constant; `\thefootnote` and `\protect`
+  // are new, read by a decision as names a recorded call defines, never as tokens of the source; 1111.4919)
   ("emitter", 72),
   // (the "Knowledge in, driver out, one pass" move: the emitter's vocabulary, moved unchanged from `author_block/`, its literals with it: the API's calls it writes, the
   // mark and note commands it reads; none added)
@@ -3718,7 +3720,7 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // group, its end and a space told by catcode; the operators are the calc binding's declaration, none named here)
   // (UNICHARPROTECT, 230 -> 235: the case changer tells a declared character by its meaning, whose body's head is
   // `\lx@utfviii@defined`, then reads its code point; `has_meaning` of the language's l3text rules)
-  ("latexml_engine/src/latex_constructs/mod.rs", 235),
+  ("latexml_engine/src/latex_constructs/mod.rs", 233),
   // (FATENG: `\@ctrerr`'s meaning put aside and back, `\footnoterule`'s compared, `footnote` found in `\cl@page`)
   // (REGKERN: a script is told by meaning, `\\sp` is a `^`; the rest are `\\@thefnmark`, the `$`s of a definition and of
   // its expansion, by catcode, and `\\ensuremath` put before a mark)
@@ -3796,7 +3798,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/latex_constructs/sect12.rs", 4),
   // (SYMFAMILY, 33 -> 29: `\mathhexbox` is LaTeX's macro)
   // (FATENG2, 29 -> 26: PiCTeX's saved names went; picture_lets.rs reads `\@picture`'s own meaning)
-  ("latexml_engine/src/latex_constructs/sect13.rs", 26),
+  // (EXPLPARLOOP, 26 -> 29: a case command's keys are blank or not, their text; whether the format holds LaTeX's own command
+  // and expl3's lists, `has_meaning`; `\nocite` told by meaning, `x_equals`; no spelling decides)
+  ("latexml_engine/src/latex_constructs/sect13.rs", 29),
   // (PANELS, 0 -> 2: the captions and `\label`s of a sub-float's body, moved from mod.rs, and the space of a digested
   // space token, by catcode)
   ("latexml_engine/src/latex_constructs/sub_float_width.rs", 2),
@@ -3845,7 +3849,9 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   ("latexml_engine/src/tex_job.rs", 2),
   // (SMALLFIX15, 5 -> 7: `is_latex_par_macro` tells LaTeX's `\par` by meaning, `x_equals` with `\lx@normal@par` and
   // `has_meaning` of `\para_end:`; the over-approximate count takes both for spellings)
-  ("latexml_engine/src/tex_logic.rs", 7),
+  // (EXPLPARLOOP, 7 -> 8: the format's three names of the primitive, `\tex_par:D`, `\para_raw_end:`, `\RawParEnd`, which share
+  // `\par`'s meaning here, so only the name tells them)
+  ("latexml_engine/src/tex_logic.rs", 8),
   // (EOFPUTBACK fix 1, 15 -> 12: `\let`'s and `\expandafter`'s end-of-input `\relax`, `gullet::token_or_relax`)
   // (NUMBERMATHSYM, 12 -> 13: `\the` of a math symbol reads its number by meaning, `math_code_meaning`)
   ("latexml_engine/src/tex_macro.rs", 13),

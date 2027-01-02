@@ -1,0 +1,144 @@
+% mechanism: biblatex.def:3166-3214 prints these titles inside `\mkbibemph{…}`: a macro that ends one drops the `\endgroup` of
+%          `\blx@endunit` (biblatex.sty:4193), and TeX errs at the `}`. Our field has no tail there and errs too
+% oracle:  pdflatex (TL 2025, 3 runs): 18 `!`, two a title ("Extra }, or forgotten \endgroup") and two of the group
+%          `maintitle` leaves open; every title printed
+% engines: rust f58bfda50 = 16 errors
+% expect:  two errors an entry, every title kept, every entry in the list
+% status:  CONTROL (TeX errs)
+% preload: ar5iv.sty
+% row:     errors 16
+% row:     warnings 0
+% row:     count 1 `<bib-title>Alpha</bib-title>`
+% row:     count 1 `<bib-title>Beta</bib-title>`
+% row:     count 1 `<bib-title>Gamma</bib-title>`
+% row:     count 1 `<bib-title>Epsilon</bib-title>`
+% row:     count 1 `<bib-title>Zeta</bib-title>`
+% row:     count 1 `<bib-title>Eta Journal</bib-title>`
+% row:     count 1 `<bib-title>Theta</bib-title>`
+% row:     count 1 `<bib-subtitle>Delta</bib-subtitle>`
+% row:     count 8 `<bibentry `
+\documentclass{article}
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error{Missing 'biblatex' package}{}\aftergroup\endinput}{}
+\endgroup
+\preamble{%
+\newcommand{\arxiv}[1]{arXiv:\texttt{#1}\removefirstdot}%
+\def\removefirstdot#1{\if.#1{}\else#1\fi}%
+\newcommand{\eat}[1]{}%
+}
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{misc}{misc}{}{}
+      \name{author}{1}{}{%
+        {{hash=1}{%
+           family={Ablemisc},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{Alpha\eat}
+      \field{year}{2017}
+    \endentry
+    \entry{onl}{online}{}{}
+      \name{author}{1}{}{%
+        {{hash=2}{%
+           family={Ableonl},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{Beta\eat}
+      \field{year}{2017}
+    \endentry
+    \entry{rep}{report}{}{}
+      \name{author}{1}{}{%
+        {{hash=3}{%
+           family={Ablerep},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{Gamma\eat}
+      \field{type}{techreport}
+      \list{institution}{1}{%
+        {Institute}%
+      }
+      \field{year}{2017}
+    \endentry
+    \entry{proc}{inproceedings}{}{}
+      \name{author}{1}{}{%
+        {{hash=4}{%
+           family={Ableproc},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{booktitle}{Epsilon\eat}
+      \field{title}{Plain}
+      \field{year}{2017}
+    \endentry
+    \entry{main}{inbook}{}{}
+      \name{author}{1}{}{%
+        {{hash=5}{%
+           family={Ablemain},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{booktitle}{Host}
+      \field{maintitle}{Zeta\eat}
+      \field{title}{Plain}
+      \field{year}{2017}
+    \endentry
+    \entry{jour}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=6}{%
+           family={Ablejour},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{journaltitle}{Eta Journal\eat}
+      \field{title}{Plain}
+      \field{year}{2017}
+    \endentry
+    \entry{iss}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=7}{%
+           family={Ableiss},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{journaltitle}{J. Test}
+      \field{issuetitle}{Theta\eat}
+      \field{title}{Plain}
+      \field{year}{2017}
+    \endentry
+    \entry{bksub}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=8}{%
+           family={Ablebksub},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{title}{Plain}
+      \field{subtitle}{Delta\eat}
+      \field{year}{2017}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\usepackage[backend=biber,sorting=none]{biblatex}
+\begin{document}
+See \cite{misc,onl,rep,proc,main,jour,iss,bksub}.
+\printbibliography
+End of text.
+\end{document}

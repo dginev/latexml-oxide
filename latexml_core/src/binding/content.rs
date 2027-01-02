@@ -728,7 +728,7 @@ fn input_definitions_impl(
   // A key-value package whose binding names its setter in `<file>_keyval_setter` (hyperref's
   // `\hypersetup`) takes the new options of a repeat load through that setter, as its keys. This is the
   // load a document makes after a class binding has loaded the package where the real class does not:
-  // revtex4_support, elsarticle, PoS, jmlr and sagej load hyperref, so the author's
+  // revtex4_support, elsarticle, jmlr and sagej load hyperref, so the author's
   // `\usepackage[colorlinks]{hyperref}` is the first hyperref load real LaTeX sees, and colorlinks loads
   // color (hyperref.sty:4532-4537). Witnesses 2609.24844, 2609.13110, 1711.02465 (`\textcolor`).
   //
@@ -3156,6 +3156,14 @@ fn read_stand_in_copy(
     }
   }
   let original = s!("{}.{ext}", file_stem(binding));
+  if routed && lookup_bool(&s!("{original}:renamed_copy_unread")) {
+    Info!(
+      "provide",
+      &file,
+      s!("The paper's {file} is not read: the {original} binding reads the TeX tree's own file")
+    );
+    return Ok(());
+  }
   if routed
     && let Some(text) = source_text(&path)
     && super::own_file::adds_nothing(&text, &original)
@@ -3684,6 +3692,18 @@ pub fn leave_papers_copy_unread() {
   }
 }
 
+/// The binding now loading reads the tree's file whatever name a copy of it has: one whose declaration routes its request
+/// here (`provided_binding`) is read neither in that file's place nor after the binding, then or later (2502.02724).
+pub fn leave_renamed_copy_unread() {
+  if let Some(request) = binding_request() {
+    assign_value(
+      &s!("{request}:renamed_copy_unread"),
+      true,
+      Some(Scope::Global),
+    );
+  }
+}
+
 /// The paper's copy a request for `file` takes: an author's file wherever TeX finds it, under `\input@path` too
 /// (1112.0840's `style/arxstspdf.cls`), TeX Live's own only as [`papers_own_copy`].
 pub(super) fn papers_copy_requested(file: &str) -> Option<String> {
@@ -3938,7 +3958,9 @@ fn routed_copy_request(file: &str, ext: Option<&str>) -> Option<String> {
   let target = lookup_string("fallback_provides");
   let (binding, route_ext) = target.rsplit_once('.')?;
   let ext = ext?;
-  if !file_stem(file).eq_ignore_ascii_case(binding) {
+  if !file_stem(file).eq_ignore_ascii_case(binding)
+    || lookup_bool(&s!("{target}:renamed_copy_unread"))
+  {
     return None;
   }
   let request = lookup_string("fallback_request");

@@ -24,44 +24,52 @@ use libxml::tree::NodeType;
 
 use crate::{package::url_sty::LEADING_BACKSLASH_RE, prelude::*};
 
+/// Run `load` with each of `chars` at the category code LaTeX reads a package under, then give each its own back.
+fn with_package_catcodes<T>(
+  chars: impl Iterator<Item = char>,
+  load: impl FnOnce() -> Result<T>,
+) -> Result<T> {
+  let package_catcode = |c: char| match c {
+    '\\' => Catcode::ESCAPE,
+    '{' => Catcode::BEGIN,
+    '}' => Catcode::END,
+    '$' => Catcode::MATH,
+    '&' => Catcode::ALIGN,
+    '\r' => Catcode::EOL,
+    '#' => Catcode::PARAM,
+    '^' => Catcode::SUPER,
+    '_' => Catcode::SUB,
+    ' ' | '\t' => Catcode::SPACE,
+    '~' => Catcode::ACTIVE,
+    '%' => Catcode::COMMENT,
+    c if c.is_ascii_alphabetic() => Catcode::LETTER,
+    _ => Catcode::OTHER,
+  };
+  let saved: Vec<(char, Catcode)> = chars
+    .map(|c| (c, lookup_catcode(c).unwrap_or(package_catcode(c))))
+    .collect();
+  for &(c, _) in &saved {
+    assign_catcode(c, package_catcode(c), Some(Scope::Local));
+  }
+  let result = load();
+  for (c, was) in saved {
+    assign_catcode(c, was, Some(Scope::Local));
+  }
+  result
+}
+
 /// Read `load` under hyperref's own catcodes, `\Hy@SetCatcodes` (hyperref.sty:55-80, set at :107 while the package is
 /// read, `\Hy@RestoreCatcodes` after), then give each character back the catcode it had: a document that makes `<` or
 /// `>` active before `\usepackage{hyperref}` leaves hyperref's `\csname<>-…\endcsname` and `\ifnum…>\z@` intact
 /// (2109.07098).
 fn with_hyperref_catcodes<T>(load: impl FnOnce() -> Result<T>) -> Result<T> {
-  const HY_CATCODES: [(char, Catcode); 22] = [
-    ('`', Catcode::OTHER),
-    ('=', Catcode::OTHER),
-    ('$', Catcode::MATH),
-    ('&', Catcode::ALIGN),
-    ('^', Catcode::SUPER),
-    ('_', Catcode::SUB),
-    ('|', Catcode::OTHER),
-    (':', Catcode::OTHER),
-    ('(', Catcode::OTHER),
-    (')', Catcode::OTHER),
-    ('[', Catcode::OTHER),
-    (']', Catcode::OTHER),
-    ('/', Catcode::OTHER),
-    ('!', Catcode::OTHER),
-    ('<', Catcode::OTHER),
-    ('>', Catcode::OTHER),
-    ('.', Catcode::OTHER),
-    (';', Catcode::OTHER),
-    ('+', Catcode::OTHER),
-    ('-', Catcode::OTHER),
-    ('"', Catcode::OTHER),
-    ('\'', Catcode::OTHER),
-  ];
-  let saved = HY_CATCODES.map(|(c, _)| lookup_catcode(c));
-  for (c, cc) in HY_CATCODES {
-    assign_catcode(c, cc, Some(Scope::Local));
-  }
-  let result = load();
-  for ((c, cc), was) in HY_CATCODES.into_iter().zip(saved) {
-    assign_catcode(c, was.unwrap_or(cc), Some(Scope::Local));
-  }
-  result
+  with_package_catcodes(r#"`=$&^_|:()[]/!<>.;+-"'"#.chars(), load)
+}
+
+/// Read `load`, commands of hyperref's supplied where the document first uses one, as in a preamble: the group of that
+/// use may have any character active or category 12 (a `{Verbatim}`, where the space is).
+pub fn with_preamble_catcodes<T>(load: impl FnOnce() -> Result<T>) -> Result<T> {
+  with_package_catcodes("\t\r".chars().chain(' '..='~'), load)
 }
 
 LoadDefinitions!({
@@ -2780,7 +2788,8 @@ pub fn define_hypersetup() -> Result<()> {
 /// `\hyperref` (both forms), `\hyperlink` and its driver-level `\hyper@@link`: the binding's, and the ar5iv preload's
 /// provide on first use (OXIDIZED_DESIGN #588; 0807.4242).
 pub fn define_hyper_links() -> Result<()> {
-  DefMacro!("\\hyperref", "\\@ifnextchar[\\hyperref@@ii\\hyperref@@iv");
+  // (hyperref.sty:4812 `\DeclareRobustCommand*{\hyperref}`)
+  DefMacro!("\\hyperref", "\\@ifnextchar[\\hyperref@@ii\\hyperref@@iv", robust => true);
   // Perl L211-215: 2 argument form \hyperref[label]{text}
   // `sizer => '#2'` (Perl L216, L234 for `\hyperlink`): the link is as wide as its text, not text plus label (2401.04242).
   DefConstructor!("\\hyperref@@ii OptionalSemiverbatim {}",

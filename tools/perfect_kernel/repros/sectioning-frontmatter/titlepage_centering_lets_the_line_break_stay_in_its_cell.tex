@@ -1,0 +1,51 @@
+% witness: 1911.07313 (its title in an `m` cell of a title page); the `S` cell 2110.03080, 2203.16677
+% oracle:  pdflatex (TL 2025) 0 `!`, two rows in each table: `\centering` lets `\\` end a line of the cell
+%          (latex.ltx:15402-15411), so the row ends at the next `\\` or `\tabularnewline`
+% engines: rust MAIN1839 = 2 errors, 37 rows for 26; MAIN080 = 0 errors, 36 rows
+% expect:  0 errors, 26 rows, no alignment in the title page (the two `align` are the table after it); the `S` cell and
+%          the group of Ga and Gb were right before
+% status:  RED (MAIN1839) -> GREEN (SINGLES17)
+% preload: ar5iv.sty
+% requires: siunitx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 26 `<tr `
+% row:     count 2 `align="center"`
+% row:     has `<p xml:id="id1.3.1.1.1.1.1">P one</p> <p xml:id="id1.3.1.1.1.1.2">P two</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.3.1.1.2.1.1">Q one</p> <p xml:id="id1.3.1.1.2.1.2">Q two</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.5.1.1.1.1.1">E one</p> <p xml:id="id1.5.1.1.1.1.2">E two</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.6.1.1.1.1.1">I one</p> <p xml:id="id1.6.1.1.1.1.2">I two</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.8.1.1.1.1.1">Ba</p> <p xml:id="id1.8.1.1.1.1.2">Bb</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.8.2.1.1.1.1">Ca</p> <p xml:id="id1.8.2.1.1.1.2">Cb</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.9.1.1.1.1.1.1.1.1.1">Da</p> <p xml:id="id1.9.1.1.1.1.1.1.1.1.2">Db</p> </inline-block></td>`
+% row:     has `<p xml:id="id1.11.1.1.1.1.1">Ha</p> <p xml:id="id1.11.1.1.1.1.2">Hb</p> </inline-block></td>`
+% row:     has `<p xml:id="id2.1.1.1.1.1.1">Ja</p> <p xml:id="id2.1.1.1.1.1.2">Jb</p> </inline-block></td>`
+% row:     has `>M one:<break/>M two</text></p> </inline-block></td>`
+\documentclass{article}
+\usepackage{array,tabularx,siunitx}
+\newcommand\cell[1]{\begin{tabular}{p{3cm}l}\centering #1 & z\\ q & r\\ \end{tabular}}
+\begin{document}
+\begin{titlepage}
+\centering Top one \\ Top two\par
+\begin{centering}Env one \\[1ex] Env two\par\end{centering}
+\begin{tabular}{|p{4cm}|p{4cm}|}\hline\centering P one \\ P two & \centering Q one \\[1ex] Q two \tabularnewline\hline R one & R two \\ \end{tabular}
+
+\begin{tabular}{m{4cm}m{1cm}}\centering\textbf{M one:\\ M two}&N\\ O one&O two\\ \end{tabular}
+
+\begin{tabularx}{10cm}{>{\centering}XX}E one \\ E two & F \\ G & H\\ \end{tabularx}
+
+\begin{tabular*}{10cm}{p{4cm}@{\extracolsep{\fill}}p{4cm}}\centering I one \\* I two & J \\ K & L\\ \end{tabular*}
+
+\begin{tabular}{lS}Plain & \centering 1.5 \tabularnewline Next & 2.5\\ \end{tabular}
+
+{\centering\cell{Ba \\ Bb}} \begin{minipage}{5cm}\cell{Ca \\ Cb}\end{minipage}
+
+\begin{tabular}{p{5cm}l}\centering\begin{tabular}{p{2cm}l}\centering Da \\ Db & z\\ q & r\\ \end{tabular} \\ Under & T\\ U & V\\ \end{tabular}
+
+\begin{tabular}{p{3cm}l}{\centering Ga \\ Gb\par} & z\\ q & r\\ \end{tabular}
+
+\let\mycent\centering\begin{tabular}{p{3cm}l}\mycent Ha \\ Hb & z\\ q & r\\ \end{tabular}
+\end{titlepage}
+\begin{titlepage}\cell{Ja \\ Jb}\end{titlepage}
+\cell{Out one \\ Out two}
+\end{document}

@@ -1,0 +1,88 @@
+% witness: cond-mat0309095 (prbplug.sty:372-382, an `\equation` that is a list with one `$`)
+% oracle:  tex.web 1138, 1145 insert `\everydisplay` at a `$$` alone; a `$` gets `\everymath`. pdflatex (TL 2025) 0 `!`:
+%          1 for each `$$`, in a branch, past a closed `$x$` or a `\def\x{$}`, by a `\let` copy of `$`; 0 for a lone `$`
+% engines: 0.8.0, MAIN1823, Perl: 1 in every line
+% expect:  the counts of pdflatex
+% status:  RED (MAIN1823: se, sf, sk, sp, sq, ss) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `sa=1;`
+% row:     has `sc=1;`
+% row:     has `sd=1;`
+% row:     has `se=0;`
+% row:     has `sf=0;`
+% row:     has `sg=1;`
+% row:     has `sh=1;`
+% row:     has `sk=0;`
+% row:     has `sl=1;`
+% row:     has `sm=1;`
+% row:     has `sn=1;`
+% row:     has `so=1;`
+% row:     has `sp=0;`
+% row:     has `sq=0;`
+% row:     has `sr=1;`
+% row:     has `ss=0;`
+% row:     has `st=1;`
+% row:     has `su=1;`
+\documentclass{article}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+{\def\equation{\refstepcounter{equation}\if@twocolumn$\displaystyle\else$$\fi}\def\endequation{\if@twocolumn$\else\eqno\hbox{\@eqnnum}$$\fi}%
+ \begin{equation}a\end{equation}\s{sa}}
+
+{\def\equation{\refstepcounter{equation}\def\closeit{$}$$}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{sc}}
+
+{\def\equation{\refstepcounter{equation}\setbox0=\hbox{$x$}$$}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{sd}}
+
+{\def\equation{\refstepcounter{equation}\setbox0=\hbox{$x$}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{se}}
+
+{\let\mydollar=$\def\equation{\refstepcounter{equation}\trivlist\item[]\mydollar\displaystyle}\def\endequation{\mydollar\endtrivlist}%
+ \begin{equation}a\end{equation}\s{sf}}
+
+{\let\mydollar=$\def\equation{\refstepcounter{equation}\mydollar\mydollar}\def\endequation{\eqno\hbox{\@eqnnum}\mydollar\mydollar}%
+ \begin{equation}a\end{equation}\s{sg}}
+
+{\def\equation{\refstepcounter{equation}\setbox0=\hbox{\ensuremath{x}}$$}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{sh}}
+
+{\def\equation{\refstepcounter{equation}\def\a{$}\trivlist\item[]\a\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{sk}}
+
+{\def\equation{\refstepcounter{equation}\iftrue$$\else$\fi}\def\endequation{\iftrue\eqno\hbox{\@eqnnum}$$\else$\fi}%
+ \begin{equation}a\end{equation}\s{sl}}
+
+{\def\st@rt{$$}\def\equation{\refstepcounter{equation}$\bullet$ \st@rt}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{sm}}
+
+{\def\equation{\refstepcounter{equation}$\bullet$ $$}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{sn}}
+
+{\def\equation{\refstepcounter{equation}$\bullet$$$}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{so}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle\hbox{$x$}}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{sp}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\bullet$ $\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{sq}}
+
+{\def\equation{\refstepcounter{equation}\setbox0=\hbox{$x$ and $y$}$$}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{sr}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]\bgroup$\displaystyle}\def\endequation{$\egroup\endtrivlist}%
+ \begin{equation}a\end{equation}\s{ss}}
+
+{\let\mydollar=$\def\equation{\refstepcounter{equation}$\mydollar}\def\endequation{\eqno\hbox{\@eqnnum}$\mydollar}%
+ \begin{equation}a\end{equation}\s{st}}
+
+{\def\equation{\refstepcounter{equation}$$\setbox0=\hbox{$x$}}\def\endequation{\eqno\hbox{\@eqnnum}$$}%
+ \begin{equation}a\end{equation}\s{su}}
+
+\end{document}

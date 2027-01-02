@@ -1,0 +1,26 @@
+% The store's call on an affiliation line: its mark's step runs it, so it is not run ahead of the names too.
+% oracle:  pdflatex 0 errors, Able∗, Baker†, "University of Yak‡, City", each address once
+% engines: MAIN080, MAIN1826 each address twice, marks § ¶; 2 Warnings (the line's own mark ‡ is not shown, as before)
+% status:  RED (MAIN1826) -> GREEN for the texts and the authors' marks; the line's mark stays lost, counted
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 2
+% row:     count 1 `Zebraword0 University`
+% row:     count 1 `Zebraword1 University`
+% row:     count 1 `Zebraword2 University`
+% row:     has `<personname>A. Able</personname> <note mark="*" role="footnote" xml:id="footnote1"><tags> <tag>*</tag> <tag role="refnum">*</tag> <tag role="typerefnum">footnote *</tag> </tags>Zebraword0 University</note>`
+% row:     has `<personname>B. Baker</personname> <note mark="†" role="footnote" xml:id="footnote2"><tags> <tag>†</tag> <tag role="refnum">†</tag> <tag role="typerefnum">footnote †</tag> </tags>Zebraword1 University</note>`
+% row:     has `<note mark="‡" role="footnotetext" xml:id="footnotex3">Zebraword2 University</note>`
+\documentclass{article}
+\makeatletter
+\def\adress#1{\footnotemark
+  \protected@xdef\@adress{\@adress\protect\footnotetext[\the\c@footnote]{#1}}}
+\def\@adress{}
+\def\maketitle{\begingroup\def\thefootnote{\fnsymbol{footnote}}\@maketitle\@adress\endgroup}
+\makeatother
+\begin{document}
+\title{T}
+\author{A. Able\adress{Zebraword0 University}, B. Baker\adress{Zebraword1 University}\\[2mm] University of Yak\adress{Zebraword2 University}, City}
+\maketitle
+Body.
+\end{document}

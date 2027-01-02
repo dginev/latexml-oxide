@@ -1,6 +1,6 @@
 use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 
-use crate::prelude::*;
+use crate::{prelude::*, shipped_class::shipped_class_loads_or};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -32,8 +32,11 @@ LoadDefinitions!({
     508.0
   };
   // mnras.cls:117-120 loads geometry on A4, its page 276mm high; the class's own text block follows (:605-617).
-  RequirePackage!("geometry", options => vec!["a4paper".to_string()]);
-  record_load_as_the_files_own("geometry.sty");
+  // A copy of the class without that load leaves the paper's own geometry the first (1806.08802, 1907.04800, 2005.03573).
+  if shipped_class_loads_or("mnras", "geometry", true)? {
+    RequirePackage!("geometry", options => vec!["a4paper".to_string()]);
+    record_load_as_the_files_own("geometry.sty");
+  }
   RawTeX!(r"\setlength\paperwidth{210mm}\setlength\paperheight{276mm}");
   declare_panel_page((text - 20.0) / 2.0, text, twocolumn)?;
   // (:145-161: 9pt, 12pt in a one-column `referee`)

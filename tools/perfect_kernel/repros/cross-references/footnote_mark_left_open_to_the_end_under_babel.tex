@@ -1,0 +1,21 @@
+% witness: 1212.2151 (its aa.cls loads T1 and babel, whose `\originalTeX` the look expanded for ever)
+% mechanism: as `footnote_mark_left_open_to_the_end_in_a_table.tex`, in a paragraph, with babel's hooks at the document's end
+% oracle:  pdflatex 3 `!`, "File ended while scanning use of \tfm" and its stop, no PDF
+% engines: rust 0.8.0 = 3 errors and Fatal:PushbackLimit, no page; MAIN1830 = 101 errors and Fatal:TooManyErrors;
+%          perl 11 errors, the text kept
+% expect:  2 errors, the input that ended inside the mark; no Fatal; 1 warning, the groups open at the end
+% status:  RED (MAIN1830) -> GREEN (FOOTMARKSCAN)
+% row:     errors 2
+% row:     warnings 1
+% row:     has `<p>Before text.</p>`
+% row:     has `<p>A<note mark="(b run away&#10;\parAfter.&#10;\par" role="footnotemark" xml:id="footnotex1">`
+\documentclass{article}
+\usepackage[T1]{fontenc}\usepackage[english]{babel}
+\newcommand\tfm[1]{\footnotemark[{#1}]}
+\begin{document}
+Before text.
+
+A\tfm{(b run away
+
+After.
+\end{document}

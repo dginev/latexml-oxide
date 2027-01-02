@@ -1,0 +1,13 @@
+% mechanism: under `\documentstyle` an AMS class relaxes `\proof` and `\endproof` and has `{pf}` (amsart.cls:1917-1923,
+%            amsbook.cls:1870-1872, amsproc.cls:1857-1859): a bare `\proof` prints nothing.
+% witness: alg-geom9505003, alg-geom9710018, math9902057, 1305.0622
+% oracle:  pdflatex (2 `!` of amstex.sty's `\negmedspace` in TeX Live 2025, none of `\proof`): "A B. C. Proof. Body." box
+% engines: rust MAIN1827 2 Errors, `\proof` and `\endproof` undefined; 0.8.0 0, with a second "Proof."
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     has `A B. C.`
+% row:     count 1 `Proof.`
+\documentstyle{amsart}
+\begin{document}
+A \proof B. \endproof C. \begin{pf}Body.\end{pf}
+\end{document}

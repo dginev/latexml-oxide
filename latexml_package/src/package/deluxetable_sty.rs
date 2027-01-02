@@ -367,6 +367,9 @@ LoadDefinitions!({
   // Perl's deluxetable.sty.ltxml:94 overrides its own `\\[0pt]` (L89) with nothing, so the next
   // row ran into this one: an extra `&` per cell (astro-ph0604363, 1811.07447).
   DefMacro!("\\tablebreak", "\\\\[0pt]");
+  // AASTeX 5's page split after a row's `\cr` (aastex.cls:1397; its former `\tablebreak`, :1440) ends one printed part
+  // of the table and begins the next: no split here (astro-ph0403463's `\newcommand\newtablebreak{\cr\ptable@@split}`).
+  def_macro_noop("\\ptable@@split")?;
   def_macro_noop("\\nodata")?;
 
   DefMacro!("\\cutinhead{}", "\\hline\\multicolumn{\\lx@alignment@ncolumns}{c}{#1}\\\\\\hline");

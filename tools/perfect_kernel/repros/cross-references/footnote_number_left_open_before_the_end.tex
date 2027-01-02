@@ -1,0 +1,18 @@
+% witness: 1212.2151 (its class of fault; here a digit stands before `\end{document}`, so the scan itself meets that)
+% mechanism: the scan for a `\footnote`'s number expands on after a digit (tex.web §445), into `\end{document}`: it ends at
+%   the first token of its expansion that is no digit, and the note is marked as given
+% oracle:  pdflatex 3 `!`, "File ended while scanning use of \tfn" and its stop, no PDF
+% engines: rust MAIN1830 = 101 errors and Fatal:TooManyErrors; perl not run
+% expect:  2 errors, the input that ended inside the mark; no Fatal; 1 warning, the groups open at the end;
+%          the note's text kept
+% status:  RED (MAIN1830) -> GREEN (FOOTMARKSCAN)
+% row:     errors 2
+% row:     warnings 1
+% row:     has `<p>Before text.</p>`
+% row:     has `<p>A<note mark="1\par" role="footnote" xml:id="footnotex1"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>Note text.</note></p>`
+\documentclass{article}
+\newcommand\tfn[1]{\footnote[{#1}]{Note text.}}
+\begin{document}
+Before text.
+
+A\tfn{1\end{document}

@@ -51,18 +51,17 @@ fn assert_lines(tex: &str, (errors, warnings): (usize, usize), expected: &[&str]
   assert_eq!(lines_and_paragraphs(&xml), expected, "{xml}");
 }
 
-/// minted (the escape read through the listings path): an escape with an odd number of csquotes `"` leaves a group
-/// open; the second listing keeps "For the given job:", `\endlinechar` is 13 after it, and the paragraphs keep their
-/// spaces and their break. The 6 Errors are the open group's (csquotes `"` is active in our minted escapes, where
-/// csquotes.sty:2451-2452 makes it print itself in fancyvrb's: row MINTEDESCVERBQUOTES); base had 6 Errors and
-/// listings' "Text dropped after begin of listing". pdflatex: minted's own errors only (no Pygments, a harness limit).
+/// minted (the escape read through the listings path): an escape with an odd number of csquotes `"` leaves no group
+/// open, as csquotes.sty:2451-2452 makes the character print itself on fancyvrb's lines; the second listing keeps "For
+/// the given job:", `\endlinechar` is 13 after it, and the paragraphs keep their spaces and their break. Base had 6 Errors
+/// and listings' "Text dropped after begin of listing". pdflatex: minted's own errors only (no Pygments, a harness limit).
 #[test]
 fn minted_escape_open_quote_keeps_the_line_ends() {
   assert_lines(
     repro!("minted_escape_open_quote_keeps_the_line_ends_red.tex"),
-    (6, 2),
+    (0, 1),
     &[
-      "listingline: a = “x",
+      "listingline: a = \"x",
       "listingline: For the given job :",
       "listingline: Answer : x",
       "p: After one two [13].",

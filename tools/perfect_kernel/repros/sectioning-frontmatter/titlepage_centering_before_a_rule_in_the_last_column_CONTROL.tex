@@ -1,0 +1,15 @@
+% witness: synthetic; the control of titlepage_centering_lets_the_line_break_stay_in_its_cell
+% oracle:  pdflatex (TL 2025) 2 `!`, in a title page and outside one: "Misplaced \noalign", "Extra alignment tab": after
+%          `\centering` the last cell's `\\` ends a line, and the `\hline` stands in the cell (latex.ltx:15402-15411)
+% engines: rust MAIN1839 and MAIN080 = 0 errors in a title page, 2 outside one
+% expect:  the same 2 errors, the text kept
+% status:  CONTROL
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     page `a X c d`
+\documentclass{article}
+\begin{document}
+\begin{titlepage}
+\begin{tabular}{lp{3cm}}\hline a & \centering X \\ \hline c & d \\ \end{tabular}
+\end{titlepage}
+\end{document}

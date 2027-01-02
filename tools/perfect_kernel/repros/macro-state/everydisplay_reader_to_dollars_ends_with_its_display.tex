@@ -1,0 +1,39 @@
+% witness: cond-mat0309095, cond-mat0204316, cond-mat0204625, cond-mat0206033, cond-mat0208105, cond-mat9801073,
+%          cond-mat9801086, cond-mat9912453 (prbplug.sty:424-426, `\everydisplay{\@displaysetup}`, whose argument ends at `$$`)
+% oracle:  pdflatex (TL 2025) 0 `!`: (1) (2) (3) (4); "[set]" once, in the `$$` nested in the last equation
+% engines: 0.8.0 2 Errors and a Fatal, MAIN1823 7 Errors, Perl 15
+% expect:  0 errors, four equations and one without a number, every sentence a paragraph of its own
+% status:  RED (MAIN1823) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<equation labels="LABEL:e1" xml:id="S0.E1"> <tags> <tag>(1)</tag>`
+% row:     has `<p xml:id="p1.2">Middle, see (<ref labelref="LABEL:e1"/>).</p>`
+% row:     has `<p xml:id="p1.3">Bare.</p>`
+% row:     has `<equation labels="LABEL:e2" xml:id="S0.E2"> <tags> <tag>(2)</tag>`
+% row:     has `<p xml:id="p1.4">Group, see (<ref labelref="LABEL:e2"/>).</p>`
+% row:     has `<equation labels="LABEL:e3" xml:id="S0.E3"> <tags> <tag>(3)</tag>`
+% row:     has `<p xml:id="p2.1">Nested, see (<ref labelref="LABEL:e3"/>).</p>`
+% row:     has `<equation labels="LABEL:e4" xml:id="S0.E4"> <tags> <tag>(4)</tag>`
+% row:     has `<p xml:id="p2.2">Last paragraph, see (<ref labelref="LABEL:e4"/>).</p>`
+% row:     count 1 `[set]</XMText>`
+\documentclass{article}
+\usepackage{everydisplay_own_equation}
+\makeatletter
+\everydisplay{\@displaysetup}\def\@displaysetup#1$${\hbox{[set]}#1$$}
+\makeatother
+\begin{document}
+Before.
+\begin{equation} a=b \label{e1}\end{equation}
+Middle, see (\ref{e1}).
+\begin{displaymath} c=d \end{displaymath}
+Bare.
+\equation e=f \label{e2}\endequation
+Group, see (\ref{e2}).
+
+{\makeatletter\def\equation{\par\refstepcounter{equation}$\displaystyle}\def\endequation{$\hfil\@eqnnum\par}\makeatother
+\begin{equation} g=h \label{e3}\end{equation}}
+Nested, see (\ref{e3}).
+\begin{equation} \label{e4}\vcenter{\hsize100pt $$ i=j $$} \end{equation}
+Last paragraph, see (\ref{e4}).
+\end{document}

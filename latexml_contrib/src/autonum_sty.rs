@@ -8,7 +8,24 @@
 //! `\label` was left global and every later `\label` failed ("\lx@ams@display@outer@label undefined", the label lost:
 //! 1905.00606). The binding loads autonum's packages and options and leaves the displays to amsmath's binding: every
 //! equation keeps its number, as without autonum.
-use latexml_package::prelude::*;
+use latexml_package::{
+  prelude::*,
+  shipped_class::{class_code, shipped_copy_text},
+};
+
+/// Does the `autonum.sty` TeX reads make `\[…\]` a display again (autonum.sty:132-134)? Some papers ship the file without
+/// those lines, and their own `\[` then stays: 1605.06420, 1605.06423, 1709.09216, 1806.07788 (set in a hook before),
+/// 1809.09505, 1910.04102, 1912.07104, 2007.14845, 2203.15945, 2311.02019. (`\def\[##1\]` at :357 is never run.)
+fn renews_display_brackets() -> Result<bool> {
+  static UNREAD: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"(?s)\\iffalse\b.*?\\(?:else|fi)\b|\\endinput\b.*").unwrap());
+  static RENEWS: LazyLock<Regex> =
+    LazyLock::new(|| Regex::new(r"\\def\s*\\\[\s*#1\s*\\\]").unwrap());
+  Ok(
+    shipped_copy_text("sty")?
+      .is_none_or(|text| RENEWS.is_match(&UNREAD.replace_all(&class_code(&text), ""))),
+  )
+}
 
 LoadDefinitions!({
   // autonum.sty:17-25, with its :20-22: etextools is loaded and etoolbox's `\forlistloop` put back. Without that etextools'
@@ -32,7 +49,9 @@ LoadDefinitions!({
   // autonum.sty:127-133: `\[…\]` is a display again at `\begin{document}`, whatever the author made of it before
   // (`\renewcommand{\[}{\left\[}`, 2211.02954); what is set after it in the hook wins (2304.11251, 2502.06996). Its
   // `{equation}` would print the number autonum drops, so it is amsmath's (amsmath.sty:2950-2951).
-  RawTeX!(r"\AtBeginDocument{\def\[{\begin{equation*}}\def\]{\end{equation*}}}");
+  if renews_display_brackets()? {
+    RawTeX!(r"\AtBeginDocument{\def\[{\begin{equation*}}\def\]{\end{equation*}}}");
+  }
   // autonum.sty:127-133, 176-183: each display environment it renews is kept as `<env>+`, the environment as amsmath
   // left it (`\newenvironment{#1+}[#2]{\csuse{autonum@#1Old}}{\csuse{autonum@end#1Old}}`): 1405.2249's `{align+}`.
   // A constructor (`\begin{equation}`) is aliased as one, a macro pair (`\align`/`\endalign`) as a pair.

@@ -1,6 +1,6 @@
 use latexml_engine::{
   biber::calls::{Call, calls, settings, without_comments},
-  bibtex::{BibEntry, register_entry, resolve_entry_type},
+  bibtex::{BibEntry, current_bib_key, register_entry, resolve_entry_type, set_bib_field_tail},
 };
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
@@ -286,6 +286,63 @@ const BBL_LISTS: &[&str] = &[
   "language",
   "origlanguage",
 ];
+
+/// The fields and literal lists biblatex prints with nothing but its own commands behind the value (biblatex.def:441-680).
+/// Left out: a title inside `\mkbibemph{…}`, where a macro that drops its argument errs in pdflatex too (one that puts it
+/// back does not); the keys `pubstate`, `type`, `language`; `shorthand`, expanded early; `version` (row BLXTWOARGTAIL).
+const BBL_UNIT_END_FIELDS: &[&str] = &[
+  "addendum",
+  "annotation",
+  "booktitleaddon",
+  "chapter",
+  "edition",
+  "eid",
+  "eventtitle",
+  "eventtitleaddon",
+  "howpublished",
+  "issue",
+  "issuetitleaddon",
+  "journaltitleaddon",
+  "maintitleaddon",
+  "nameaddon",
+  "note",
+  "number",
+  "part",
+  "series",
+  "titleaddon",
+  "venue",
+  "volume",
+  "volumes",
+  "institution",
+  "location",
+  "organization",
+  "publisher",
+];
+
+/// The types whose title is printed in quotes or plain, with no group around it (biblatex.def:579-585).
+const BBL_UNGROUPED_TITLE_TYPES: &[&str] = &[
+  "article",
+  "inbook",
+  "incollection",
+  "inproceedings",
+  "patent",
+  "thesis",
+  "unpublished",
+  "suppbook",
+  "suppcollection",
+  "suppperiodical",
+];
+
+/// Each (entry type or `default`, field) whose value a unit's end follows.
+fn bbl_fields_with_a_unit_end() -> impl Iterator<Item = (&'static str, &'static str)> {
+  let titles = BBL_UNGROUPED_TITLE_TYPES
+    .iter()
+    .flat_map(|of| [(*of, "title"), (*of, "subtitle")]);
+  BBL_UNIT_END_FIELDS
+    .iter()
+    .map(|field| ("default", *field))
+    .chain(titles)
+}
 
 /// The name lists of the data model (blx-dm.def:566-586).
 const BBL_NAMES: &[&str] = &[
@@ -3246,14 +3303,70 @@ LoadDefinitions!({
     Ok(Tokens::default())
   }, locked => true);
   def_macro_noop("\\bibinitdelim")?;
-  // biblatex.def L219 defines `\bibsetup` as a no-arg user-overridable
-  // hook for low-level bibliography layout (interlinepenalty,
-  // raggedbottom, frenchspacing, etc.). Layout-only for HTML/XML.
-  // Stub as no-op so its call site in `\blx@bibinit` doesn't fire
-  // Error:undefined; downstream `\biburlsetup` also no-op.
-  // Witness 2310.07484.
-  def_macro_noop("\\bibsetup")?;
-  def_macro_noop("\\biburlsetup")?;
+  // biblatex.def:219-225, :262-339: biblatex's own text, which a class or paper patches, appends to or runs (2605.08378's
+  // class calls `\stop` when its `\xpatchcmd\bibsetup` fails; 2310.07484 runs it). Layout only: our list runs none of them.
+  RawTeX!(
+    r###"\def\bibsetup{%
+  \interlinepenalty=5000\relax
+  \widowpenalty=10000\relax
+  \clubpenalty=10000\relax
+  \raggedbottom
+  \frenchspacing
+  \biburlsetup}
+\def\citesetup{%
+  \biburlsetup}
+\setcounter{biburlbigbreakpenalty}{100}
+\setcounter{biburlbreakpenalty}{200}
+\newmuskip\biburlbigskip
+\newmuskip\biburlnumskip
+\newmuskip\biburlucskip
+\newmuskip\biburllcskip
+\biburlbigskip=0mu plus 3mu\relax
+\biburlnumskip=0mu\relax
+\biburlucskip=0mu\relax
+\biburllcskip=0mu\relax
+\def\biburlsetup{%
+  \Urlmuskip\biburlbigskip
+  \mathchardef\UrlBigBreakPenalty=\value{biburlbigbreakpenalty}\relax
+  \mathchardef\UrlBreakPenalty=\value{biburlbreakpenalty}\relax
+  \def\UrlBigBreaks{\do\:\do\-}%
+  \def\UrlBreaks{%
+    \do\.\do\@\do\/\do\\\do\!\do\_\do\|\do\;\do\>\do\]\do\)\do\}%
+    \do\,\do\?\do\'\do\+\do\=\do\#\do\$\do\&\do\*\do\^\do\"}%
+  \ifnumgreater{\value{biburlnumpenalty}}{0}
+    {\def\do##1{%
+       \appto\UrlSpecials{%
+         \do##1{%
+           \mathchar`##1
+           \mskip\biburlnumskip
+           \penalty\value{biburlnumpenalty}}}}%
+     \do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\0}
+    {}%
+  \ifnumgreater{\value{biburlucpenalty}}{0}
+    {\def\do##1{%
+       \appto\UrlSpecials{%
+         \do##1{%
+           \mathchar`##1
+           \mskip\biburlucskip
+           \penalty\value{biburlucpenalty}}}}%
+     \do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J
+     \do\K\do\L\do\M\do\N\do\O\do\P\do\Q\do\R\do\S\do\T
+     \do\U\do\V\do\W\do\X\do\Y\do\Z}
+    {}%
+  \ifnumgreater{\value{biburllcpenalty}}{0}
+    {\def\do##1{%
+       \appto\UrlSpecials{%
+         \do##1{%
+           \mathchar`##1
+           \mskip\biburllcskip
+           \penalty\value{biburllcpenalty}}}}%
+     \do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j
+     \do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t
+     \do\u\do\v\do\w\do\x\do\y\do\z}
+    {}%
+  \let\do=\noexpand}
+\def\bibfont{\normalfont\normalsize}"###
+  );
   // Note: \bibinithyphendelim re-defined here as just "-" per Perl L352
   // (overrides the L94 definition; Perl runs them in order).
   DefMacro!("\\bibinithyphendelim", "-");
@@ -4948,6 +5061,17 @@ LoadDefinitions!({
   // does amsrefs' `\bib` entries (amsrefs_sty.rs). The reader's per-thread
   // state starts empty in every document.
   LoadPool!("BibTeX");
+  // biblatex's article driver prints no publisher (standard.bbx:28-64), nor does make_bibliography's "article": data, also
+  // in a biber `.bbl` (2110.11771, 2510.14502). A `.bib`'s field is data already, its cuts counted by `digest_bib_field`.
+  DefMacro!("\\bib@field@article@publisher{}", sub[(value)] {
+    let field = Tokens!(T_CS!("\\bib@field@default@publisher"), T_BEGIN!(), value, T_END!());
+    Ok(if lookup_value(BIB_FIELD_DATA).is_some() { field } else {
+      Tokens!(T_CS!("\\lx@bib@data"), T_BEGIN!(), field, T_END!())
+    })
+  });
+  DefPrimitive!("\\lx@bib@data{}", sub[(data)] {
+    Ok(vec![digest_bib_field_data(&current_bib_key().unwrap_or_default(), data)?])
+  });
   // The labels biblatex gives an entry, read by both of its routes (a `.bbl`'s entries, a `.bib` read without one):
   // biber's alphabetic label and the entry's `shorthand`, which MakeBibliography prints as the entry's refnum in a
   // biblatex bibliography (`given_label`; biblatex.sty:8920 `\let\abx@field@labelnumber\abx@field@shorthand`). They
@@ -5002,7 +5126,17 @@ LoadDefinitions!({
     r"\newcommand*{\mkbibacro}[1]{\ifcsundef{\f@encoding/\f@family/\f@series/sc}{#1}{\textsc{\MakeLowercase{#1}}}}"
   );
   def_macro_noop("\\nopunct")?;
-  def_macro_noop("\\isdot")?;
+  DefMacro!("\\isdot", "", protected => true); // biblatex.sty:2095
+  // What biblatex runs behind a printed value (`\blx@endunit`, biblatex.sty:4618-4630, or the format's `\isdot`), for a
+  // macro that ends the value to take as its argument (2310.03011). `\xspace` adds no space before it: the next unit's
+  // `\unspace` (:2133) would take it.
+  DefPrimitive!("\\lxBibUnitEnd", None);
+  RawTeX!(
+    r"\AtBeginDocument{\ifdefined\xspaceaddexceptions\xspaceaddexceptions{\lxBibUnitEnd}\fi}"
+  );
+  for (entry_type, field) in bbl_fields_with_a_unit_end() {
+    set_bib_field_tail(entry_type, field, "\\lxBibUnitEnd");
+  }
   def_macro_noop("\\newunit")?;
   DefMacro!("\\addperiod", ".");
   def_macro_noop("\\lbx@initnamehook{}")?;

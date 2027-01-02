@@ -55,6 +55,13 @@ LoadDefinitions!({
   );
   // :2259-2260 `\def\docsubty#1{}`, the document subtype, which prints nothing (98 papers: 1106.2467, 0811.0643).
   def_macro_noop("\\docsubty{}")?;
+  // :2382 the author's name prints without `\inits` (1203.1188, 1106.0617); :2484-2489 the parts of a received date, text
+  // here (OmniBus sets `\month` and `\year` with them).
+  def_macro_noop("\\inits{}")?;
+  RawTeX!(
+    r"\setvaluelist{month}{January,February,March,April,May,June,July,August,September,October,November,December}
+\def\sday#1{#1}\def\smonth#1{\@ifundefined{month@item@#1}{#1}{\getitemvalue{month}{#1}}}\def\syear#1{#1}"
+  );
   // :1273 `\eqntext{text}`, text set in an `{eqnarray}` row's number place (18 papers: 1002.0175), kept in the row.
   DefMacro!("\\eqntext{}", "#1");
   // :392-395 `\startlocaldefs`/`\endlocaldefs` around a paper's own definitions (:495-502 `\setvaluelist{list}{a,b,…}`

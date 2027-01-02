@@ -798,7 +798,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\subjectindex{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=PTEP-subject]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=PTEP-subject,name={Subject Index~}]{#1}"
   );
 
   // \ack — Acknowledgements section opener (used in OUP / PTEP class).
