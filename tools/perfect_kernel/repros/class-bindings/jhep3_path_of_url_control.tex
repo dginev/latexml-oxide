@@ -1,0 +1,17 @@
+% witness: control of 1107.1176
+% oracle:  pdflatex with a JHEP3.cls v3.1.4 (not in TeX Live): 0 errors, "path a/b_c"
+% engines: rust MAIN1836 = as here
+% expect:  0 errors; with the paper's own `\usepackage{url}`, `\path` prints a file name
+% status:  GREEN, a control: it must not move
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<ref class="ltx_nolink ltx_path" font="typewriter" href="a/b_c">a/b_c</ref>`
+\documentclass{JHEP3}
+\usepackage{url}
+\title{T}
+\author{A. Author\\ Affil}
+\abstract{An abstract.}
+\begin{document}
+Text path \path{a/b_c}.
+\end{document}

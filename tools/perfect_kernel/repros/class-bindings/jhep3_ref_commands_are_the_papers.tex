@@ -1,0 +1,25 @@
+% witness: 1201.4392 (`\def\Ref#1{(\ref{#1})}`: the parentheses of its equation references lost), 0708.0971 (`\newcommand\Ref[1]
+%          {Ref.~\cite{#1}}`: seven dead references)
+% oracle:  pdflatex with a JHEP3.cls v3.1.4 (not in TeX Live): 0 errors, "See (1.1), [1], p. 1."
+% engines: rust MAIN1836 = "See 1.1, 1, 1.": nameref's reset at `\begin{document}` (nameref.sty:352-360) ran for a nameref no
+%          JHEP class loads
+% expect:  0 errors; the preamble's `\Ref`, `\ref` and `\pageref` hold
+% status:  RED (MAIN1836) -> GREEN (JHEPPATH)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `See (<ref labelref="LABEL:e"/>), [<ref labelref="LABEL:s"/>], p. <ref labelref="LABEL:s"/>.`
+\documentclass{JHEP3}
+\let\numberof\ref
+\let\pageof\pageref
+\def\Ref#1{(\numberof{#1})}
+\def\ref#1{[\numberof{#1}]}
+\def\pageref#1{p. \pageof{#1}}
+\title{T}
+\author{A. Author\\ Affil}
+\abstract{An abstract.}
+\begin{document}
+\section{One}\label{s}
+\begin{equation}a=b\label{e}\end{equation}
+See \Ref{e}, \ref{s}, \pageref{s}.
+\end{document}

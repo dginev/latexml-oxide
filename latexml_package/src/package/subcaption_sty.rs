@@ -4,7 +4,7 @@ use crate::{
   engine::latex_constructs::{
     after_float, before_float_ex, in_caption_subtype, note_unsized_sub_float,
   },
-  package::caption_sty::run_caption_subtype_hook,
+  package::caption_sty::{refused_subtype, run_caption_subtype_hook},
   prelude::*,
 };
 
@@ -13,7 +13,9 @@ use crate::{
 /// forms). Its `\setcaptionsubtype` enters the sub-type unless `\@captype` is one already (caption.sty:327
 /// `\caption@ifsubtype`: in a `{subcaptiongroup}` or another sub-float); entering it runs `\caption@subtypehook`
 /// after the minipage opened (`begin_subfloat_body`). In a float of another type it is that float's sub-float
-/// (`\setcaptionsubtype` reads `\@captype`; subcaption.sty:97-108 "is treated as `subtable'": 2010.03459, 2201.11183).
+/// (`\setcaptionsubtype` reads `\@captype`; subcaption.sty:97-108 "is treated as `subtable'": 2010.03459, 2201.11183);
+/// where that type has no sub-type (float.sty's `\newfloat`), caption errs and the captions are the float's own
+/// (caption.sty:352-361).
 fn begin_subfloat(float_type: &str, parent: &str, double: bool) -> Result<()> {
   let entering = !in_caption_subtype();
   let captype = if has_meaning(&T_CS!("\\@captype")) {
@@ -24,7 +26,14 @@ fn begin_subfloat(float_type: &str, parent: &str, double: bool) -> Result<()> {
   let captype = captype.trim();
   let main = captype.strip_prefix("sub").unwrap_or(captype);
   let own = s!("sub{main}");
-  let (float_type, parent) = if has_meaning(&T_CS!(s!("\\c@{own}"))) {
+  let (float_type, parent) = if captype.is_empty() {
+    (float_type, parent)
+  } else {
+    if let Some(refusal) = refused_subtype(&own)? {
+      Error!("unexpected", float_type, refusal);
+      assign_value(SUBTYPE_HOOK_DUE, false, Some(Scope::Local));
+      return before_float_ex(main, None, double);
+    }
     if own != float_type {
       Info!(
         "unexpected",
@@ -33,8 +42,6 @@ fn begin_subfloat(float_type: &str, parent: &str, double: bool) -> Result<()> {
       );
     }
     (own.as_str(), main)
-  } else {
-    (float_type, parent)
   };
   // (outside a float `\setcaptionsubtype` only errs, subcaption.sty:97-109: no counter steps ahead of a later caption)
   let preincrement = (!captype.is_empty()).then_some(parent);
@@ -266,6 +273,12 @@ LoadDefinitions!({
     }
   });
   RawTeX!(r"\ForEachCaptionSubType{\lx@subcaption@newminipage{#1}}");
+  // subcaption.sty:226-238: every float type newfloat knows has a sub-type, `\DeclareFloatingEnvironment`'s and
+  // `\DeclareCaptionType`'s at once; a counter another package made stays (2605.01846).
+  RawTeX!(
+    r"\def\lx@subcaption@declaretype#1{\@ifundefined{c@sub#1}{\caption@declaresubtype\@secondoftwo{#1}}{}}
+\ForEachCaptionType{\lx@subcaption@declaretype{#1}}"
+  );
 
   // subcaption.sty:218-222 sets `font+=small` (`smaller` under `\captionsetup{font=small}`) for `\captionsetup[sub]`
   // only: the sub-captions are `\small`, the float's own caption keeps the kernel's size (sect09.rs `\fnum@font@float`

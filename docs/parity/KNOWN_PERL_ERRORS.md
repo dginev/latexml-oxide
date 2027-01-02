@@ -9114,7 +9114,7 @@ Rust fix (57ah): `\FloatBarrier` is `\par` (`placeins_sty.rs`); the float flushi
 
 latex_constructs.pool.ltxml:5914-5935 declares `\MakeUppercase`, `\MakeLowercase` and `\MakeTitlecase` with `[1]`. The kernel's read `O{} +m` (latex.ltx:22367-22378), the optional being the locale keys (`lang=`); textcase lets `\MakeTextUppercase` to them. `\MakeUppercase[lang=en]{word}` is "[lang=en]word"; pdflatex prints "WORD".
 
-Rust fix (57ah, 57ai): e-TeX-protected inner commands (`\cs_new_protected`, latex.ltx:22380-22394) behind the kernel's expandable fronts, which re-brace what they read, so `\MakeUppercase\foo` takes `\foo` whole and any `\edef` keeps the call (`latex_constructs/sect13.rs`; the pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument). The locale's own mappings (Turkish dotted i) are not modelled.
+Rust fix (57ah, 57ai): e-TeX-protected inner commands (`\cs_new_protected`, latex.ltx:22380-22394) behind the kernel's expandable fronts, which re-brace what they read, so `\MakeUppercase\foo` takes `\foo` whole and any `\edef` keeps the call (`latex_constructs/sect13.rs`; the pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument). With keys LaTeX's own command runs, so the locale's own mappings hold (OXIDIZED_DESIGN_DIVERGENCES #308).
 
 **Guard**: `perfect_kernel_batch57::case_changers_read_their_locale` (repro `singletons/case_changers_read_their_locale`).
 
@@ -13465,6 +13465,8 @@ Fixed in Rust (64zd, OD #504): `sectioning-frontmatter/revtex3_section_numbers_a
 
 latex_constructs.pool.ltxml:1168: `\begin{titlepage}\begin{centering}x\end{centering}\end{titlepage}` gives
 `Error:undefined:{centering}` (pdflatex: centred text). Fixed in Rust (64x).
+A `\\` after `\centering` ends the row of a `p` cell, not the line: `\begin{titlepage}\begin{tabular}{p{4cm}p{2cm}}\centering A \\ B & C\\ D & E\\
+\end{tabular}\end{titlepage}` has three rows (pdflatex two). Fixed in Rust (SINGLES17).
 
 ## 589. `\lx@mung@bibliography` ends the list holding the `\bibitem`s, losing the list's local definitions
 

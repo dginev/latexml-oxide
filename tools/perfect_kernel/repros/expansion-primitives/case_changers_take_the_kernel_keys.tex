@@ -1,0 +1,29 @@
+% `\MakeUppercase[keys]{…}` and its two sisters read LaTeX's keys `lang`, `locale` and `words` (latex.ltx:22344-22394); ours
+%   read the option and left it aside: no language's rules, and the first word alone.
+% witness: synthetic (CASELOCALEKEY); no paper seen
+% requires: lgrenc.def lgrenc.dfu
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1836 "a=[IKI IRK] b=[iki i̇rk] c=[Ijsselmeer] d=[One two-three] e=[Iki izmir] f=[΄ΑΛΦΑ]", "Head one"; 0.8.0 f right
+% expect:  0 errors; without keys (`h`, `i`) nothing changes; a document's `\AddToNoCaseChangeList` holds with keys too (`k`)
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>a=[İKİ IRK] b=[ıkı irk] c=[IJsselmeer] d=[One Two-three] e=[İki İzmir] f=[ΑΛΦΑ] g=[STRASSE] h=[One two] i=[IKI STRASSE]</p>`
+% row:     has `<p>j=[İKİ] k=[X&lt;y&gt;İ] l=[Xyz]</p>`
+% row:     has `<title><tag close=" ">1</tag>Head One</title>`
+% row:     has `<caption><tag close=": ">Figure 1</tag>Cap One</caption>`
+\documentclass{article}
+\usepackage[LGR,T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\newcommand\T[2]{#1=[#2] }
+\newcommand\g[1]{{\fontencoding{LGR}\selectfont#1}}
+\newcommand\foo[1]{<#1>}\AddToNoCaseChangeList{\foo}
+\begin{document}
+\T{a}{\MakeUppercase[locale=tr]{iki ırk}}\T{b}{\MakeLowercase[lang=tr]{IKI İRK}}\T{c}{\MakeTitlecase[locale=nl]{ijsselmeer}}\T
+{d}{\MakeTitlecase[words=all]{one two-three}}\T{e}{\MakeTitlecase[words=all,locale=tr]{iki izmir}}\T{f}{\g{\MakeUppercase[locale=el]{άλφα}}}\T
+{g}{\MakeUppercase[lang=de]{straße}}\T{h}{\MakeTitlecase[ ]{one two}}\T{i}{\MakeUppercase{iki straße}}
+
+\edef\x{\MakeUppercase[locale=tr]{iki}}\T{j}{\x}\T{k}{\MakeUppercase[locale=tr]{x\foo{y}i}}\T{l}{\MakeTitlecase[]{xyz}}
+\section{\MakeTitlecase[words=all]{head one}}
+\begin{figure}[h]\caption{\MakeTitlecase[words=all]{cap one}}\end{figure}
+\end{document}

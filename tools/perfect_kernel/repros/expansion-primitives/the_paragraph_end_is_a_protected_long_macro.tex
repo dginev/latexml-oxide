@@ -1,0 +1,61 @@
+% LaTeX's `\par`, `\@@par` and `\endgraf` are the `\protected\long` macro `\para_end:` (latex.ltx:9088-9108, :9134-9136) for every
+%   question: `\meaning`, expl3's token tests, `\noexpand`. `\tex_par:D`, `\para_raw_end:` and `\RawParEnd` are the primitive
+%   (expl3-code.tex:499, latex.ltx:9130, :9133). Ours is a constructor whose `\meaning` read `\par`, which `\noexpand` called a macro.
+% witness: synthetic (EXPLPARLOOP, IFPARPRIMITIVE); no paper seen
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1836: par, atatpar, endgraf macro=F, protlong=F, primitive=T; the primitive's three names expandable=T, ifx=F; I1 T
+% expect:  0 errors
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP); still wrong: texpar, rawend and RawParEnd say atat=T, TeX atat=F (one meaning here)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>par: macro=T,protected=F,protlong=T,primitive=F,expandable=T,if=T,ifcat=T,ifx=F,atat=T;</p>`
+% row:     has `>atatpar: macro=T,protected=F,protlong=T,primitive=F,expandable=T,if=T,ifcat=T,ifx=F,atat=T;</p>`
+% row:     has `>endgraf: macro=T,protected=F,protlong=T,primitive=F,expandable=T,if=T,ifcat=T,ifx=F,atat=T;</p>`
+% row:     has `>texpar: macro=F,protected=F,protlong=F,primitive=T,expandable=F,if=T,ifcat=T,ifx=T,atat=`
+% row:     has `>rawend: macro=F,protected=F,protlong=F,primitive=T,expandable=F,if=T,ifcat=T,ifx=T,atat=`
+% row:     has `>RawParEnd: macro=F,protected=F,protlong=F,primitive=T,expandable=F,if=T,ifcat=T,ifx=T,atat=`
+% row:     has `>M1: \protected\long macro:-&gt;\scan_stop: \mode_if_horizontal:TF {`
+% row:     has `>M2: \protected\long macro:-&gt;\scan_stop: \mode_if_horizontal:TF {`
+% row:     has `>M4: \par;</p>`
+% row:     has `>M5: \par;</p>`
+% row:     has `>I1: F;</p>`
+% row:     has `>I2: T;</p>`
+% row:     has `>M6: \protected\long macro:-&gt;\scan_stop: \mode_if_horizontal:TF {`
+% row:     has `M7: macro:-&gt;xx; M8: \relax; M9: protectedlong macro:-&gt;scan_stop: mode_if_horizontal:TF`
+% row:     has `M10: macro:-&gt;a\par b;`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\begin{document}
+\makeatletter
+\ExplSyntaxOn
+\cs_new_protected:Npn \Q #1#2
+  {
+    #1:~
+    macro=\token_if_macro:NTF #2{T}{F},
+    protected=\token_if_protected_macro:NTF #2{T}{F},
+    protlong=\token_if_protected_long_macro:NTF #2{T}{F},
+    primitive=\token_if_primitive:NTF #2{T}{F},
+    expandable=\token_if_expandable:NTF #2{T}{F},
+    if=\if\noexpand#2\relax T\else F\fi,
+    ifcat=\ifcat\noexpand#2\relax T\else F\fi,
+    ifx=\expandafter\ifx\noexpand#2#2 T\else F\fi,
+    atat=\ifx#2\@@par T\else F\fi;
+    \tex_par:D
+  }
+\Q{par}\par \Q{atatpar}\@@par \Q{endgraf}\endgraf
+\Q{texpar}\tex_par:D \Q{rawend}\para_raw_end: \Q{RawParEnd}\RawParEnd
+M1:~\meaning\par;\tex_par:D
+M2:~\meaning\endgraf;\tex_par:D
+M3:~\meaning\para_end:;\tex_par:D
+M4:~\meaning\tex_par:D;\tex_par:D
+M5:~\meaning\RawParEnd;\tex_par:D
+I1:~\if\tex_par:D aa~T\else F\fi;\tex_par:D
+I2:~\if\RawParEnd\relax T\else F\fi;\tex_par:D
+\ExplSyntaxOff
+{\let\copypar\par M6: \meaning\copypar;}
+{\def\par{xx}M7: \meaning\par;}
+{\let\par\relax M8: \meaning\par;}
+{\escapechar=-1 \xdef\x{\meaning\par}}M9: \x;
+\edef\y{a\par b}M10: \meaning\y;
+\makeatother
+\end{document}

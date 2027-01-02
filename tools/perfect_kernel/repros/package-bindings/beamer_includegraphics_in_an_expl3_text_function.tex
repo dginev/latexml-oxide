@@ -1,0 +1,20 @@
+% beamer's own `\includegraphics<…>` is `\protected` too (beamerbasemisc.sty:220 `\renewcommand<>`, beamerbaseoverlay.sty:193): in
+%   `\text_expand:n` ours never ended, and an `\edef` ran it.
+% witness: synthetic (EXPLPARLOOP); no paper seen
+% oracle:  pdflatex 0 `!`: "Xa", a graphic, "b", a graphic, "c", "E", a graphic
+% engines: rust MAIN1836 no page at the time limit
+% expect:  0 errors, three graphics
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<graphics `
+% row:     has `>Xa<graphics `
+\documentclass{beamer}
+\begin{document}
+\begin{frame}[fragile]
+\ExplSyntaxOn
+X\text_expand:n{a\includegraphics[width=1cm]{example-image}b\includegraphics<1>{example-image-a}c}
+\ExplSyntaxOff
+\edef\e{\includegraphics[width=1cm]{example-image-b}}E\e.
+\end{frame}
+\end{document}

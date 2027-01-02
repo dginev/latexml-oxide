@@ -11,7 +11,7 @@ LoadDefinitions!({
   // rev78s2 probe sf). newfloat.sty:48 loads keyval.
   RequirePackage!("keyval");
   RawTeX!(
-    r"\def\SetupFloatingEnvironment#1#2{\def\newfloat@type{#1}%
+    r"\def\SetupFloatingEnvironment#1#2{\lx@newfloat@addtolist{#1}\def\newfloat@type{#1}%
 \let\newfloat@within@value\@undefined\setkeys{@newfloat}{#2}%
 \ifx\newfloat@within@value\@undefined\else
 \edef\@tempa{\noexpand\lx@newfloat@setwithin{#1}{\newfloat@within@value}}\@tempa\fi}
@@ -69,6 +69,15 @@ LoadDefinitions!({
   \edef\@tempa{\def\noexpand\newfloat@hook####1{\the\toks@}}\@tempa}
 \providecommand*\newfloat@hook[1]{}"
   );
+  // :304-342 `\SetupFloatingEnvironment` makes another package's float type one of newfloat's: minted's `listing`,
+  // which so gets subcaption's sub-type.
+  RawTeX!(
+    r"\def\lx@newfloat@addtolist#1{\newfloat@ifinlist{#1}{}{\ifcsname ext@#1\endcsname\@cons\newfloat@list{{#1}}\fi}}
+\newcommand*\newfloat@ifinlist[1]{\let\next\@secondoftwo
+  \begingroup\expandafter\let\csname c@#1\endcsname\newfloat@ifinlist
+    \def\@elt##1{\expandafter\ifx\csname c@##1\endcsname\newfloat@ifinlist\global\let\next\@firstoftwo\fi}%
+    \newfloat@list\endgroup\next}"
+  );
   // Perl: DefPrimitive('\DeclareFloatingEnvironment OptionalKeyVals {}', sub { ... })
   //
   // Perl L64-80 creates both the `$type` and `$type*` envs with
@@ -88,9 +97,11 @@ LoadDefinitions!({
   // macro layer reads the tail.
   // :64-76 the type's `\ftype@<type>` (float.sty's counter, memoir's, or its own from 8), which marks it a float type: a
   // raw `\@starttoc` of its list puts the list in place (sect08.rs `\lx@starttoc@listof`).
+  // :83 its `\autoref` name is its name, which its sub-type's is made of (caption3.sty:1792).
   RawTeX!(
     r"\def\DeclareFloatingEnvironment{\@ifnextchar[\lx@newfloat@DFE{\lx@newfloat@DFE[]}}
-\def\lx@newfloat@DFE[#1]#2{\lx@newfloat@declare[#1]{#2}\lx@newfloat@ftype{#2}\@cons\newfloat@list{{#2}}\newfloat@hook{#2}%
+\def\lx@newfloat@DFE[#1]#2{\lx@newfloat@declare[#1]{#2}\lx@newfloat@ftype{#2}%
+  \@ifundefined{#2autorefname}{\@namedef{#2autorefname}{\@nameuse{#2name}}}{}\@cons\newfloat@list{{#2}}\newfloat@hook{#2}%
   \@ifnextchar[\newfloat@DFE@setname\relax}
 \def\lx@newfloat@ftype#1{\@ifundefined{c@float@type}%
     {\@ifundefined{c@newflo@tctr}%

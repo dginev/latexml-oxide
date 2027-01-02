@@ -7919,7 +7919,11 @@ text keeps its case where pdflatex uppercases it) and lacks `\begin`, `\end`, `\
 `\cite␣`; `\DeclareUppercaseMapping` (code-point mappings, lgrenc.def:875-896) stays a no-op; the
 `\l__text_expand_*` tables exist only when expl3 is loaded (dump vs NODUMP runs differ).
 
-**Guards**: `case_change_equivalents::*`.
+With keys (`\MakeUppercase[locale=tr]{…}`, `words=all`) LaTeX's own command runs (latex.ltx:22380-22394), from the dump. There a
+command that peeks (`peeks_by_futurelet`: `\@ifnextchar`, `\@ifstar`, `\nocite`) is kept whole and peeks when it runs, so `\item` or
+`\marginpar` in the argument works; pdflatex errs on them. In `\text_expand:n` called directly they still never end.
+
+**Guards**: `case_change_equivalents::*`, repros `expansion-primitives/case_changers_{take_the_kernel_keys,with_keys_end}*`.
 
 ### 310. → #304 (A file ending inside a text, a macro argument or a preamble recovers as TeX does (Perl: the read stops at the mouth's end))
 
@@ -12516,7 +12520,7 @@ multicolumn_pcol_pmatrix_keeps_its_rows, multicolumn_pcol_prefix_with_arguments_
 ### 562. A repeat load of hyperref takes its new options through `\hypersetup`; a package that requires its requirer back ends the cycle with an Info (Perl: the options are dropped; Perl marks the package loaded first)
 
 A class binding may load a package its real class does not: revtex4_support (revtex4_support.sty.ltxml:23),
-elsarticle (elsarticle.cls.ltxml:52), PoS, jmlr and sagej load hyperref. The author's later
+elsarticle (elsarticle.cls.ltxml:52), jmlr and sagej load hyperref. The author's later
 `\usepackage[colorlinks]{hyperref}` is then a repeat load, which LaTeX would refuse with "Option clash" — but in real
 LaTeX it is the first hyperref load, and colorlinks loads color (hyperref.sty:4532-4537). Perl drops the options
 (KNOWN_PERL_ERRORS #628), so `\textcolor`, `\color` and `\definecolor` are undefined (about 860 run-340 first errors).
@@ -12524,8 +12528,9 @@ LaTeX it is the first hyperref load, and colorlinks loads color (hyperref.sty:45
 **Rust** (batch 65r, `binding/content.rs` `apply_new_options_on_reload`): a binding may name its key-value setter in
 `<file>_keyval_setter`; the options a repeat load has that the first did not are digested as `<setter>{options}`, with
 an Info ("Applying options … from a repeat load"). hyperref names `\hypersetup`, whose `colorlinks` loads color. The
-"Option clash" Info stays. Witnesses 2609.24844, 2609.13110, 1711.02465, 1904.06989 (PoS). Guard
-`perfect_kernel_batch65r::hyperref_colorlinks_after_class_preload`.
+"Option clash" Info stays. Witnesses 2609.24844, 2609.13110, 1711.02465. Guard
+`perfect_kernel_batch65r::hyperref_colorlinks_after_class_preload`. JHEP, JHEP2, JHEP3 and PoS only lend hyperref's names
+(`jhep_cls.rs` `borrow_hyperref`), and the author's load is their first (1904.06989, PoS).
 
 A binding-load re-entrance — a package required while it is itself being loaded — was a Warning. LaTeX ends such a
 cycle silently: `\ProvidesPackage` defines `\ver@<file>` before the body runs, and Perl marks `<request>_loaded` before
@@ -25826,11 +25831,14 @@ and `\caption[lot]{c}` write one, `\caption[]{c}` and `\caption*{c}` none). `\en
 `\lx@longtable@grab` (`latexml_package` `longtable_sty.rs`) takes every caption standing, in order: a shown group's
 rows and captions replace its part's, so a later group of the same kind replaces an earlier one (an empty
 `\endlastfoot` clears a "Cont next page" `\endfoot`'s); only `\endfirsthead` hides `\endhead`, only `\endlastfoot`
-hides `\endfoot`, and such a hidden group drops them (a "(continued)" head, KNOWN_PERL_ERRORS #1333; after a
-captionless `\endfirsthead` too, whose empty box page 1 prints, longtable.sty:239). `\@@longtable`'s
+hides `\endfoot`, and such a hidden group drops them (a "(continued)" head, KNOWN_PERL_ERRORS #1333), with one
+exception: when the table shows no caption at all, the last `\endhead`'s goes above it and the last `\endfoot`'s below
+(one text in both above only) where longtable lists it, not `\caption*`, `\caption[]` or an AASTeX `\tablecaption`
+(`hidden_captions`, 1304.7938): pdflatex prints it on the later pages (:487-517 `\LT@output`), and it is nowhere else. So
+a one-page table shows one its PDF lacks, and an unlisted one of later pages alone is not shown. `\@@longtable`'s
 after_digest sets the head's captions, then the body's nearer its top (OD #1268), before the tabular, every
 other body caption after it, in source order, then the foot's captions; each is an `<ltx:caption>`, with an
-`<ltx:toccaption>` unless starred (a `\caption[]{c}` still makes one, row R LTEMPTYOPT). A caption that no group
+`<ltx:toccaption>` where longtable writes the line (`\lx@longtable@caption@nostar`; Perl makes one for `\caption[]{c}` too). A caption that no group
 took before the next `\caption` came is set aside in `LONGTABLE_BODY_CAPTIONS` (`\lx@longtable@caption@`), not
 overwritten.
 **Perl behavior**: `LookupValue('LONGTABLE_HEAD_CAPTIONS') || LookupValue('LONGTABLE_CAPTIONS')`
@@ -25842,9 +25850,14 @@ is kept, and of a group's captions only its last, 0 warnings. Perl keeps the fir
 **Why**: pdflatex prints every caption of the body and of the head and foot groups on page 1 and the last page ("Table
 1: Main title" … "Table 1: Bottom"); the words were lost silently. The schema's `table_model` admits any number of
 captions; a caption cannot sit in a tabular row, so it goes to the tabular's nearer edge (OD #1268). The HTML List
-of Tables still lists the table once (its first `toccaption`).
+of Tables lists the table once (its first `toccaption`), a table with no listed caption not at all (`inlist`, which
+Perl's :36 sets for every one), and one whose listed caption stands in a hidden group beside an unlisted one by that
+caption, as longtable writes its line with each later page (a one-page table has a line its PDF lacks, as its caption).
+A `\nameref` to a table with only `\caption[]{c}` no longer prints c (nameref.sty:246-249, as pdflatex).
 **Guards** guard rows of `alignment-bindings/longtable_body_caption_after_a_head_caption.tex`,
-`alignment-bindings/longtable_body_captions_each_kept.tex` and `alignment-bindings/longtable_group_captions_all_kept.tex`
+`alignment-bindings/longtable_body_captions_each_kept.tex`, `alignment-bindings/longtable_group_captions_all_kept.tex`,
+`alignment-bindings/longtable_only_caption_in_a_hidden_group.tex`, its controls `longtable_replaced_or_unlisted_caption_stays_away_CONTROL.tex`
+and `longtable_hidden_tablecaption_stays_away_CONTROL.tex`, and `alignment-bindings/longtable_empty_list_entry_is_not_listed.tex`
 (`guard_rows::alignment_bindings`).
 **Upstream**: Rust-only.
 
@@ -26699,12 +26712,15 @@ decides; 2107.13646, 2505.14566, 2002.10610; guards `ijcai_cite_shortcite_*`, `i
 
 ### 1225. A cover beside a printed title stands for it only when it prints the title and every author (COVER)
 
-**Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's is
+**Rule**: where `\maketitle` ran, a top-level `{titlepage}` whose words lack the title's or an author's name's, more than
+half of those of an author's contact or note, or an e-mail address in one (one set in
+pieces, `{\tt ann}@x.org` or `ann$@$x.org`, is read whole), is
 classed `ltx_titlepage_before`/`_continued` (#262) by its place, so the HTML shows the title block too (`cover_order.rs`
 `settle_covers_beside_the_title`); a cover printing them all still stands. **Perl behavior**:
 LaTeXML-structure-xhtml.xsl:359 skips `ltx:title` beside any titlepage: the title, authors and date of a notice cover
-are lost. **Why**: pdflatex prints both; 2306.06021, 2010.09227; controls hep-th9608143, 1202.4064; guards
-`cover_*_stands_for_no_title`, `cover_printing_the_whole_title_block_keeps_standing` rows.
+are lost. **Why**: pdflatex prints both; 2306.06021, 2010.09227, 2506.09270, 2605.26012 (affiliations, a note); hep-th9608143 and
+hep-ph9410254 show names and addresses twice, as their PDFs, for a funding note and an e-mail; half, as a cover may write
+"University" for "Univ."; control 1202.4064; guards `cover_*_stands_for_no_title`, `cover_*_keeps_standing*` rows.
 
 ### 1226. An amsmath `{equation}` whose intertext display cleared `\if@eqnsw` prints no number after it (EQDDEMPTYNUM)
 

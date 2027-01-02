@@ -2789,7 +2789,7 @@ fn tabu_init_lets_rule_styles_and_starred_environments() {
       repro!("longtabu_centering_and_rule_styles"),
       0,
       1,
-      r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><table inlist="lot"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular><tr><td align="left">a</td><td align="left" vattach="top"><inline-block vattach="top" width="56.9pt"><p align="center">b</p></inline-block></td></tr><tr><td align="left">c</td><td align="left" vattach="top"><inline-block vattach="top" width="56.9pt"><p align="center">d</p></inline-block></td></tr></tabular></table><table inlist="lot"><tags><tag>Table 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Table 2</tag></tags><tabular><tr><td align="left" border="l r">e</td><td align="center" border="r">f</td></tr></tabular></table></document>"##,
+      r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><table><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular><tr><td align="left">a</td><td align="left" vattach="top"><inline-block vattach="top" width="56.9pt"><p align="center">b</p></inline-block></td></tr><tr><td align="left">c</td><td align="left" vattach="top"><inline-block vattach="top" width="56.9pt"><p align="center">d</p></inline-block></td></tr></tabular></table><table><tags><tag>Table 2</tag><tag role="refnum">2</tag><tag role="typerefnum">Table 2</tag></tags><tabular><tr><td align="left" border="l r">e</td><td align="center" border="r">f</td></tr></tabular></table></document>"##,
     ),
     (
       "vline",
@@ -2803,7 +2803,7 @@ fn tabu_init_lets_rule_styles_and_starred_environments() {
       repro!("tabu_star_environments"),
       0,
       1,
-      r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><para><tabular vattach="middle"><tbody><tr><td align="center" border="l r" vattach="middle"><inline-block vattach="top"><p>a</p></inline-block></td><td align="center" border="r" vattach="middle"><inline-block vattach="top"><p>b</p></inline-block></td><td align="center" border="r" vattach="middle"><inline-block vattach="top"><p>c</p></inline-block></td></tr></tbody></tabular></para><table inlist="lot"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular><tr><td align="left">d</td><td align="center">e</td></tr></tabular></table></document>"##,
+      r##"<document xmlns="http://dlmf.nist.gov/LaTeXML"><resource src="LaTeXML.css" type="text/css"/><resource src="ltx-article.css" type="text/css"/><para><tabular vattach="middle"><tbody><tr><td align="center" border="l r" vattach="middle"><inline-block vattach="top"><p>a</p></inline-block></td><td align="center" border="r" vattach="middle"><inline-block vattach="top"><p>b</p></inline-block></td><td align="center" border="r" vattach="middle"><inline-block vattach="top"><p>c</p></inline-block></td></tr></tbody></tabular></para><table><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular><tr><td align="left">d</td><td align="center">e</td></tr></tabular></table></document>"##,
     ),
     (
       "array alone",

@@ -2788,7 +2788,8 @@ pub fn define_hypersetup() -> Result<()> {
 /// `\hyperref` (both forms), `\hyperlink` and its driver-level `\hyper@@link`: the binding's, and the ar5iv preload's
 /// provide on first use (OXIDIZED_DESIGN #588; 0807.4242).
 pub fn define_hyper_links() -> Result<()> {
-  DefMacro!("\\hyperref", "\\@ifnextchar[\\hyperref@@ii\\hyperref@@iv");
+  // (hyperref.sty:4812 `\DeclareRobustCommand*{\hyperref}`)
+  DefMacro!("\\hyperref", "\\@ifnextchar[\\hyperref@@ii\\hyperref@@iv", robust => true);
   // Perl L211-215: 2 argument form \hyperref[label]{text}
   // `sizer => '#2'` (Perl L216, L234 for `\hyperlink`): the link is as wide as its text, not text plus label (2401.04242).
   DefConstructor!("\\hyperref@@ii OptionalSemiverbatim {}",
