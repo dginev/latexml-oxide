@@ -1,0 +1,24 @@
+% A call that defines locally what a later call's argument reads keeps its run ahead of the names, inside a group too: left
+%          to its own name alone, \lastm is undefined on Baker (1 Error, "As \lastm").
+% oracle:  pdflatex 0 errors, Able∗, Baker† "As 1, …", Cole‡, each address once
+% engines: MAIN1826 "As 3, …", each address twice; now Able's alone twice
+% status:  RED (MAIN1826) -> GREEN for what Baker and Cole read (Able's second note: the run ahead)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `As 1, Zebraword1 University`
+% row:     count 1 `Zebraword2 University`
+\documentclass{article}
+\makeatletter
+\def\adress#1{\footnotemark
+  \protected@xdef\@adress{\@adress\protect\footnotetext[\the\c@footnote]{#1}}%
+  \edef\lastm{\the\c@footnote}}
+\def\@adress{}
+\def\maketitle{\begingroup\def\thefootnote{\fnsymbol{footnote}}\@maketitle\@adress\endgroup}
+\makeatother
+\begin{document}
+\title{T}
+\author{{\sc A. Able\adress{Zebraword0 University}, B. Baker\adress{As \lastm, Zebraword1 University}, C. Cole\adress{Zebraword2 University}}}
+\maketitle
+Body.
+\end{document}

@@ -3653,10 +3653,11 @@ fn kept_breaks(piece: &[Event]) -> Vec<usize> {
 /// `\instref`, 2606.12100), where apart it erred undefined. Each is followed by `\lx@title@cell@declared{<flush>:<creator>}`,
 /// the one name its cell of the `\@author` tabular holds (`<flush>:-` for none, a line's; `<flush>:` for several): a
 /// `\thefootnote` it sets holds in that name's field alone (`latex_constructs::title_cell_declared`); the names so keyed go
-/// in `keyed`.
+/// in `keyed`. A call that runs where the emitter writes it is not replayed ([`runs_in_place`]).
 fn declarations(
   by_block: &BTreeMap<usize, Vec<usize>>,
   name_runs: &BTreeMap<usize, Vec<(usize, usize)>>,
+  steps: &Steps,
   keyed: &mut BTreeSet<usize>,
 ) -> Vec<Token> {
   let flush = lookup_int(FRONTMATTER_FLUSHES);
@@ -3699,6 +3700,19 @@ fn declarations(
           })
           .collect()
       };
+      // (a call run where the emitter writes it: in a name's run, or as the step of a mark no name writes)
+      let written = |(from, to): (usize, usize)| {
+        members.iter().any(|i| {
+          name_runs
+            .get(i)
+            .is_some_and(|runs| runs.iter().any(|&(s, t)| s <= from && to <= t))
+            || [false, true]
+              .iter()
+              .filter_map(|&after| steps.get(&(*i, after)))
+              .flatten()
+              .any(|(at, step)| *at == from && step.first() == Some(&T_CS!(TITLE_MARK_STEP)))
+        })
+      };
       let spanned: Vec<&Event> = declarations.iter().filter(|e| e.span.is_some()).collect();
       for (event, span) in spanned
         .into_iter()
@@ -3707,6 +3721,19 @@ fn declarations(
         let Some(span) = span else {
           continue;
         };
+        if event
+          .span
+          .and_then(|(start, end)| Some((at(start)?, at(end)?)))
+          .is_some_and(|call| written(call) && runs_in_place(block, event, call))
+        {
+          DebugFeature!(
+            "frontmatter",
+            "FRONT emit: block {index}'s declaration {:?} defining {:?} runs where it is written",
+            event.span,
+            event.label
+          );
+          continue;
+        }
         out.extend_from_slice(span);
         let names = event.span.and_then(|(start, _)| at(start)).map(cell_names);
         let key = match names.as_deref() {
@@ -3725,6 +3752,66 @@ fn declarations(
     }
     under_author_markup(out)
   })
+}
+
+/// Whether `declaration`, whose call at `from..to` of `block` the emitter writes too, is left to run there, once, as TeX runs it
+/// (pro12.cls:355's `\adress`, a mark and an `\xdef`: 1111.4919, 1710.04997, 1711.08053, 1802.01778): a global one, or one that
+/// prints and that no later token of its cell reads. One of `\thefootnote` stays ahead, its cell's ([`TITLE_CELL_DECLARED`]).
+fn runs_in_place(block: &AuthorBlock, declaration: &Event, (from, to): (usize, usize)) -> bool {
+  let Outcome::Events { events, declarations, .. } = &block.outcome else {
+    return false;
+  };
+  let defined = |e: &Event| -> Vec<SymStr> {
+    (e.label.as_deref().unwrap_or_default().split(' '))
+      .filter(|key| !key.is_empty())
+      .map(pin)
+      .collect()
+  };
+  let mut definees = defined(declaration);
+  if definees.contains(&pin!("\\thefootnote")) {
+    return false;
+  }
+  if declaration.role.as_deref() == Some("global") {
+    return true;
+  }
+  // (`\protected@xdef` sets and restores it: latex.ltx)
+  definees.retain(|&key| key != pin!("\\protect"));
+  let span_at = |e: &Event| {
+    let at = |p: u16| usize::from(p).checked_sub(block.range.0);
+    e.span.and_then(|(s, t)| Some((at(s)?, at(t)?)))
+  };
+  if !(events.iter().filter_map(span_at)).any(|(s, t)| s < to && from < t) {
+    return false;
+  }
+  let tokens = block.read_tokens().unlist_ref();
+  let end = (events.iter())
+    .filter(|e| e.nest == 0 && matches!(e.kind, EventKind::Sep(SepKind::And(_))))
+    .filter_map(|e| Some(span_at(e)?.0))
+    .filter(|&s| s >= to)
+    .min()
+    .unwrap_or(tokens.len());
+  // (a later call that defines one of them itself reads the earlier one's only in its arguments)
+  let mut own: BTreeSet<usize> = BTreeSet::new();
+  for (s, t) in (declarations.iter())
+    .filter(|e| defined(e).iter().any(|key| definees.contains(key)))
+    .filter_map(span_at)
+  {
+    let mut depth = 0i32;
+    for (i, token) in tokens.iter().enumerate().take(t).skip(s) {
+      let step = token.group_step();
+      depth += step;
+      if depth == 0 && step == 0 {
+        own.insert(i);
+      }
+    }
+  }
+  let later: Vec<Token> = (tokens.iter().enumerate())
+    .take(end)
+    .skip(to)
+    .filter(|(i, _)| !own.contains(i))
+    .map(|(_, t)| *t)
+    .collect();
+  !reads_definition(&later, &definees)
 }
 
 /// Each declaration of `block` cut from the tokens its events were read from (AUT1's unfolded names, 2605.24599); `None` for
@@ -6778,7 +6865,7 @@ pub(in crate::base_utilities) fn emit_commands(commands: &mut Vec<RawFrontmatter
   let entry =
     |tag: &str, tokens: Vec<Token>| (tag.to_string(), TagAttrs::default(), Tokens::new(tokens));
   let mut keyed: BTreeSet<usize> = BTreeSet::new();
-  let decls = declarations(&by_block, &name_runs, &mut keyed);
+  let decls = declarations(&by_block, &name_runs, &steps, &mut keyed);
   if !decls.is_empty() {
     out.push(entry("ltx:emit", decls));
   }
