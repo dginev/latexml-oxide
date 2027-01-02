@@ -1,0 +1,44 @@
+% witness: 2412.14002 (`left={…\label{…}}` in `{subequations}`: the PDF prints "(16)")
+% oracle:  empheq.sty:137, :149-174 sets `left` and `right` in a box before the display, so a `\label` there is of the number
+%          around the environment: `{subequations}`'s, the section's. pdflatex (two runs) 0 `!`: a 1, aa 1a, ab 1b, b c ba 2,
+%          bb 3, d 2, da 4, e f g 2, fa 5, h 6, ha 6b, i 7, ia 7a, j 2, ja 8, k l m s 2, ka 9, ma 10, na 11, t 1, ta 12
+% engines: 0.8.0: 0 errors, 12 keys wrong; MAIN1834: 9 Errors (Multiple \label's), 16 keys wrong; perl drops the options
+% expect:  every key as TeX; the label of an environment in a box (t, an `{enumerate}`'s) stays that environment's
+% status:  GREEN (EMPHEQLEFTLABEL); one behind a macro is wrong: empheq_label_behind_a_macro_in_an_option
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     page `a=1; aa=1a; ab=1b;`
+% row:     page `b=2; c=2; ba=2; bb=3;`
+% row:     page `d=2; da=4; e=2; f=2; fa=5; g=2; h=6; ha=6b;`
+% row:     page `i=7; ia=7a; j=2; ja=8;`
+% row:     page `k=2; l=2; ka=9; m=2; ma=10; s=2; na=11; t=1; ta=12;`
+\documentclass{article}
+\usepackage[overload]{empheq}\usepackage{cleveref}\let\lbl\label
+\begin{document}
+\section{S}\section{T}
+\begin{subequations}\begin{empheq}[left={X\label{a}=}]{align}
+p&=q\label{aa}\\ r&=s\label{ab}\end{empheq}\end{subequations}
+a=\ref{a}; aa=\ref{aa}; ab=\ref{ab};
+
+\begin{empheq}[left={X\label{b}=},right={\label{c}Y}]{align}
+p&=q\label{ba}\\ r&=s\label{bb}\end{empheq}
+b=\ref{b}; c=\ref{c}; ba=\ref{ba}; bb=\ref{bb};
+
+\begin{empheq}[left={X\label{d}=}]{equation} p\label{da}\end{empheq}
+\begin{empheq}[left={X\label{e}=}]{gather*} p\\ q\end{empheq}
+\begin{empheq}[left={X\label{f}=}]{multline} p\\ q\label{fa}\end{empheq}
+\begin{empheq}[left={X\label{g}=}]{flalign*} p&\\ q&\end{empheq}
+\begin{subequations}\begin{empheq}[right={=X\label{h}}]{alignat=2} p&\\ q&\label{ha}\end{empheq}\end{subequations}
+d=\ref{d}; da=\ref{da}; e=\ref{e}; f=\ref{f}; fa=\ref{fa}; g=\ref{g}; h=\ref{h}; ha=\ref{ha};
+
+\begin{subequations}\begin{align}[left={F\label{i}=}] p&=q\label{ia}\\ r&=s\end{align}\end{subequations}
+\begin{equation}[left={F\label{j}=}] p\label{ja}\end{equation}
+i=\ref{i}; ia=\ref{ia}; j=\ref{j}; ja=\ref{ja};
+
+\begin{empheq}[left={\text{in \label[equation]{k}}\begin{aligned}},right={\end{aligned}\label{l}}]{align}
+p&=q\label{ka}\end{empheq}
+\begin{empheq}[left={\begin{aligned}x\label{m}\end{aligned}=}]{align} p\label{ma}\end{empheq}
+\begin{empheq}[left={{{X\label{n}}}\lbl {o}\label r=},left={\label{s}}]{align} p\label{na}\end{empheq}
+\begin{empheq}[left={\parbox{2cm}{\begin{enumerate}\item\label{t} u\end{enumerate}}}]{align} p\label{ta}\end{empheq}
+k=\ref{k}; l=\ref{l}; ka=\ref{ka}; m=\ref{m}; ma=\ref{ma}; s=\ref{s}; na=\ref{na}; t=\ref{t}; ta=\ref{ta};
+\end{document}

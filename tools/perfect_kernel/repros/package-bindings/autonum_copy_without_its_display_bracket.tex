@@ -1,0 +1,30 @@
+% witness: 1605.06420 1605.06423 1709.09216 1809.09505 1910.04102 1912.07104 2007.14845 2203.15945 2311.02019 (the same copy of autonum.sty)
+% oracle:  pdflatex (two runs) 0 `!`: a = b (1), c = d (2), "See 1, 2."; what the copy holds of autonum.sty:132-134 is in a
+%          comment, in `\iffalse`, in a macro it never runs (as :357) or after `\endinput`
+% engines: 0.8.0 as TeX; MAIN1834: 1 Error (`&` in `{equation*}`), one row, no number
+% expect:  the author's `\[…\]` stays: two numbered rows
+% status:  GREEN (AUTONUMBRACKET)
+% row:     errors 0
+% row:     count 1 `<equationgroup `
+% row:     count 2 `<tag role="refnum">`
+% row:     has `text="c = d"`
+% row:     page `See 1, 2.`
+\begin{filecontents*}[overwrite]{autonum.sty}
+\ProvidesPackage{autonum}[2015/01/18 v0.3.11 edited]
+\RequirePackage{etoolbox}\RequirePackage{amsmath}
+%\AtBeginDocument{\def\[#1\]{\begin{equation}#1\end{equation}}}
+\iffalse\AtBeginDocument{\def\[#1\]{%
+\begin{equation}#1\end{equation}%
+}}\fi
+\def\autonum@patchShortcutEnvironment{\def\[##1\]{\begin{equation}##1\end{equation}}}
+\endinput
+\AtBeginDocument{\def\[#1\]{\begin{equation}#1\end{equation}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{amsmath}
+\def\[#1\]{\begin{align}#1\end{align}}
+\usepackage{autonum}
+\begin{document}
+\[ a &= b \label{x} \\ c &= d \label{y} \]
+See \ref{x}, \ref{y}.
+\end{document}

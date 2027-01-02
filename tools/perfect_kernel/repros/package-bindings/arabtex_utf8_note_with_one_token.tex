@@ -1,0 +1,20 @@
+% witness: none (no paper known)
+% oracle:  pdflatex 0 `!`: `\footnote\fn` takes the one token; notes "note", "n3" (7), "x"
+% engines: 0.8.0 as TeX; MAIN1834: 2 Errors, the argument read up to the next `{`, "note" and a paragraph break lost
+% expect:  0 errors, each note its own text, both paragraphs
+% status:  GREEN (ARABTEXUTFNOTEARG)
+% requires: arabtex.sty
+% row:     errors 0
+% row:     count 3 `<p>`
+% row:     count 3 `role="footnote"`
+% row:     has `note</note>`
+% row:     has `n3</note>`
+% row:     has `x</note>`
+\documentclass{article}
+\usepackage{arabtex}\usepackage{utf8}
+\begin{document}\setcode{utf8}\def\fn{note}
+\begin{RLtext}في \footnote\fn من
+
+في \footnote[7]{n3} \footnote x من\end{RLtext}
+After {x}.
+\end{document}

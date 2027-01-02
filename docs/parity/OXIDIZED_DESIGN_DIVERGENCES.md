@@ -13504,6 +13504,8 @@ display (`\left\lbrace\right.`, the phantom and kerns presentational). A constru
 keeps its own end, so takes no `right`. Timing: empheq.sty:961 makes the `overload` redefinitions `\AtBeginDocument`;
 ours makes them when the package loads (empheq_sty.rs), so an AMS environment a preamble package redefines after
 empheq loads keeps that package's definition, where LaTeX's overload would replace it at `\begin{document}`.
+A `\label` in `left` or `right` is made before the display, with the number around the environment, as empheq's box
+outside the display gives it (empheq.sty:137, :149-174; 2412.14002; repro cross-references/empheq_label_in_an_option).
 KNOWN_PERL_ERRORS #846. Repros package-bindings/{empheq_overload_left, empheq_lbrace_empty_fence}; guards
 `perfect_kernel_batch68v::{batch68v_empheq_overload_left_and_right, batch68v_empheq_lbrace_empty_fence_known_gap}` (the
 second pins the math parser's 7 warnings on the empty fence `\left\{\right.` opening a cell, a known gap — math parsing
@@ -17686,7 +17688,8 @@ that follows an unreferenced one prints a later number than the PDF (31 census p
 `<env>+` forms — the environment as amsmath left it (autonum.sty:176-183 `\autonum@renameEnvironment`) — are aliases of
 the environments, for `equation`, `gather`, `multline`, `flalign`, `align`, `alignat`, `split` (1405.2249,
 1904.08614: `{align+}`, undefined without them). Its `\[`, redefined as an `{equation}` numbered only when referenced,
-stays unnumbered. Its reference patchers (`\autonum@generatePatchedReference{cmd}`, `…CSL`, `…General`, autonum.sty:302-322),
+stays unnumbered; where the paper's own copy of the file lacks that redefinition (autonum.sty:132-134), the author's `\[`
+stays (1605.06420, 1912.07104; repros package-bindings/autonum_copy_*). Its reference patchers (`\autonum@generatePatchedReference{cmd}`, `…CSL`, `…General`, autonum.sty:302-322),
 which a document may call for its own reference commands (2211.09537's `{autoref}`), are no-ops: there is nothing to
 mark. Its display `\label` empties `\df@label` before amsmath's `\label@in@display` (autonum.sty:257-283), so a
 second label replaces the first with no "Multiple \label's" (2606.31769, 2606.10944): the binding sets
