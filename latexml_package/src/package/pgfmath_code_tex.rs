@@ -1664,7 +1664,7 @@ fn pgfmath_apply_sp(name: &str, args: &[f64]) -> Option<Sp> {
   // (both operands scanned first, each past `\maxdimen` an Error, also for a function pgf does not scan them in: a row)
   let operand = |k: usize| Sp::of(args.get(k).copied().unwrap_or(0.0));
   let (a, b) = (operand(0), operand(1));
-  if matches!(name, "max" | "min") && args.len() > 1 {
+  if matches!(name, "max" | "min") && !args.is_empty() {
     let values = args.iter().map(|&v| Sp::of(v));
     let result = if name == "max" {
       values.fold(Sp::of(-16383.0), Sp::max)
@@ -3086,7 +3086,9 @@ mod pgfmath_grammar {
       bump(i, 1);
       let (value, int, text) = argument(i, name, native, 0)?;
       let (mut args, mut arg_ints, mut arg_texts) = (vec![value], vec![int], vec![text]);
+      let mut comma = false;
       while comma_follows(i) {
+        comma = true;
         bump(i, 1);
         let last = args.len() - 1;
         i.state.left = Some((args[last], arg_ints[last], arg_texts[last].clone()));
@@ -3105,8 +3107,9 @@ mod pgfmath_grammar {
           *text = collected_string(text);
         }
       }
-      // `min(20)`: pgf's macro walks the tokens of an argument that is no list, `min(2,0)`.
-      let lone = args.len() == 1 && matches!(name, "min" | "max") && i.state.exact;
+      // `min(20)`: pgf's macro walks the tokens of an argument that is no list, `min(2,0)`; `min(20,)` is the list `{20}`
+      // and its empty end (pgfmathfunctions.misc.code.tex:294-338; 2403.14475).
+      let lone = args.len() == 1 && !comma && matches!(name, "min" | "max") && i.state.exact;
       if !native || lone {
         open_parse_group(i);
         let result = super::pgfmath_apply_user_reported(name, &args, &arg_ints, &arg_texts);

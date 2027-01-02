@@ -1,0 +1,47 @@
+% AASTeX 5 splits a printed table over its pages by `\ptable@@split` after a row's `\cr` (aastex.cls:1397, :1440): the
+%   copy's ended our table there, and every later row stood outside one.
+% witness: astro-ph0403463 (`\newcommand\newtablebreak{\cr\ptable@@split}`, its own aastex.cls); the class here is a stand-in
+% oracle:  pdflatex 0 `!`, every row printed, the head again after each split
+% engines: rust MAIN1827 19 errors, 4 warnings; 0.8.0 3 errors, `\ptable@@split` undefined
+% expect:  one table of the head and seven rows; "After" outside it
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tabular>`
+% row:     count 8 `<tr>`
+% row:     has `<td align="center">b3</td> </tr> <tr> <td align="left">[Fe/H]</td>`
+% row:     has `<td align="center" border="b">f3</td> </tr> </tbody> </tabular> </table> <para xml:id="p2"> <p>After`
+\begin{filecontents*}[overwrite]{aastex.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{aastex}[2005/06/22 5.2/AAS markup document class]
+\DeclareOption*{\PassOptionsToClass{\CurrentOption}{article}}\ProcessOptions\LoadClass{article}
+\newcommand\colhead[1]{\multicolumn{1}{c}{#1}}
+\def\tablecaption#1{\gdef\pt@caption{#1}}\def\tablehead#1{\gdef\pt@head{\hline#1\\\hline}}
+\def\deluxetable#1{\def\pt@format{#1}\table}\def\enddeluxetable{\endtable}
+\def\pt@tabular{\expandafter\tabular\expandafter{\pt@format}\pt@head}
+\def\startdata{\caption{\pt@caption}\center\pt@tabular}\def\enddata{\\\hline\endtabular\endcenter}
+\def\ptable@@split{\endtabular\endcenter\center\pt@tabular}
+\end{filecontents*}
+\documentclass{aastex}
+\makeatletter
+\newcommand\newtablebreak{\cr\ptable@@split}
+\newcommand\spacedbreak{\cr\noalign{\vskip3pt}\ptable@@split}
+\makeatother
+\begin{document}
+Before.
+\begin{deluxetable}{lcc}
+\tablecaption{Cap one\label{t}}
+\tablehead{\colhead{HA} & \colhead{HB} & \colhead{HC}}
+\startdata
+a1 & a2 & a3 \\
+b1 & b2 & b3
+\newtablebreak
+[Fe/H] & c2 & c3 \newtablebreak
+\multicolumn{3}{c}{Span} \spacedbreak
+d1 & d2 & d3 \newtablebreak
+\hline
+e1 & & e3 \\
+f1 & f2 & f3
+\enddata
+\end{deluxetable}
+After \ref{t}.
+\end{document}

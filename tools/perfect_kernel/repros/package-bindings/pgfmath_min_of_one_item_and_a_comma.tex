@@ -1,0 +1,25 @@
+% pgf walks the list of `min` and `max` to its first empty item (pgfmathfunctions.misc.code.tex:294-338), so `min(x,)` is x.
+%   We took it for a call without a comma, whose argument pgf reads token by token: `min(20)` is `min(2,0)`.
+% witness: 2403.14475 (a list built in a macro, `12pt,`)
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1827 5 errors; row 1 "3.0; 0.0; 0.0; 7.0; 2.0; 1.0; 2.0; 0.0; 4.0; 1.0; 1.0; 5; 4.0; 5.0; 0.0; 4.0; 0.0; 3.0;"; 0.8.0 right
+% expect:  0 errors, the values; row 2 (no comma) is right on the base too
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `1 3.0; 3.0; 12.0; 7.0; 2.0; -2.0; -2.0; 3.0; 4.0; 1.0; 100.0; 3; 4.0; -5.5; 3.0; 5.0; 4.0; -3.0;`
+% row:     has `2 0.0; 2.0; 0.0; 0.0; 3.0; 2.0; 2.0;`
+% row:     has `3 5.0;`
+\documentclass{article}
+\usepackage{tikz}
+\usetikzlibrary{calc,math}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\def\L{12pt,}\def\M{4,7,}
+\begin{document}
+1 \T{min(3, )}\T{min(2+1 , )}\T{min(\L)}\T{max(\M)}\T{max(1,2,)}\T{min(-2-1,)+1}\T{max(-(2),)}\T{abs(min(2-5,))}\T{max(2^2,)}\T
+{max(sin(90),)}\T{max(1e2,)}\T{int(max(7/2,))}\T{max(5>3?4:2,)}\T{max(-5.5pt,)}\T{min((1+2),)}\T{max(min(2+3,),4)}\T{min({3+1},)}\T{max(-3,)}
+
+2 \T{min(2+1)}\T{max(20)}\T{min(20)}\T{min(1.5)}\T{min(3)}\T{min(7,2,5)}\T{max(2,-3)}
+
+3 \tikzmath{\a=max(2+3,);}\a;
+\end{document}
