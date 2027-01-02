@@ -1,0 +1,31 @@
+% `\proof{…}`, `\thm{…}` or `\itemize{…}` typed as a command in a sub-file opens no TeX group, and the sub-file's
+%   `\end{document}` is an `\endinput` (subfiles.sty:91-102, :126-131): our frame of it stood where the sub-file's ends.
+% witness: 2307.09552 (`\proof{…}` at the end of a sub-file)
+% folder:  subfile_bare_environment
+% oracle:  pdflatex 0 `!`; "After" each time in the text outside; no end mark at "Two." (ntheorem sets it at `\end`)
+% engines: rust MAIN1827 4 errors, 1 warning, the text right; 0.8.0 1 warning
+% expect:  0 errors, each "After" outside the environment, one end mark (the last proof's)
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `■`
+% row:     has `</theorem> </theorem> <para xml:id="p2"> <p>After one.</p>`
+% row:     has `<p>Three.</p> </para> </item> </itemize> <p>After two.</p>`
+% row:     has `</quote> </quote> <p>After three.</p>`
+% row:     has `<p>After four.</p>`
+\documentclass{article}
+\usepackage[standard,thmmarks]{ntheorem}
+\usepackage{subfiles}
+\newtheorem{thm}{Theorem}
+\begin{document}
+Start.
+\subfile{subfile_bare_environment/theorem_and_proof}
+After one.
+\subfile{subfile_bare_environment/list}
+After two.
+\begin{quote}\subfile{subfile_bare_environment/quote_in_it}\end{quote}
+After three.
+\subfile{subfile_bare_environment/without_an_end}
+After four.
+\begin{proof}Real.\end{proof}
+\end{document}
