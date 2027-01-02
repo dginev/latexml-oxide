@@ -1,0 +1,18 @@
+% `\LoadClass[aps,rmp]{revtex4-2}` under a document that says `prl`: REVTeX's options are those it is loaded with
+% (revtex4-2.cls:6221), so author and year, and numbered sections, which `prl` has not (aps4-2.rtx:570, :587).
+% oracle: pdflatex (twice), 0 `!`, the row's words
+% status: RED on MAIN1822: "Cite [1], [1, 2], part Sub."
+% row: page `Cite (Able, 2012), (Able, 2012; Baker and Car, 2014), part I.A.`
+\begin{filecontents*}[overwrite]{fixed.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{fixed}
+\DeclareOption*{}\ProcessOptions\relax\LoadClass[aps,rmp]{revtex4-2}
+\end{filecontents*}
+\documentclass[aps,prl]{fixed}
+\begin{document}
+\section{One}\subsection{Sub}\label{u}
+Cite \cite{a}, \citep{a,b}, part \ref{u}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\end{thebibliography}
+\end{document}

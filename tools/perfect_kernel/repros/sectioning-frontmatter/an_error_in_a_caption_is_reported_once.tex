@@ -1,0 +1,21 @@
+% mechanism: what completes a list copy may not add an Error: an undefined command of the caption is no reason to put
+%   stand-ins after its `\hspace*{\fill}`, and the note of a caption is not read in the copy at all
+% witness: none (attack on the plan of LISTCOPYCLEAN)
+% oracle:  pdflatex 5 `!`, all "Undefined control sequence", for the three commands
+% engines: 0.8.0 3 errors; rust MAIN1815 = 7 errors
+% expect:  3 errors, one for each undefined command (ours reports a command once)
+% status:  RED (MAIN1815) -> GREEN (LISTCOPYCLEAN)
+% requires: calc.sty
+% row:     errors 3
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>Note </toccaption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Short <ERROR class="undefined">\undefinedtwo</ERROR></toccaption>`
+% row:     has `<toccaption><tag close=" ">3</tag>Last <ERROR class="undefined">\undefinedthree</ERROR></toccaption>`
+\documentclass{article}
+\usepackage{calc}
+\newcommand{\opt}[2][d]{(#1,#2)}
+\begin{document}
+\begin{figure}x\caption{Note\protect\footnote{\undefinedcs} \hspace*{\fill}}\end{figure}
+\begin{figure}x\caption[Short \undefinedtwo \opt[a]{b}]{Long}\end{figure}
+\begin{figure}x\caption{Last \undefinedthree \hspace*{\fill}}\end{figure}
+\end{document}
