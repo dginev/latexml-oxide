@@ -2266,7 +2266,9 @@ LoadDefinitions!({
     // `assembled`: `recased` is a re-cased *raw* field, i.e. .bib source text.
     let mut recased_tokens = bib_tex_tokens(TeXString::assembled(recased)).unlist();
     // (the raw field has no tail: `bib_field_source` gave it to the argument this macro leaves unread)
-    let entry_type = current_entry().map(|entry| entry.borrow().entry_type.clone()).unwrap_or_default();
+    let entry_type = current_entry()
+      .map(|entry| entry.borrow().entry_type.clone())
+      .unwrap_or_default();
     let tail = bib_field_tail(&entry_type, &field_name);
     if !tail.is_empty() {
       recased_tokens.push(T_CS!(tail.as_str()));
