@@ -76,3 +76,116 @@ fn each_box_keeps_its_own_lines() {
   }
   assert!(wrong.is_empty(), "{}", wrong.join("\n"));
 }
+
+/// Each row's class, author block and the creators expected, in order; pdflatex: 0 errors on each row.
+type Row<'a> = (&'a str, &'a str, &'a [&'a [&'a str]]);
+
+fn wrong_rows(rows: &[Row]) -> String {
+  let mut wrong = Vec::new();
+  for (class, block, expected) in rows {
+    let tex = format!(
+      "\\documentclass{{{class}}}\\usepackage{{makecell}}\n\\title{{T}}\n\\author{{{block}}}\n\\begin{{document}}\n\\maketitle\nText.\n\\end{{document}}\n"
+    );
+    let (log, xml) = latexml::util::test::convert_with(&tex, Some("ar5iv.sty"));
+    let found = creators(&xml);
+    if found != *expected || error_count(&log) != 0 {
+      wrong.push(format!("{block}\n  {found:?}"));
+    }
+  }
+  wrong.join("\n")
+}
+
+/// Boxes below names are the names' places, whatever their words; a school between, or an address in a box that spells its
+/// first line, makes them people's (the last two rows).
+#[test]
+fn boxes_under_names() {
+  let places: &[&str] = &[
+    "affiliation=Google Brain Mountain View",
+    "affiliation=Inria Paris Paris, France",
+  ];
+  let (ann, bob) = (
+    [&["Ann Able"], places].concat(),
+    [&["Bob Baker"], places].concat(),
+  );
+  let wrong = wrong_rows(&[
+    (
+      "article",
+      r"Ann Able and Bob Baker\\ \begin{tabular}[t]{c}Google Brain\\ Mountain View\end{tabular}\quad \begin{tabular}[t]{c}Inria Paris\\ Paris, France\end{tabular}",
+      &[&ann, &bob],
+    ),
+    (
+      "llncs",
+      r"Ann Able \and Bob Baker\\ \begin{minipage}{5cm}\centering Google Brain\\ Mountain View\end{minipage}\hfill \begin{minipage}{5cm}\centering Inria Paris\\ Paris, France\end{minipage}",
+      &[&ann, &bob],
+    ),
+    // (a blank line, and a font of its own)
+    (
+      "article",
+      r"Ann Able, Bob Baker\\ \\ \parbox[t]{5cm}{\centering \textbf{Google Brain}\\ Mountain View}\quad \parbox[t]{5cm}{\centering \textbf{Inria Paris}\\ Paris, France}",
+      &[&ann, &bob],
+    ),
+    (
+      "article",
+      r"Ann Able\\ Univ X\and Bob Baker\\ \begin{tabular}[t]{c}Computer Science\\ Stanford University\end{tabular}\quad \begin{tabular}[t]{c}Applied Mathematics\\ Brown University\end{tabular}",
+      &[&["Ann Able", "affiliation=Univ X"], &[
+        "Bob Baker",
+        "affiliation=Computer Science Stanford University",
+        "affiliation=Applied Mathematics Brown University",
+      ]],
+    ),
+    // (a person beside a company in every row)
+    (
+      "article",
+      r"\begin{tabular}{cc}\makecell{Ann Able\\ ann@x.edu} & \makecell{Google Brain\\ Mountain View}\\ \makecell{Bob Baker\\ bob@x.edu} & \makecell{Inria Paris\\ Paris, France}\end{tabular}",
+      &[
+        &[
+          "Ann Able",
+          "email=ann@x.edu",
+          "affiliation=Google Brain",
+          "affiliation=Mountain View",
+        ],
+        &[
+          "Bob Baker",
+          "email=bob@x.edu",
+          "affiliation=Inria Paris",
+          "affiliation=Paris, France",
+        ],
+      ],
+    ),
+    // (a lone box)
+    (
+      "article",
+      r"\begin{tabular}{c}Ann Able\\ ann@x.edu\end{tabular}\begin{tabular}{c}Bob Baker\\ bob@x.edu\end{tabular}\\ \begin{minipage}{9cm}\centering Google Brain\\ Mountain View\end{minipage}",
+      &[
+        &[
+          "Ann Able",
+          "email=ann@x.edu",
+          "affiliation=Google Brain Mountain View",
+        ],
+        &[
+          "Bob Baker",
+          "email=bob@x.edu",
+          "affiliation=Google Brain Mountain View",
+        ],
+      ],
+    ),
+    (
+      "article",
+      r"Ann Able\\ Univ X\\[1em] \begin{tabular}[t]{c}Bob Baker\\ Univ Y\end{tabular}\quad \begin{tabular}[t]{c}Carl Cole\\ Univ Z\end{tabular}",
+      &[
+        &["Ann Able", "affiliation=Univ X"],
+        &["Bob Baker", "affiliation=Univ Y"],
+        &["Carl Cole", "affiliation=Univ Z"],
+      ],
+    ),
+    (
+      "article",
+      r"Ann Able\\ \begin{tabular}[t]{c}Bob Baker\\ bob@y.edu\end{tabular}\quad \begin{tabular}[t]{c}Carl Cole\\ carl@z.edu\end{tabular}",
+      &[&["Ann Able"], &["Bob Baker", "email=bob@y.edu"], &[
+        "Carl Cole",
+        "email=carl@z.edu",
+      ]],
+    ),
+  ]);
+  assert!(wrong.is_empty(), "{wrong}");
+}
