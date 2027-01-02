@@ -70,8 +70,7 @@ LoadDefinitions!({
   // and builds the `<ltx:bibentry>` XML.
   DefMacro!("\\bib{}{}{}", sub[args] {
     use latexml_engine::bibtex::{
-      AMSREFS_AUX, AMSREFS_PROBLEM, BibEntry, amsrefs_name_as_bibtex, amsrefs_name_is_inverted,
-      parse_amsrefs_keyvals, register_entry,
+      BibEntry, amsrefs_name_as_bibtex, amsrefs_name_is_inverted, register_entry,
     };
     let key = if args[0].is_some() { args[0].to_string() } else { String::new() };
     let entry_type = if args[1].is_some() { args[1].to_string() } else { String::new() };
@@ -83,21 +82,19 @@ LoadDefinitions!({
     let raw_kv = if args[2].is_some() {
       key_list_source(args[2].clone().owned_tokens().unwrap_or_default())
     } else { String::new() };
-    let mut entry = BibEntry::new(key.clone(), entry_type);
     let mut problems: Vec<String> = Vec::new();
-    let mut name: Option<String> = None;
-    for (field, value) in parse_amsrefs_keyvals(&raw_kv) {
-      if field == AMSREFS_AUX {
-        if name.take().is_some_and(|name| amsrefs_name_is_inverted(&name, &value)) {
-          entry.invert_last_raw_field();
-        }
-      } else if field != AMSREFS_PROBLEM {
-        // the keys of names (amsrefs.sty:223-225)
-        name = matches!(field.as_str(), "author" | "editor" | "translator").then(|| value.clone());
-        let in_order = name.as_deref().and_then(amsrefs_name_as_bibtex);
-        entry.add_raw_field(field, in_order.unwrap_or(value));
-      } else if !problems.contains(&value) {
-        problems.push(value);
+    let (entry_type, fields) = entry_fields(entry_type, &raw_kv, &mut problems);
+    let mut entry = BibEntry::new(key.clone(), entry_type);
+    for Field { name, value, aux } in fields {
+      if !is_name_key(&name) {
+        entry.add_raw_field(name, value);
+        continue;
+      }
+      let inverted = aux.is_some_and(|aux| amsrefs_name_is_inverted(&value, &aux));
+      let in_order = amsrefs_name_as_bibtex(&value);
+      entry.add_raw_field(name, in_order.unwrap_or(value));
+      if inverted {
+        entry.invert_last_raw_field();
       }
     }
     if !problems.is_empty() {
@@ -114,6 +111,35 @@ LoadDefinitions!({
     Ok(Invocation!(T_CS!("\\ProcessBibTeXEntry"),
       vec![Tokens::new(Explode!(&key))]))
   });
+
+  // The fields of `book={title={…}, …}` and `conference={title={…}, …}`, which `entry_fields` names `book.title`, are
+  // those the specs `innerbook` (amsrefs.sty:439-454) and `conference` (:434-437, :2565-2587) print: the host of the
+  // entry and the event of that host, the markup of biblatex's `booktitle` and `eventtitle`. Any other stays data.
+  for (entry_type, host) in [("default", "book"), ("inproceedings", "proceedings")] {
+    for (field, handler) in [
+      ("book.title", "\\bib@@booktitle{ltx:bib-title}"),
+      ("book.part", "\\bib@@field{ltx:bib-part}[role=part]"),
+      ("book.subtitle", "\\bib@@field{ltx:bib-subtitle}"),
+      ("book.edition", "\\bib@@field{ltx:bib-edition}"),
+      ("book.editor", "\\bib@@names{editor}"),
+      ("book.translator", "\\bib@@names{translator}"),
+      ("book.series", "\\bib@@field{ltx:bib-part}[role=series]"),
+      ("book.volume", "\\bib@@field{ltx:bib-part}[role=volume]"),
+      ("book.publisher", "\\bib@@field{ltx:bib-publisher}"),
+      ("book.organization", "\\bib@@field{ltx:bib-organization}"),
+      ("book.address", "\\bib@@field{ltx:bib-place}"),
+      ("book.date", "\\bib@@field{ltx:bib-date}[role=publication]"),
+      ("conference.title", "\\bib@addto@related{event}{event}\\bib@@field{ltx:bib-title}"),
+      ("conference.address", "\\bib@addto@related{event}{event}\\bib@@field{ltx:bib-place}"),
+      ("conference.date", "\\bib@addto@related{event}{event}\\bib@@field{ltx:bib-date}"),
+    ] {
+      let body = s!("\\bib@addto@related{{{host}}}{{host}}{handler}");
+      DefMacro!(T_CS!(s!("\\bib@field@{entry_type}@{field}")), None, TokenizeInternal!(TeXString::assembled(body)));
+    }
+  }
+  // The part of the entry itself (`entry_fields`), behind its title as amsrefs.sty:415 has it: an incollection prints the
+  // part of its host only (1211.5294, 1708.00357).
+  DefMacro!(T_CS!("\\bib@field@default@entry.part"), None, "\\bib@@field{ltx:bib-subtitle}");
 
   // \BibSpec — ignore
   def_macro_noop("\\BibSpec{}{}")?;
@@ -367,6 +393,198 @@ fn key_list_source(list: Tokens) -> String {
     }
   }
   Tokens::new(passed).untex()
+}
+
+/// A field of an amsrefs entry, with the properties behind its value (`author={…}*{inverted={yes}}`).
+#[derive(Clone)]
+struct Field {
+  name:  String,
+  value: String,
+  aux:   Option<String>,
+}
+
+/// The fields of a key list in their order; what rkeyval calls an error goes to `problems`, each once.
+fn read_fields(source: &str, problems: &mut Vec<String>) -> Vec<Field> {
+  use latexml_engine::bibtex::{AMSREFS_AUX, AMSREFS_PROBLEM, parse_amsrefs_keyvals};
+  let mut fields: Vec<Field> = Vec::new();
+  for (name, value) in parse_amsrefs_keyvals(source) {
+    if name == AMSREFS_AUX {
+      if let Some(field) = fields.last_mut() {
+        field.aux = Some(value);
+      }
+    } else if name != AMSREFS_PROBLEM {
+      fields.push(Field { name, value, aux: None });
+    } else if !problems.contains(&value) {
+      problems.push(value);
+    }
+  }
+  fields
+}
+
+/// Is a field, of the entry or of its book (`book.editor`), a name (amsrefs.sty:223-225)?
+fn is_name_key(name: &str) -> bool {
+  matches!(
+    name.rsplit('.').next(),
+    Some("author" | "editor" | "translator")
+  )
+}
+
+fn is_blank(value: &str) -> bool { value.trim().is_empty() }
+
+fn gives(fields: &[Field], name: &str) -> bool {
+  fields
+    .iter()
+    .any(|field| field.name == name && !is_blank(&field.value))
+}
+
+/// Gives the field `from` the name `to`.
+fn rename(fields: &mut [Field], from: &str, to: &str) {
+  for field in fields.iter_mut().filter(|field| field.name == from) {
+    field.name = to.to_string();
+  }
+}
+
+/// The fields of one level as TeX holds them: the last value that is not blank of a key that does not accumulate
+/// (amsrefs.sty:223-230, rkeyval.sty `\DSK@redef`; 1208.4839, 1907.00876), and `place` for a blank `address`
+/// (`\bib@field@patches`, :1010-1012). The pool has handlers for `institution`, `school` and `year`.
+fn level_fields(mut fields: Vec<Field>) -> Vec<Field> {
+  let mut kept: Vec<Field> = Vec::new();
+  while let Some(field) = fields.pop() {
+    let adds = is_name_key(&field.name)
+      || matches!(
+        field.name.as_str(),
+        "contribution" | "isbn" | "issn" | "review" | "partial"
+      );
+    if adds
+      || (!kept.iter().any(|later: &Field| later.name == field.name)
+        && !(is_blank(&field.value) && gives(&fields, &field.name)))
+    {
+      kept.push(field);
+    }
+  }
+  kept.reverse();
+  if !gives(&kept, "address") {
+    rename(&mut kept, "place", "address");
+  }
+  kept
+}
+
+/// The fields of a compound value, `book={title={…}, publisher={…}}`, or None for one that is no key list: amsrefs asks for
+/// a `=` outside braces (`\resolve@inner`, :2550-2561).
+fn compound_fields(value: &str, problems: &mut Vec<String>) -> Option<Vec<Field>> {
+  let mut depth = 0usize;
+  let mut chars = value.chars();
+  let is_key_list = loop {
+    match chars.next()? {
+      '\\' => {
+        chars.next();
+      },
+      '{' => depth += 1,
+      '}' => depth = depth.saturating_sub(1),
+      '=' if depth == 0 => break true,
+      _ => {},
+    }
+  };
+  is_key_list.then(|| {
+    let mut inner = level_fields(read_fields(value, problems));
+    // `\bib@field@patches`, :1013-1028
+    for (field, other) in [
+      ("organization", "institution"),
+      ("organization", "school"),
+      ("date", "year"),
+    ] {
+      if !gives(&inner, field) {
+        rename(&mut inner, other, field);
+      }
+    }
+    inner
+  })
+}
+
+/// The type and the fields of an entry as `\bib@print` (amsrefs.sty:810-845) sees them. An article with a `booktitle`, `book`
+/// or `conference` prints by the spec of `incollection`; there the fields of `book={…}` and `conference={…}` are read
+/// too, named `book.title`. An `entry.…` field is one that spec does not print: it stays data.
+fn entry_fields(
+  entry_type: String,
+  source: &str,
+  problems: &mut Vec<String>,
+) -> (String, Vec<Field>) {
+  let own = level_fields(read_fields(source, problems));
+  let switched = entry_type == "article"
+    && ["booktitle", "book", "conference"]
+      .iter()
+      .any(|name| gives(&own, name));
+  // amsrefs.sty:513-520
+  if !switched
+    && !matches!(
+      entry_type.as_str(),
+      "incollection" | "inproceedings" | "collection.article" | "proceedings.article"
+    )
+  {
+    return (entry_type, own);
+  }
+  let mut fields: Vec<Field> = Vec::new();
+  for field in own {
+    let inner = match field.name.as_str() {
+      "book" | "conference" => compound_fields(&field.value, problems),
+      _ => None,
+    };
+    match inner {
+      Some(inner) => fields.extend(inner.into_iter().map(|part| Field {
+        name: s!("{}.{}", field.name, part.name),
+        ..part
+      })),
+      None => fields.push(field),
+    }
+  }
+  // The book's date dates the entry (2109.02558, 2210.00383), its note stands behind it (1211.2120, 1305.3405).
+  if !gives(&fields, "date") && !gives(&fields, "year") {
+    rename(&mut fields, "book.date", "date");
+  }
+  rename(&mut fields, "book.note", "note");
+  rename(&mut fields, "part", "entry.part");
+  // A book with a title and a `booktitle` prints both, in this order (amsrefs.sty:419-420).
+  if gives(&fields, "book.title") {
+    rename(&mut fields, "booktitle", "book.subtitle");
+  }
+  // Of a field both give, amsrefs prints the book's (1308.4185).
+  for name in [
+    "editor",
+    "edition",
+    "series",
+    "volume",
+    "publisher",
+    "organization",
+    "address",
+  ] {
+    if gives(&fields, &s!("book.{name}")) {
+      rename(&mut fields, name, &s!("entry.{name}"));
+    }
+  }
+  // OD #1654: amsrefs does not print the journal of such an entry. We do, as the series its volume counts in, where no
+  // level gives one; else its volume would be read as the book's (1902.02756).
+  if switched && gives(&fields, "journal") {
+    if ["series", "book.series", "book.volume"]
+      .iter()
+      .any(|name| gives(&fields, name))
+    {
+      for name in ["journal", "volume", "number"] {
+        rename(&mut fields, name, &s!("entry.{name}"));
+      }
+    } else {
+      rename(&mut fields, "journal", "series");
+      // amsrefs.sty:1034-1041: an article's number stands for the volume it lacks (1005.0543).
+      if !gives(&fields, "volume") {
+        rename(&mut fields, "number", "volume");
+      }
+    }
+  }
+  let entry_type = if switched {
+    "incollection".to_string()
+  } else {
+    entry_type
+  };
+  (entry_type, fields)
 }
 
 /// The records of an amsrefs database (`.ltb`) that `\ReadBibLoop` (amsrefs.sty:1348-1369) executes: it `\read`s

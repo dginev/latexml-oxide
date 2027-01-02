@@ -1,0 +1,62 @@
+% witness: 2605.26593, 1410.4173, 2603.21870, 1211.2120, 1305.3405 (`book.note`), 2109.02558, 2210.00383 (the year only in
+%          `book`), 1906.03154 (`book={plain words}`), 1804.07952 (`book={}`), 1506.01311 (`book` in a collection)
+% oracle:  pdflatex 0 errors: a `book` or `conference` with a `=` is a key list of its own (`\resolve@inner`,
+%          amsrefs.sty:2550-2561), printed by `innerbook` (:439-454) and `conference` (:434-437); an article that has one
+%          prints as incollection (:821-834)
+% engines: rust MAIN1845 and 0.8.0 = 0 errors, none of these words printed; Perl = 0 (KNOWN_PERL_ERRORS #1793)
+% expect:  0 errors, 0 warnings; the words of each entry as pdflatex has them, the host and its event in the XML
+%          (row AMSREFSHOSTFIELDS: no comma behind the event of a titled book; its translator, organization, contribution and
+%          a date beside the entry's own are not printed yet)
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 14 `<bibentry `
+% row:     has `<bib-related role="event" type="event"> <bib-date>1999-06</bib-date> </bib-related> <bib-title>Bookboth</bib-title> <bib-subtitle>Subboth</bib-subtitle> <bib-part role="part">Partboth</bib-part> <bib-edition>2</bib-edition> <bib-publisher>Pubboth</bib-publisher> </bib-related>`
+% row:     lacks `Innerauthor</surname>`
+% row:     lacks `<bib-data role="conference"`
+% row:     page `Tmss. Confmss (Placemss), 1999, Sermss, Vol. 7, Pubmss, Townmss, pp. 11–19.`
+% row:     page `Teds. Confeds, E. Edone and Edtwo F. (Eds.), Sereds, pp. 11–19.`
+% row:     page `Tinproc. In Bookinproc, Confinproc (Placeinproc) Pubinproc, pp. 11–19.`
+% row:     page `Tincoll. In Bookincoll, Orgless, Pubincoll, pp. 11–19.`
+% row:     page `(1978) Tinneryear. In Bookyear, pp. 11–19.`
+% row:     page `(1968) Tinnerdate. In Bookdate, pp. 11–19. Note: Notedate`
+% row:     page `Tflat. In Bookflat, pp. 11–19.`
+% row:     page `Ttwotitles. In Booktwo, Booktitletwo, pp. 11–19.`
+% row:     page `Tblank. Jourblank 7, pp. 11–19.`
+% row:     page `Tbraced. pp. 11–19.`
+% row:     page `Tcollart. In Bookcollart, Confcollart pp. 11–19.`
+% row:     page `Ttwice. In Bookright, Pubtwice, pp. 11–19.`
+% row:     page `(2001) Tbook. Pubbook.`
+\documentclass{article}
+\usepackage[nobysame]{amsrefs}
+\begin{document}
+Before \cite{mss}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{mss}{article}{author={Aa, A.}, title={Tmss}, conference={title={Confmss}, address={Placemss}, date={1999}},
+  book={author={Innerauthor, Ian}, series={Sermss}, volume={7}, publisher={Pubmss}, place={Townmss}}, date={2001}, pages={11--19}}
+\bib{eds}{article}{author={Aa, A.}, title={Teds}, conference={title={Confeds}},
+  book={series={Sereds}, editor={Edone, E.}, editor={Edtwo, F., Jr.}*{inverted={yes}}}, date={2001}, pages={11--19}}
+\bib{both}{article}{author={Aa, A.}, title={Tboth}, conference={title={Confboth}, address={Placeboth}, date={1999-06}},
+  book={title={Bookboth}, subtitle={Subboth}, part={Partboth}, edition={2}, publisher={Pubboth}}, date={2001}}
+\bib{inproc}{inproceedings}{author={Aa, A.}, title={Tinproc}, conference={title={Confinproc}, address={Placeinproc}},
+  book={title={Bookinproc}, publisher={Pubinproc}}, date={2001}, pages={11--19}}
+\bib{incoll}{incollection}{author={Aa, A.}, title={Tincoll}, book={title={Bookincoll}, series={Orgless}, publisher={Pubincoll}},
+  date={2001}, pages={11--19}}
+\bib{inneryear}{article}{author={Aa, A.}, title={Tinneryear}, book={title={Bookyear}, year={1978}}, pages={11--19}}
+\bib{innerdate}{article}{author={Aa, A.}, title={Tinnerdate}, book={title={Bookdate}, date={1968}, note={Notedate}}, pages={11--19}}
+\bib{flat}{article}{author={Aa, A.}, title={Tflat}, booktitle={Bookflat}, date={2001}, pages={11--19}}
+\bib{twotitles}{incollection}{author={Aa, A.}, title={Ttwotitles}, booktitle={Booktitletwo}, book={title={Booktwo}},
+  date={2001}, pages={11--19}}
+\bib{blank}{article}{author={Aa, A.}, title={Tblank}, journal={Jourblank}, conference={}, book={}, volume={7}, date={2001}, pages={11--19}}
+\bib{braced}{article}{author={Aa, A.}, title={Tbraced}, book={{title=Bookbraced}}, date={2001}, pages={11--19}}
+\bib{collart}{collection.article}{author={Aa, A.}, title={Tcollart}, conference={title={Confcollart}},
+  book={title={Bookcollart}}, date={2001}, pages={11--19}}
+\bib{twice}{article}{author={Aa, A.}, title={Ttwice}, book={title={Bookwrong}},
+  book={title={Booktypo}, title={Bookright}, publisher={Pubtwice}, publisher={}}, date={2001}, pages={11--19}}
+\bib{book}{book}{author={Aa, A.}, title={Tbook}, book={title={Bookinbook}}, publisher={Pubbook}, date={2001}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

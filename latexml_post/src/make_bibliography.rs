@@ -2832,6 +2832,16 @@ fn get_fmt_spec(format_type: &str) -> Vec<Vec<FieldSpec>> {
           formatter: Formatter::Any,
           post:      "",
         },
+        // An event whose host has no title, as an amsrefs `conference` beside a `book` of series and publisher
+        // (amsrefs.sty:418-419), takes the comma of that title (1410.4173).
+        FieldSpec {
+          xpath:     "ltx:bib-related[@type][not(../ltx:bib-related[@bibrefs])][not(ltx:bib-title)]/ltx:bib-related[@type='event']",
+          punct:     "",
+          pre:       "",
+          class:     "",
+          formatter: Formatter::None,
+          post:      ",",
+        },
         FieldSpec {
           xpath:     "ltx:bib-related[@type][not(../ltx:bib-related[@bibrefs])]/ltx:bib-name[@role='editor']",
           punct:     " ",
