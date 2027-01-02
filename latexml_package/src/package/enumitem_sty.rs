@@ -711,7 +711,6 @@ fn newlist_impl(listname: &str, listtype: &str, maxdepth: i32) -> Result<()> {
   let paramlist = parse_parameters("EnumitemKeyVals", &env_cs, true)?;
 
   let elem_open = s!("ltx:{elementname}");
-  let elem_close = elem_open.clone();
   let replacement: ReplacementClosure = Rc::new(move |document, _args, props| {
     if !is_inline {
       return before_code::construct_list(document, &elem_open, props);
@@ -720,15 +719,14 @@ fn newlist_impl(listname: &str, listtype: &str, maxdepth: i32) -> Result<()> {
     if let Some(id) = props.get("id") {
       av.insert("xml:id".into(), id.to_string());
     }
-    document.open_element(&elem_open, Some(av), None)?;
+    let list = document.open_element(&elem_open, Some(av), None)?;
     if let Some(body) = props.get("body") {
       let digested_opt: Option<Digested> = body.into();
       if let Some(ref digested) = digested_opt {
         document.absorb(digested, None)?;
       }
     }
-    document.close_element(&elem_close)?;
-    Ok(())
+    before_code::close_opened_list(document, &list)
   });
 
   let ln = listname.to_string();
