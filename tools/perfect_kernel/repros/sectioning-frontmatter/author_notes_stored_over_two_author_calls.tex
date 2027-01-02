@@ -1,0 +1,22 @@
+% A store over two \author calls: the second's call, its bare name's, is not run ahead of the first's, left at its mark.
+% oracle:  pdflatex 0 errors, st=Xa; Xb;
+% engines: MAIN080, MAIN1827 st=Xa; Xb; Xa; the first build of this batch st=Xb; Xa;
+% status:  GREEN (MAIN1827) -> RED (first build of PRO12ADRESS) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `st=Xa; Xb;`
+\documentclass{elsarticle}
+\makeatletter
+\def\st{}
+\def\mk#1{\footnotemark\xdef\st{\st #1; }}
+\def\au#1#2{#1\xdef\st{\st #2; }}
+\makeatother
+\begin{document}
+\title{T}
+\author{Ann Able\mk{Xa}}
+\author{\au{Bob Baker}{Xb}}
+\address{Univ One}
+\maketitle
+st=\st
+\end{document}

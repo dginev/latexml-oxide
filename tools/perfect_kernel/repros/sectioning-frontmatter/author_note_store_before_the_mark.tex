@@ -1,0 +1,23 @@
+% The store made silently before the mark it numbers: the definition prints nothing, the name's own tokens hold it.
+% oracle:  pdflatex 0 errors, marks ∗ †, each address once
+% engines: MAIN080, MAIN1826 each address twice
+% status:  RED (MAIN1826) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `footnotetext`
+% row:     has `<creator role="author"> <personname>A. Able</personname> <note mark="*" role="footnote" xml:id="footnote1"><tags> <tag>*</tag> <tag role="refnum">*</tag> <tag role="typerefnum">footnote *</tag> </tags>Zebraword0 University</note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>B. Baker</personname> <note mark="†" role="footnote" xml:id="footnote2"><tags> <tag>†</tag> <tag role="refnum">†</tag> <tag role="typerefnum">footnote †</tag> </tags>Zebraword1 University</note> </creator>`
+\documentclass{article}
+\makeatletter
+\def\addadr#1{%
+  \protected@xdef\@adress{\@adress\protect\footnotetext[\the\numexpr\c@footnote+1\relax]{#1}}}
+\def\@adress{}
+\def\maketitle{\begingroup\def\thefootnote{\fnsymbol{footnote}}\@maketitle\@adress\endgroup}
+\makeatother
+\begin{document}
+\title{T}
+\author{A. Able\addadr{Zebraword0 University}\footnotemark, B. Baker\addadr{Zebraword1 University}\footnotemark}
+\maketitle
+Body.
+\end{document}
