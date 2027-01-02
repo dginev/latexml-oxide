@@ -764,11 +764,17 @@ pub fn define_keyword_markup() -> Result<()> {
   DefMacro!("\\@keyword", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@keywords")) });
   DefMacro!("\\@PACS", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@classification[scheme=PACS,name={PACS:~}]")) });
   DefMacro!("\\@MSC{}", sub[(edition)] {
+    // (elsarticle.cls:744 prints "2010 MSC:", the edition in the label)
+    let mut edition = edition.unlist();
+    if !edition.is_empty() {
+      edition.push(T_SPACE!());
+    }
     let mut setter = TokenizeInternal!(r"\lx@add@classification[scheme=").unlist();
     setter.push(T_BEGIN!());
-    setter.extend(edition.unlist());
-    setter.push(T_SPACE!());
-    setter.extend(TokenizeInternal!(r"MSC},name={MSC:~}]").unlist());
+    setter.extend(edition.iter().copied());
+    setter.extend(TokenizeInternal!(r"MSC},name={").unlist());
+    setter.extend(edition);
+    setter.extend(TokenizeInternal!(r"MSC:~}]").unlist());
     keyword_part(Tokens::new(setter))
   });
   DefMacro!("\\@JEL", sub[_args] { keyword_part(TokenizeInternal!(r"\lx@add@classification[scheme=JEL,name={JEL:~}]")) });

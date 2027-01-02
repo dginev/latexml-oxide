@@ -140,7 +140,7 @@ fn a_drop_pdflatex_makes_too_is_no_loss() {
   let tex = repro!("check_declared_drop_of_a_frontmatter_command_unwanted");
   assert_eq!(
     converted(tex, 0),
-    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Lunar College</contact> </creator> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">Text of the abstract.</p> </abstract> <classification name="Classification: " scheme="primary">05C10</classification> <para xml:id="p1"> <p xml:id="p1.1">Body.</p> </para>"#
+    r#"<title>A Title</title> <creator role="author"> <personname>Ann Able</personname> <contact name="Address: " role="address">Lunar College</contact> </creator> <abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">Text of the abstract.</p> </abstract> <classification name="AMS Classification: Primary: " scheme="primary">05C10</classification> <para xml:id="p1"> <p xml:id="p1.1">Body.</p> </para>"#
   );
   assert_eq!(check_lines(tex), Vec::<String>::new());
   let tex = repro!("check_kernel_selector_drop_is_texs_own");

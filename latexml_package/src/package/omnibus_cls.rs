@@ -35,6 +35,10 @@ fn push_keyword_body_to_frontmatter(whatsit: &mut Whatsit) -> Result<Vec<Digeste
   if let Some(body) = whatsit.get_body()? {
     let mut attrs: rustc_hash::FxHashMap<String, String> = rustc_hash::FxHashMap::default();
     attrs.insert("scheme".to_string(), "keywords".to_string());
+    attrs.insert(
+      "name".to_string(),
+      digest_text(Tokens!(T_CS!("\\lx@keywords@name")))?.to_attribute(),
+    );
     let entry = document::tag::TagData {
       tag:     "ltx:classification".to_string(),
       attr:    attrs,
@@ -512,7 +516,7 @@ LoadDefinitions!({
   // see the comment above). Keep the no-env direct call, expressed in the
   // new frontmatter API.
   DefMacro!("\\keywords@onearg{}",
-    "\\lx@add@classification[scheme=keywords]{#1}");
+    "\\lx@add@classification[scheme=keywords,name={\\lx@keywords@name}]{#1}");
   DefMacro!("\\maybe@end@keywords",
     "\\endkeywords\\let\\maybe@end@keywords\\relax");
   // Perl L145-153: `\keyword` / `\keywords` overloaded: with {...} arg, run
@@ -553,7 +557,7 @@ LoadDefinitions!({
   // Perl (PR #2767): classifications
   DefMacro!("\\classification{}", "\\lx@add@classification{#1}");
   DefMacro!("\\pacs{}",
-    "\\lx@add@classification[scheme=pacs]{#1}", locked => true);
+    "\\lx@add@classification[scheme=pacs,name={PACS:~}]{#1}", locked => true);
   // \doi — frontmatter in preamble, url-like in body. A DOI is read as a url is (`HyperVerbatim`,
   // as revtex4_1_cls.rs's `\doi`): Perl's `\doi{}` (OmniBus.cls.ltxml:154) digests `_`, `~`, `%`
   // and `<…>` as TeX — "Script _ can only appear in math mode", `~` a space in the href. The
@@ -606,9 +610,9 @@ LoadDefinitions!({
     "<ltx:ref href='https://doi.org/#1'>#1</ltx:ref>",
     enter_horizontal => true);
 
-  // Perl L167: \category (acm)
+  // Perl L167: \category (acm), under the heading sig-alternate.cls:814 prints
   DefMacro!("\\category{}{}{}[]",
-    "\\lx@add@classification[scheme=category]{#1 #2 #3}\\keywords{#4}");
+    "\\lx@add@classification[scheme=category,name={Categories and Subject Descriptors~}]{#1 #2 #3}\\keywords{#4}");
 
   // Perl L169-219: theorem env autoloads — if a common theorem env name is
   // used without being declared, load amsthm and define a standard set.

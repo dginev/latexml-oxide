@@ -26,9 +26,12 @@ LoadDefinitions!({
   // aomart.cls:357-366 `\subject{primary|secondary}{scheme}{codes}`: the scheme (#2, "MSC2010") is printed only under the
   // class's `printscheme` option, off by default (:64-66) — the binding's declared drop, which the title-page check
   // wants none of (OXIDIZED_DESIGN_DIVERGENCES #953 "106t").
+  // (the line aomart.cls:576-592 prints, one classification for each part)
+  DefMacro!("\\lx@aomart@primary", "AMS Classification: Primary:~");
+  DefMacro!("\\lx@aomart@secondary", "AMS Classification: Secondary:~");
   DefMacro!(
     "\\subject{}{}{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=#1]{#3}",
+    "\\@add@frontmatter{ltx:classification}[scheme=#1,name={\\csname lx@aomart@#1\\endcsname}]{#3}",
     drops => [2]
   );
   DefMacro!(

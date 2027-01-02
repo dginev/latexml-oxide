@@ -1,0 +1,23 @@
+% witness: none
+% oracle:  bicaption.sty:197-236 sets both texts in one `\caption`, which floatrow keeps in `\@floatcapt` (floatrow.sty:85-102).
+%          pdflatex (two runs) 0 `!`: both texts of each, the references of the last row
+% engines: 0.8.0 and MAIN1836: the first text only
+% expect:  both texts of each caption, a label in the first one counted
+% status:  GREEN (BICAPTIONSECOND); the second "Figure 1:" is not printed, as with `\bicaptionbox`
+% row:     errors 0
+% row:     page `Figure 1: A one A two`
+% row:     page `Table 1: B one B two`
+% row:     page `S one S two`
+% row:     page `Figure 2: D one Figure 2: D two`
+% row:     page `Figure 3: after`
+% row:     page `a=1; b=1; d=2; z=3;`
+\documentclass{article}
+\usepackage{caption,floatrow}\usepackage{bicaption}
+\begin{document}
+\begin{figure}\ffigbox{\bicaption{A one\label{a}}{A two}}{X}\end{figure}
+\begin{table}\ttabbox{\bicaption{B one\label{b}}{B two}}{X}\end{table}
+\begin{figure}\ffigbox{\bicaption*{S one}{S two}}{X}\end{figure}
+\begin{figure}X\bicaption{D one}{D two\label{d}}\end{figure}
+\begin{figure}X\caption{after}\label{z}\end{figure}
+a=\ref{a}; b=\ref{b}; d=\ref{d}; z=\ref{z};
+\end{document}

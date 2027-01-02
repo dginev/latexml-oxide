@@ -205,7 +205,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\keywords{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Index Terms:~}]{#1}"
   );
   DefMacro!(
     "\\copyrightnotice{}",

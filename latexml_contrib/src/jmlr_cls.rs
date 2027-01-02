@@ -203,7 +203,7 @@ LoadDefinitions!({
   // {keywords} env.
   DefEnvironment!(
     "{keywords}",
-    "<ltx:classification scheme='keywords'>#body</ltx:classification>"
+    "<ltx:classification name='Keywords: ' scheme='keywords'>#body</ltx:classification>"
   );
 
   // jmlrcombine helpers used in tables / floats.

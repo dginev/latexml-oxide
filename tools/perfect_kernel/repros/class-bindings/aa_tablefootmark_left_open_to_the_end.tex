@@ -1,0 +1,22 @@
+% witness: 1212.2151 (`\tablefootmark{(b` never closed)
+% mechanism: as `footnote_mark_left_open_to_the_end_in_a_table.tex`, through the aa binding
+% oracle:  pdflatex with aa.cls: "Paragraph ended before \tablefootmark was complete", then the table ended by
+%          `\end{document}`, no PDF (ours reads `\tablefootmark` as long, row AATABLEFOOTMARKLONG)
+% engines: rust 0.8.0 = 4 errors; MAIN1830 = 2 errors and Fatal:PushbackLimit, no page; perl 17 errors, the text kept
+% expect:  4 errors, all of the input that ended inside the mark and the table; no Fatal; 1 warning, the groups open at the end
+% status:  RED (MAIN1830) -> GREEN (FOOTMARKSCAN)
+% preload: ar5iv.sty
+% row:     errors 4
+% row:     warnings 1
+% row:     has `>Before text.</p>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Cap</caption> <p xml:id="tab1.1">A <note mark="(b run away&#10;\end{table}&#10;\parAfter.&#10;\par" role="footnotemark" xml:id="footnotex1"/></p> </table> </document>`
+\documentclass{aa}
+\begin{document}
+Before text.
+\begin{table}
+\caption{Cap}
+A \tablefootmark{(b run away
+\end{table}
+
+After.
+\end{document}
