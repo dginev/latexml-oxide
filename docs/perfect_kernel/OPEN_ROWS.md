@@ -9,17 +9,16 @@ here is open unless its status says otherwise; when a row closes, delete it here
 - **AMS-TeX papers read through their own amams.sty: the errors left are our emulation's** (RUST-ONLY, opened 78i r2;
   Perl never reads the style, KPE #1051; `tex` converts math9906120 clean). Since 78i (OD #825) the Annals style is
   read raw and the papers have their content (the 78i bullet's word counts); what errs is our AMS-TeX
-  display emulation under the style's own machinery. math9906120: 102 Errors and Fatal:TooManyErrors from
-  JohanssonArchive.tex:250 on — 43 "Use \Bbb only in math" and 43 "Script ^/_ can only appear in math mode", after
-  the `\@@multline`/`\tag` errors at :250 where amams's `\everydisplay{\lookforbreak}` (amams.sty:585-590: the
-  display read to its closing `$$` as a macro argument, split at `\splitmath`) meets amstex's `\multline`.
+  display emulation under the style's own machinery. math9906120 and math0409607: 0 Errors,
+  since AMS-TeX's `\multline` no longer runs the style's `\everydisplay{\lookforbreak}` (amams.sty:585-590) a second
+  time (EVERYDISPLAY) and the style's own `\align` runs (MOREERR).
   math9806089: 9 (no longer Fatal) — from amams's `\split` (lines 3979, 4444) over amstex.tex internals the AmSTeX
   pool does not have (`\ifinany@`, `\next`, `\@end@split`, two stray `&`); boxedeps.tex's 4 went with its binding
   (BOXEDEPS). math0101270: 8 — `\scriptsize` undefined from our amsmath binding's
   `\smallmatrix` (`style=\scriptsize`, amsmath_sty.rs:560; Zagier.tex:811, plain has no `\scriptsize`) and 7
   "Missing sub/superscript argument" in expanded strings (not root-caused). math0402285: 0 (78i r2: the kernel tests
   with `\lx@ifdefined`, which amams.sty:1099's three-argument `\ifdefined` cannot reach). Fix shape: amstex.tex's
-  display layer (`\multline`, `\split`, `\ifinany@`) as tex.web reads it under a document `\everydisplay`.
+  display layer (`\split`, `\ifinany@`) as tex.web reads it under a document `\everydisplay`.
 - **jmlrbook's chapters get jmlr's article Warning** (72b review r2 finding 8): jmlrbook.cls:277-279 redefines
   `\LoadClass` so combine's inner class is jmlr, then `\jmlrbookcommands` (jmlr.cls:950-959) switches `\chapter` to
   `\bookchapter`: a jmlrbook chapter is legitimate. jmlr_cls.rs answers the class and its `\chapter` is always the

@@ -3,8 +3,8 @@
 LONG_TAIL:
 
   - EVERYDISPLAYHIDDEN — [digestion] `\everydisplay` still runs where the `$` of a paper's own `\equation` cannot be read off its
-    code: in another macro, in an argument, one of two in a conditional, `\(` or `\begin{math}`. TeX runs none. No paper known. RED
-    `macro-state/everydisplay_behind_a_helper_or_in_a_branch`; 1
+    code: in another macro, in an argument, one of two in a conditional, `\(` or `\begin{math}`, an own `{equation*}`
+    reached by amsmath's `\[`. TeX runs none. No paper known. RED `macro-state/everydisplay_behind_a_helper_or_in_a_branch`; 1
   - EVERYDISPLAYCOPY — [digestion] the code a style file gave `\equation` is kept under that name only: a `\let` copy of it runs
     `\everydisplay` (TeX none), and after `\let\equation\oldeq` puts LaTeX's back the list is left out (TeX once; new with
     EVERYDISPLAY). Cure: `state::carry_document_refusal_records` for `\equation` and `\displaymath`, not `\maketitle` alone. No
@@ -12,8 +12,9 @@ LONG_TAIL:
   - EVERYDISPLAYFLEQN — [digestion] `[fleqn]` without amsmath: fleqn.clo's `{equation}`, `{displaymath}` and `\[` open one `$`, so
     TeX runs no `\everydisplay`; ours does. `\documentclass[fleqn]{article}` with a list that reads to `$$`: 1 Error, pdflatex
     none. No paper known; 1
-  - EVERYDISPLAYAMSOWN — [digestion] an own `\equation` with one `$` set after amsmath runs `\everydisplay` (TeX none): the records do
-    not tell it from one amsmath replaced. No paper known; 1
+  - EVERYDISPLAYOVERLOAD — [binding] `\usepackage[overload]{empheq}` before a style file with its own `\equation` and `\[` of one `$`:
+    empheq overloads at `\begin{document}` (empheq.sty:962-1010), so TeX runs the list; our binding does it at the load, so the
+    style's code stands and the list is left out (new with EVERYDISPLAY). No paper known; 1
   - EVERYMATHOWN — [digestion] TeX runs `\everymath` in an `{equation}` that opens one `$`, ours does not (before EVERYDISPLAY it ran
     `\everydisplay`). The cure needs TeX's order, `\everymath` before the code's `\displaystyle`. No paper known; 1
   - GETKEOUTPUT — [not worth doing] 8 `\@getke` Errors in the nine papers with `camera.sty`: its `\enddocument` runs a copy of

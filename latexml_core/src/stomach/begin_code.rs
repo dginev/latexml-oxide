@@ -10,9 +10,6 @@ pub(super) fn opens_inline_math(names: &[Token]) -> bool {
     .iter()
     .find_map(own_code)
     .is_some_and(|code| ends_in_inline_math(&code))
-    // (amsmath sets `{equation}` anew and the earlier file's record stays: 1112.5446, 2301.02715, 2509.20212,
-    // cond-mat0401064, cond-mat0603063, cond-mat0612053)
-    && !package_loaded("amsmath")
 }
 
 /// The text of the macro `name` is, or of the one a lock refused for it (`\lx@dropped@<name>`, `install_definition`).

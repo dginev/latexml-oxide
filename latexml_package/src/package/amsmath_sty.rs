@@ -618,6 +618,28 @@ LoadDefinitions!({
   );
   // amsmath's `{equation}` is its own (amsmath.sty:2913-2932), whatever a class's fleqn.clo made it (fleqn_sty.rs).
   DefMacro!("\\lx@equation@hook", "\\lx@mathdisplay@hook");
+  // So are its names, and `{equation*}`'s (:2941, an Error where it was defined): what a class or the document made of
+  // them before is gone, for `\everydisplay` too (`stomach::begin_code`; 1112.5446, 2301.02715, 2509.20212,
+  // cond-mat0401064, cond-mat0603063, cond-mat0612053). AMS-TeX, whose pool loads this binding, sets neither.
+  if do_expand(T_CS!("\\fmtname"))?.to_string() != "AmS-TeX" {
+    for name in ["equation", "equation*"] {
+      Let!(
+        T_CS!(s!("\\{name}")),
+        environment_start(name),
+        Scope::Global
+      );
+      Let!(
+        T_CS!(s!("\\end{name}")),
+        environment_end(name),
+        Scope::Global
+      );
+      Let!(
+        T_CS!(s!("\\lx@dropped@{name}")),
+        T_CS!("\\relax"),
+        Scope::Global
+      );
+    }
+  }
   // DIVERGENCE from Perl (#1091): amsmath.sty:2950-2951, so `\[ … \end{equation*}` and `\begin{equation*} … \]` pair
   // (witnesses math0306159, math0401181, math0508341). Guard `perfect_kernel_batchclustfix3::amsmath_display_brackets`.
   DefMacro!("\\[", "\\begin{equation*}", robust => true);
