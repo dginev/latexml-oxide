@@ -404,9 +404,9 @@ fn a_page_row_counts_the_post_processings_diagnostics() {
   );
 }
 
-/// A row's formula ends by the conversion's own limit, here a second, and the row fails with its Fatal: the limit cuts
-/// the sample of the first formula (100 bar pairs without a reading; its 5,000 trees take 5 s) and is past
-/// when the second begins.
+/// A row's formula ends by the conversion's own limit, here a second, and the row fails with its Fatal: the limit ends
+/// the sample of the first formula (100 bar pairs without a reading; its 5,000 trees take 5 s), on a busy machine
+/// before its first tree, and is past when the second begins.
 #[test]
 fn a_formula_without_an_end_ends_by_the_conversions_limit() {
   let formula = format!("${}b$\n\n", "|a|+".repeat(100));

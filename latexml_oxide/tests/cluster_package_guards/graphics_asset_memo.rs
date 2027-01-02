@@ -1,6 +1,6 @@
 //! Batch 56ci: one asset included many times, as hwemoji's manual includes its 3,677-page `hwemoji-assets.pdf` ~7,800
 //! times (`\hwemoji@insert`, hwemoji.sty:11): it resolves (divergence #230), each inclusion a graphic, without an Error.
-//! That a conversion reads it once is shown by `latexml_core`'s `util::image` tests `*_is_read_once`.
+//! That a conversion reads each page's box and size once is shown by `latexml_core`'s `util::image` tests `*_is_read_once`.
 use latexml::util::test::check_requirements;
 
 #[test]

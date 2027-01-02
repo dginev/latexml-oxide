@@ -520,9 +520,9 @@ mod tests {
   /// none in memory, no Warning ([`WalCheck`]; base: 162-282 side files in 200 rounds on Linux; macOS CI run
   /// 45645721304 left them in `batchfix995_concurrent_documents_in_one_folder_never_share_a_name`). Eight processes in
   /// all, each running every round (`SQLITE_STORE_TEST_ROUNDS`, default 200), released by start files.
-  /// How many closes still meet is the scheduler's: eight processes on two busy cores left files in 1 round of 150,
-  /// on free cores in none of 2,000 (without the check in 64 to 143 of 200). So up to 1 round in 50 may leave them, and
-  /// the next open and close, alone, must take them away.
+  /// How many closes still meet is the scheduler's: on two overloaded cores files stay in about 1 round of 300, at most 3 in
+  /// a run of 200, on free ones in none (without the check in 64 to 143 of 200). So 1 in 50 may leave them, and the next
+  /// open and close, alone, must take them away.
   #[test]
   fn simultaneous_closes_leave_no_side_files() {
     const NAME: &str = "sqlite_store::tests::simultaneous_closes_leave_no_side_files";
