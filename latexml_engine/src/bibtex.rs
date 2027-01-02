@@ -1872,7 +1872,7 @@ fn trim_source(s: &str) -> String {
 /// Used by the amsrefs `\bib{key}{type}{keyvals}` stub to populate
 /// `BibEntry::raw_fields` for downstream `\ProcessBibTeXEntry`
 /// dispatch. Mirrors Perl `$keyvals->getPairs` + `lc()` + `UnTeX()`
-/// from `amsrefs.sty.ltxml:42-50`, but reads as rkeyval.sty:250-430 does (KNOWN_PERL_ERRORS #1785): a `*` right behind a
+/// from `amsrefs.sty.ltxml:42-50`, but reads as rkeyval.sty:269-450 does (KNOWN_PERL_ERRORS #1785): a `*` right behind a
 /// braced value starts its auxiliary properties ([`AMSREFS_AUX`]; 2210.06595, 2510.11826, 1401.1261, 0907.5283,
 /// 1012.0342, 1304.1015). Each name and value returned is balanced; what rkeyval errs on is an [`AMSREFS_PROBLEM`].
 pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
@@ -1939,7 +1939,7 @@ pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
     let value = read_argument(&mut cur);
     let is_blank = is_blank_field(&value);
     out.push((key, value));
-    // rkeyval.sty:44-50 `\star@`: the very next character; :207-210 a blank value drops its properties.
+    // rkeyval.sty:44-50 `\star@`: the very next character; :193-198 a blank value drops its properties.
     if cur.peek() == Some('*') {
       cur.next();
       let aux = read_argument(&mut cur);
