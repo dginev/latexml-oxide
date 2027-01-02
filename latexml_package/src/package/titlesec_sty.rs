@@ -1,4 +1,7 @@
-use latexml_core::keyval::split_keyval_items;
+use latexml_core::{
+  definition::origin::{DefinitionOrigin, with_origin},
+  keyval::split_keyval_items,
+};
 
 use crate::prelude::*;
 
@@ -602,6 +605,13 @@ LoadDefinitions!({
   // :1172 `\ttl@strut` as `nostruts` has it, a strut being no text; :204 `\ttl@calc`, `\hspace` or `\vspace` by a length.
   def_macro_noop("\\ttl@strut")?;
   DefMacro!("\\ttl@calc{}{}", "#1{#2}");
+  // :746, :1172 `\nostruts` and, of the options (:1222-1228), `\bottomtitlespace`: a strut and a page's foot set nothing.
+  // Stubs, as TeX has `\nostruts` in a heading only: a document's `\newcommand` of it stands (2404.13450, 2407.17528).
+  with_origin(DefinitionOrigin::Stub, || -> Result<()> {
+    def_macro_noop("\\nostruts")?;
+    DefMacro!("\\bottomtitlespace", ".2\\textheight");
+    Ok(())
+  })?;
   // :244-245, and what stands in for `\@startsection` in a title: the heading's title stays as text.
   DefMacro!("\\ttl@nest@error", "\\PackageError{titlesec}{Nested titles}{Titles must not be nested}");
   DefMacro!("\\lx@titlesec@nested{}{}{}{}{}{} OptionalMatch:* []", "\\ttl@nest@error");

@@ -1,0 +1,23 @@
+% `\nostruts` in a titlesec format leaves the title's struts out (titlesec.sty:746, :1172), which set nothing here; an
+%   undefined command stood in the headings. `\bottomtitlespace` (:1222-1228) is a length a document reads or changes.
+% witness: 2404.13450, 2407.17528 (`\nostruts` printed in the headings)
+% oracle:  pdflatex 0 `!`, no "nostruts" in a heading
+% engines: rust MAIN1827 3 errors, `\nostruts` in every heading, as 0.8.0
+% expect:  0 errors
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Text. Fifth.Tenth.`
+% row:     lacks `nostruts`
+\documentclass{article}
+\usepackage{titlesec}
+\titleformat{\section}[block]{\nostruts\Large\bfseries}{\thesection}{1em}{}
+\titleformat{\subsection}[runin]{\normalfont\bfseries}{\nostruts\thesubsection}{1em}{\nostruts\itshape}[:]
+\titleformat{\subsubsection}[frame]{\normalfont}{\filright\nostruts\thesubsubsection}{1ex}{\nostruts\filcenter}
+\titleformat{\paragraph}[leftmargin]{\nostruts\bfseries}{\theparagraph}{1ex}{}
+\titleformat*{\subparagraph}{\nostruts\itshape}
+\begin{document}
+\section{One} Text. \subsection{Two} Text. \subsubsection{Three} Text. \paragraph{Four} Text. \subparagraph{Five} Text.
+\ifdim\bottomtitlespace=.2\textheight Fifth.\fi
+\renewcommand{\bottomtitlespace}{.1\textheight}\ifdim\bottomtitlespace=.1\textheight Tenth.\fi
+\end{document}
