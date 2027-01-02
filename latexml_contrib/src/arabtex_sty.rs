@@ -123,8 +123,9 @@ LoadDefinitions!({
 \def\lx@arabtex@LRarg#1{{\lx@arabtex@roman#1}}
 \def\lx@arabtex@latex@arg#1{\expandafter\ifx\csname lx@arabtex@latex@#1\endcsname\relax
   \expandafter\let\csname lx@arabtex@latex@#1\expandafter\endcsname\csname#1\endcsname
-  \expandafter\def\csname lx@arabtex@roman@#1\endcsname##1##{\lx@arabtex@@latex@arg{#1}{##1}}%
+  \expandafter\def\csname lx@arabtex@roman@#1\endcsname{\@ifnextchar[{\lx@arabtex@opt@arg{#1}}{\lx@arabtex@@latex@arg{#1}{}}}%
   \expandafter\let\csname#1\expandafter\endcsname\csname lx@arabtex@roman@#1\endcsname\fi}
+\def\lx@arabtex@opt@arg#1[#2]{\lx@arabtex@@latex@arg{#1}{[{#2}]}}
 \def\lx@arabtex@@latex@arg#1#2#3{\csname lx@arabtex@latex@#1\endcsname#2{\lx@arabtex@roman#3}}
 \def\lx@arabtex@text{\lx@arabtex@check\par\lx@arabtex@typed\let\\\newline\let\|\newline
   \let\endarabtext\par\let\endRLtext\par\let\endarabtex\par\lx@arabtex@env}
