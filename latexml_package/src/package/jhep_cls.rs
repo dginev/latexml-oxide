@@ -1,5 +1,7 @@
 //! JHEP.cls — Journal of High Energy Physics document class
 //! Perl: JHEP.cls.ltxml — 314 lines (mostly journal abbreviation macros)
+use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
+
 use crate::{
   acknowledgements::headed_by,
   engine::latex_constructs::{after_float, before_xfloat},
@@ -154,7 +156,58 @@ fn def_jhep_journal_macros() -> Result<()> {
   DefMacro!("\\nlinsys{}", "\\href{http://xxx.lanl.gov/abs/nlin-sys/#1}{\\tt nlin-sys/#1}");
   DefMacro!("\\quantph{}", "\\href{http://xxx.lanl.gov/abs/quant-ph/#1}{\\tt quant-ph/#1}");
   DefMacro!("\\solvint{}", "\\href{http://xxx.lanl.gov/abs/solv-int/#1}{\\tt solv-int/#1}");
+  // (JHEP.cls v2.0.3 and JHEP3.cls:1704; Perl's binding lacks it)
+  DefMacro!("\\suprcon{}", "\\href{http://xxx.lanl.gov/abs/supr-con/#1}{\\tt supr-con/#1}");
   DefMacro!("\\Math{}{}", "\\href{http://xxx.lanl.gov/abs/math.#1/#2}{\\tt math.#1/#2}");
+  Ok(())
+}
+
+/// No JHEP or PoS class loads hyperref or url (JHEP3.cls v3.1.4:272 has its own `\href`), and papers use `\url` without
+/// them (1010.4240 through PoS): hyperref is borrowed, its names yield to the paper's, and the files whose names the
+/// paper meets count as not loaded (0708.0971, 1201.4392 keep their `\Ref`, which a loaded nameref resets).
+fn borrow_hyperref() -> Result<()> {
+  if file_loaded("hyperref.sty") {
+    return Ok(());
+  }
+  // (etoolbox stays loaded: its binding read twice loops, `\lx@saved@robustify`)
+  let mut unasked = vec!["hyperref.sty", "iftex.sty", "nameref.sty"];
+  // (the load hook `link_url_after_url_sty` needs)
+  if is_defined("\\AddToHook") {
+    unasked.push("url.sty");
+  }
+  unasked.retain(|file| !file_loaded(file));
+  let path_before = is_defined("\\path");
+  with_origin(DefinitionOrigin::Borrowed, || -> Result<()> {
+    RequirePackage!("hyperref");
+    Ok(())
+  })?;
+  for file in &unasked {
+    unmark_loaded(file);
+  }
+  Let!("\\refstepcounter", "\\lx@kernel@refstepcounter");
+  // (a paper's own `\url` prints the address and drops the link: `binding::additions`' KEPT)
+  claim_borrowed_meanings(&["\\url"]);
+  if unasked.contains(&"url.sty") {
+    link_url_after_url_sty()?;
+    // `\path` is not lent (1107.1176 makes it a derivative): url.sty:204-205 defines it only where it is undefined, so
+    // the paper's own load of url or hyperref gives it, and a `\path` the paper defined before stays.
+    if !path_before {
+      assign_meaning(&T_CS!("\\path"), Stored::None, Some(Scope::Global));
+    }
+  }
+  Ok(())
+}
+
+/// url.sty, read for the paper, makes `\url` its own, which links nothing; here it stays hyperref's (1908.01615,
+/// 1704.00754). On the file's hook: `package/url/after` runs once, and the borrow has used it (latex.ltx:18868).
+fn link_url_after_url_sty() -> Result<()> {
+  let Some(linked) = lookup_meaning(&T_CS!("\\url")) else {
+    return Ok(());
+  };
+  DefPrimitive!("\\lx@jhep@link@url", {
+    assign_meaning(&T_CS!("\\url"), linked.clone(), Some(Scope::Global));
+  });
+  RawTeX!(r"\AddToHook{file/url.sty/after}{\lx@jhep@link@url}");
   Ok(())
 }
 
@@ -178,12 +231,7 @@ LoadDefinitions!({
   ProcessOptions!();
   LoadClass!("article");
   RequirePackage!("amssymb");
-  // The raw JHEP.cls loads hyperref, giving authors \href / \url / \hypertarget
-  // without an explicit \usepackage{hyperref}. Perl's JHEP.cls.ltxml omits
-  // this, but the real-world paper corpus (e.g. arxiv 1010.4240 via PoS →
-  // JHEP) depends on hyperref being active. Load it here so the arxiv sandbox
-  // resolves \href without an Error:undefined cascade.
-  RequirePackage!("hyperref");
+  borrow_hyperref()?;
 
   // Perl L40-58: Frontmatter
   // Each `\author` adds one more author block (JHEP.cls:513, JHEP3.cls:764, PoS.cls:666 append to `\@author`:
