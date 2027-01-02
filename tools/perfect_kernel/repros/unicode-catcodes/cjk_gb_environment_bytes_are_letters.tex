@@ -1,0 +1,28 @@
+% mechanism: in `{CJK}{GB}` no byte is the lead byte of a UTF-8 character (CJK.sty:896-975): each is a letter of its own, also
+%            where it was read before `\begin{CJK}` ran (a title, an author, a macro), as the meanings change and not the catcodes.
+% witness: 1205.1808, 1406.4477 ("Dai({æˆ´æ˜±})" kept half the name), 1607.00157 (a space)
+% oracle: pdflatex, 0 `!`, the characters é©¬, æé©¬, ç½— and ä¸­; ours shows the Latin-1 letters of the bytes (row CJKGBBYTES)
+% status: RED on main: half of `{é©¬}` is lost, and a lead byte before `\end{CJK*}` takes `\end{C` and prints "JK*" (0.8.0 too)
+% requires: CJK.sty
+% row: errors 0
+% row: warnings 0
+% row: has `<title>T Ã‚Ã­</title> <creator role="author"> <personname>Ann Able (Ã‚Ã­)</personname> </creator>`
+% row: has `<personname>Bo (Ã‚Ã)</personname>`
+% row: has `<title><tag close=" ">1</tag>S Ã‚Ã­</title>`
+% row: has `<p>1 Ã€Ã®Ã‚Ã­ B 2 Ã€Ã®Ã‚Ã­ C 3 Ã‚Ã­ D 4 (Ã‚Ã­) Ã‚Ã­ x Ã‚Ã E<note`
+% row: has `</tags>Ã‚Ã</note> 5 Ã‚Ã­ä¸­ F.</p>`
+% row: has `<toccaption><tag close=" ">1</tag>C Ã‚Ã­</toccaption> <caption><tag close=": ">Figure 1</tag>C Ã‚Ã­</caption>`
+% row: has `<bibblock> Ã‚Ã­, Ã‚Ã, 1999.</bibblock>`
+\documentclass{article}
+\usepackage{CJK}
+\newcommand\cn{ÀîÂí}\newcommand\cm[1]{\begin{CJK*}{GB}{gbsn}#1\end{CJK*}}
+\title{T \cm{{Âí}}}\author{Ann Able (\begin{CJK*}{GB}{gbsn}{Âí}\end{CJK*}) \and Bo (\cm{ÂŞ})}\date{}
+\begin{document}
+\maketitle
+\section{S \cm{{Âí}}}
+1 \begin{CJK*}{GB}{gbsn}ÀîÂí\end{CJK*} B 2 \begin{CJK}{GB}{gbsn}\cn\end{CJK} C 3 \cm{Âí} D
+4 \begin{CJK}{GB}{gbsn}({Âí}) Âí x ÂŞ\end{CJK} E\footnote{\cm{{ÂŞ}}}
+5 \begin{CJK}{GB}{gbsn}{Âí}\begin{CJK}{UTF8}{gbsn}{ä¸­}\end{CJK}\end{CJK} F.
+\begin{figure}x\caption{C \cm{{Âí}}}\end{figure}
+\begin{CJK*}{GB}{gbsn}\begin{thebibliography}{9}\bibitem{a} {Âí}, {ÂŞ}, 1999.\end{thebibliography}\end{CJK*}
+\end{document}

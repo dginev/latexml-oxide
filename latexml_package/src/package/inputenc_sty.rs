@@ -16,19 +16,33 @@ use crate::prelude::*;
 /// for the rest of the run and install utf8.def's activation, so their raw
 /// code runs as under pdfTeX; the packages' own funnels are then bound to
 /// emit the reassembled code point (`kotexutf_sty.rs`, `cjk_sty.rs`).
+/// CJK, which reads the bytes in its environments alone, leaves a declared 8-bit encoding in force
+/// ([`read_input_as_bytes`]).
 /// No-op under the LuaTeX and XeTeX personas (Unicode engines). Returns whether the
 /// byte mouth is on.
 pub fn enable_pdftex_byte_mouth() -> Result<bool> {
-  if unicode_engine_profile() {
+  let was_on = lookup_bool("PDFTEX_BYTE_MOUTH");
+  if !read_input_as_bytes() {
     return Ok(false);
   }
-  if lookup_bool("PDFTEX_BYTE_MOUTH") {
-    return Ok(true);
+  // (also over an 8-bit encoding CJK left in force)
+  if !was_on || lookup_bool("EIGHT_BIT_INPUT") {
+    install_utf8_byte_activation()?;
   }
-  AssignValue!("PDFTEX_BYTE_MOUTH" => true, Some(Scope::Global));
-  state::set_input_encoding(Some("bytes".to_string()));
-  install_utf8_byte_activation()?;
   Ok(true)
+}
+
+/// The mouth's half of [`enable_pdftex_byte_mouth`]: one character per byte, each keeping its catcode and meaning, for
+/// a package that reads the bytes only in its own environment (CJK). Returns whether the byte mouth is on.
+pub fn read_input_as_bytes() -> bool {
+  if unicode_engine_profile() {
+    return false;
+  }
+  if !lookup_bool("PDFTEX_BYTE_MOUTH") {
+    AssignValue!("PDFTEX_BYTE_MOUTH" => true, Some(Scope::Global));
+    state::set_input_encoding(Some("bytes".to_string()));
+  }
+  true
 }
 
 /// utf8.def:174-190 under the byte mouth: what the real `utf8.def` installs

@@ -1,0 +1,14 @@
+% mechanism: as `cjk_after_an_8bit_inputenc_keeps_the_letters`, where the loss is silent: the bytes of a declared cp1251 came
+%            out as Latin-1 letters ("Ïðèâåò ÿK"), with no Error, in 0.8.0 too.
+% oracle: pdflatex, 0 `!`: "Привет я K"
+% requires: CJK.sty t2aenc.def
+% row: errors 0
+% row: warnings 0
+% row: has `<p>Привет я K.</p>`
+\documentclass{article}
+\usepackage[T2A]{fontenc}
+\usepackage[cp1251]{inputenc}
+\usepackage{CJK}
+\begin{document}
+������ {�} K.
+\end{document}

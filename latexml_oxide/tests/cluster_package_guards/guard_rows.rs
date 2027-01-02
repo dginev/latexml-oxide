@@ -247,14 +247,14 @@ fn class_lines(log: &str, class: &str) -> usize {
 /// Converts the row's repro, `files` beside it, and returns its failed expectations; the XML is read without its
 /// comments (no fragment can match the repro's own header echoed into one) and with every whitespace run collapsed to
 /// one space, as the fragments are written.
-fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
+fn failures(tex: &[u8], row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
   let (mut log, xml, ()) = match catch_unwind(AssertUnwindSafe(|| {
-    convert_bytes_files_then(text.as_bytes(), files, preload, |_, _| ())
+    convert_bytes_files_then(tex, files, preload, |_, _| ())
   })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
@@ -382,7 +382,7 @@ fn a_page_row_counts_the_post_processings_diagnostics() {
     );
     let row = parse_row(&text).expect("a row").expect("well formed");
     let printed = |f: &String| f.starts_with("diagnostics: ") || f.starts_with("XML: ");
-    let mut failed = failures(&text, &row, &[]);
+    let mut failed = failures(text.as_bytes(), &row, &[]);
     failed.retain(|f| !printed(f));
     failed
   };
@@ -509,11 +509,17 @@ fn check_concern(concern: &str, part: usize, parts: usize) {
   for path in repros(concern, "tex").iter().skip(part).step_by(parts) {
     let name = format!("{concern}/{}", path.file_name().unwrap().to_string_lossy());
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-    // A repro in another encoding (`wrongfix_cjk_gb_name_bytes_are_no_mark.tex`) holds no rows.
+    // A repro of raw 8-bit bytes (`cjk_gb_environment_bytes_are_letters.tex`) is converted as it is; its header is UTF-8.
     let text = String::from_utf8_lossy(&bytes);
     let failed = match parse_row(&text) {
       None => continue,
-      Some(_) if std::str::from_utf8(&bytes).is_err() => vec!["the file is not UTF-8".to_string()],
+      Some(_)
+        if text
+          .lines()
+          .any(|l| is_row_line(l) && l.contains('\u{FFFD}')) =>
+      {
+        vec!["a row line is not UTF-8".to_string()]
+      },
       Some(Err(e)) => vec![e],
       Some(Ok(row)) => {
         // A row whose `% requires:` file the host tree lacks is skipped visibly, as `check_requirements` skips.
@@ -555,7 +561,7 @@ fn check_concern(concern: &str, part: usize, parts: usize) {
             .chain(&rhai)
             .map(|(n, t)| (n.as_str(), t.as_bytes())),
         );
-        failures(&text, &row, &files)
+        failures(&bytes, &row, &files)
       },
     };
     rows += 1;
