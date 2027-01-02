@@ -24,7 +24,14 @@ v0.8.2:
 
 ## Closes
 
-- VCLSABSTRACT — a refused begin code that collects the environment's body is not replayed (`collects_the_body`, `sect05.rs`).
+- VCLSABSTRACT — a refused begin code that collects the environment's body costs neither the page nor the abstract: its replay
+  stands in a group of its own and is undone where it does not reach its end (`replay_dropped_class_code`, `sect05.rs`).
+
+## Notes
+
+- REPLAYENDTAIL (LONG_TAIL) holds for begin codes too: one that ends in a parameterless macro (`\gdef\seen{x}\myhdr`) is refused by
+  `tail_reads_ahead` and its `\gdef` lost, pdflatex runs it; all builds alike. A begin code's own run could now decide, but
+  frontmatter_stores.rs asks the same function where nothing is run.
 - MAKETITLETHEFOOTNOTE, TITLEFNMARKS, TITLEFNMARKSFIELDDEP — the footnote mark a class's refused `\maketitle` ends with, its
   title fields the paper's, stays in force (`keep_the_footnote_mark`, `sect05.rs`; OD 1632); left: the rows above, and a mark
   in math (row MFMATHMARK).

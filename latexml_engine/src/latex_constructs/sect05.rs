@@ -1292,14 +1292,14 @@ pub(crate) fn load() -> Result<()> {
         meanings.push((key, meaning));
       }
     }
-    REPLAY_CAPTURED.with(|c| *c.borrow_mut() = meanings);
+    REPLAY_CAPTURED.set(Some(meanings));
   });
   // the end of a replayed begin code, in the body's own group: what it bound in its plain groups, new or changed
   // (`replay_class_begin_code`)
   DefPrimitive!("\\lx@replay@capture@changes", {
     let base = lookup_int("lx_replay_body_depth").max(0) as usize;
     let meanings = top_group_frames_meanings((get_frame_depth() + 1).saturating_sub(base));
-    REPLAY_CAPTURED.with(|c| *c.borrow_mut() = meanings);
+    REPLAY_CAPTURED.set(Some(meanings));
     replay_boxes::body_starts_here()
   });
   // the replay group's inert frontmatter: each entry point a local no-op taking the same arguments
@@ -3380,9 +3380,9 @@ fn skip_no_op_argument(body: &[Token], mut i: usize, p: &Parameter) -> usize {
 }
 
 thread_local! {
-  /// The local definitions a replayed class setter made (`\lx@replay@capture`), for [`replay_class_setter`].
-  static REPLAY_CAPTURED: RefCell<Vec<(SymStr, Stored)>> =
-    const { RefCell::new(Vec::new()) };
+  /// The local definitions a replayed class setter made (`\lx@replay@capture`), for [`replay_class_setter`]; `None`
+  /// where the replayed code has not reached its end.
+  static REPLAY_CAPTURED: RefCell<Option<Vec<(SymStr, Stored)>>> = const { RefCell::new(None) };
   /// The stores the replayed setter's own body defines (`defined_stores`), for `\lx@replay@capture`.
   static REPLAY_BODY_STORES: RefCell<Vec<SymStr>> =
     const { RefCell::new(Vec::new()) };
@@ -3394,7 +3394,7 @@ thread_local! {
 /// `REPLAY_BODY_STORES`, `REPLAY_HELPER`, `KERNEL_TITLE_DEFS`, `cited_title::BLOCK_RUN`)
 /// so persistent workers and `arena::reset()` never retain stale definitions or `SymStr`s.
 pub(super) fn reset_conversion_caches() {
-  REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
+  REPLAY_CAPTURED.set(None);
   REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
   REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
   replay_boxes::reset();
@@ -3775,9 +3775,7 @@ fn replay_dropped_class_code(
   if begin_code
     && let Some(Stored::Expandable(d)) = lookup_meaning(&dropped)
     && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
-    && (tail_reads_ahead(body.unlist_ref())
-      || delimiter_reads_ahead(body.unlist_ref())
-      || collects_the_body(body))
+    && (tail_reads_ahead(body.unlist_ref()) || delimiter_reads_ahead(body.unlist_ref()))
   {
     return Ok(None);
   }
@@ -3844,7 +3842,7 @@ fn replay_dropped_class_code(
   impl Drop for ReplayBuffersGuard {
     fn drop(&mut self) {
       REPLAY_BODY_STORES.with(|c| c.borrow_mut().clear());
-      REPLAY_CAPTURED.with(|c| c.borrow_mut().clear());
+      REPLAY_CAPTURED.set(None);
       REPLAY_HELPER.with(|c| *c.borrow_mut() = None);
     }
   }
@@ -3877,18 +3875,28 @@ fn replay_dropped_class_code(
   let lock_values: Vec<Option<Stored>> = lock_keys.iter().map(|k| lookup_value(k)).collect();
   let dropped_meaning = lookup_meaning(&dropped);
   let depth = get_frame_depth();
+  // (the replay's groups: a begin code's run stands in one more, below)
+  let groups = if begin_code { 3 } else { 2 };
   // the body's own group, inside the replay's (`\lx@replay@capture@changes`)
-  AssignValue!("lx_replay_body_depth" => Stored::Int(depth as i64 + 2), Some(Scope::Global));
+  AssignValue!("lx_replay_body_depth" => Stored::Int((depth + groups) as i64), Some(Scope::Global));
   AssignValue!("lx_replaying_class_setter" => true, Some(Scope::Global));
   let hold = util::logger::DiagnosticsHold::begin();
   let journal = begin_assignment_journal();
   let list_ids = list_id_counters();
   let start = TitleRunStart::take();
+  // A begin code that takes the environment's body (environ.sty:55-84 `\Collect@Body`; vc.cls:138, 2405.19056) finds
+  // none here, runs an `\end` and closes its groups: with this one of the replay's the run ends, before the document's.
+  if begin_code {
+    bgroup();
+  }
   // The class's code, read as the class's: a `\def\author…` the body makes stays refused (state.rs
   // `install_definition`), not a document override.
   let result = with_origin(DefinitionOrigin::File, || digest(Tokens::new(replay)));
-  let ran_away = start.ran_away(result.is_err())?;
-  let left_open = get_frame_depth().saturating_sub(depth + 2);
+  // (it is the environment's begin where it reached its end, `\lx@replay@capture@changes`, without an error)
+  let reached = !begin_code || REPLAY_CAPTURED.with_borrow(Option::is_some);
+  let taken_back = begin_code && (!reached || hold.errors_raised() > 0);
+  let ran_away = start.ends(result.is_err(), taken_back)?;
+  let left_open = get_frame_depth().saturating_sub(depth + groups);
   // A body that read past the replay's closing brace, or opened a `\begingroup`, an environment or a mode switch
   // (minipage) it does not close, leaves groups open: each is closed whatever its kind (a setter has no reason to
   // leave one), and with the replay's own group its bindings end (`\lx@replay@inert`, the gobbled notes). Closed in a
@@ -3922,7 +3930,7 @@ fn replay_dropped_class_code(
     if begin_code || name == "abstract" {
       refilled = replay_boxes::refilled(&journal, begin_code);
     }
-    if ran_away || (result.is_ok() && hold.errors_raised() > 0) {
+    if ran_away || (result.is_ok() && (!reached || hold.errors_raised() > 0)) {
       undone = journal.rollback();
       if undone {
         refilled.clear();
@@ -3944,7 +3952,7 @@ fn replay_dropped_class_code(
   // document prints (2603.21941, 2312.06150, 2011.02318: "I, \authorname, declare…"), revtex4.cls's `\@author@def`
   // `\@booleanfalse\collaboration@sw` (`\let`), which its `\affiliation` tests (qm2008_abs.cls, snp.cls, jasatex.cls:
   // 0805.2253, 0806.0481, 0805.4759). Meanings only; none of an erring or unbalanced replay.
-  let captured = REPLAY_CAPTURED.with(|c| std::mem::take(&mut *c.borrow_mut()));
+  let captured = REPLAY_CAPTURED.take().unwrap_or_default();
   let mut held: Vec<SymStr> = Vec::new();
   if result.is_ok() && hold.errors_raised() == 0 && unbalanced == 0 {
     for (key, meaning) in captured {
@@ -4051,6 +4059,13 @@ fn replay_dropped_class_code(
         "The refused {subject}'s replay raised {errors} error(s): its diagnostics and assignments were undone"
       )
     );
+  } else if !reached && undone {
+    hold.discard();
+    Info!(
+      "ignore",
+      s!("\\{name}"),
+      s!("The refused {subject}'s replay did not reach its end: its assignments were undone")
+    );
   } else {
     hold.commit();
     if errors > 0 {
@@ -4087,7 +4102,9 @@ fn replay_dropped_class_code(
       T_BEGIN!()
     }
   });
-  Ok((!ran_away && errors == 0 && unbalanced == 0).then(|| Tokens::new(reopen.collect())))
+  Ok(
+    (!ran_away && reached && errors == 0 && unbalanced == 0).then(|| Tokens::new(reopen.collect())),
+  )
 }
 
 /// The list-id counters of the levels defined now (`\c@@itemize<r>`, which each list's opening steps: Perl
@@ -5446,86 +5463,6 @@ fn delimiter_reads_ahead(tokens: &[Token]) -> bool {
           .is_some_and(|first| !rest.contains(first))
     }) {
       return true;
-    }
-  }
-  false
-}
-
-/// Whether `code` runs a macro that reads on to the next `\end`, the environment's body: itself, or through a macro it
-/// calls, with no `\end` after the call there (environ.sty:55-84 `\Collect@Body` lets the environment be
-/// `\Collect@@Body#1\end#2`; amsmath.sty:1412-1434 `\collect@body` alike; vc.cls:138, 2405.19056).
-fn collects_the_body(code: &Tokens) -> bool {
-  let end = T_CS!("\\end");
-  let mut seen: rustc_hash::FxHashSet<Token> = rustc_hash::FxHashSet::default();
-  let mut codes = vec![code.clone()];
-  while let Some(code) = codes.pop() {
-    let tokens = code.unlist_ref();
-    let mut i = 0;
-    while let Some(t) = tokens.get(i) {
-      let past = tokens_unit_end(tokens, i);
-      let group = past > i + 1;
-      i = past;
-      if group {
-        continue;
-      }
-      let mut called = *t;
-      if t.defined_as(&T_CS!("\\let")) {
-        // it runs nothing: its source counts where the code calls the target after it, or names it by `\csname`
-        let (mut target, mut at) = tokens_read_argument(tokens, i);
-        if target
-          .first()
-          .is_some_and(|t| t.defined_as(&T_CS!("\\csname")))
-        {
-          target.clear();
-          while tokens
-            .get(at)
-            .is_some_and(|t| !t.defined_as(&T_CS!("\\endcsname")))
-          {
-            at += 1;
-          }
-          at += 1;
-        }
-        let (mut source, mut past) = tokens_read_argument(tokens, at.min(tokens.len()));
-        if source.first().is_some_and(|t| t.defined_as(&T_OTHER!("="))) {
-          (source, past) = tokens_read_argument(tokens, past);
-        }
-        i = past;
-        let Some(source) = source.first() else {
-          continue;
-        };
-        if !target.iter().all(|t| tokens[i..].contains(t)) {
-          continue;
-        }
-        called = *source;
-      } else if t.reads_next_unexpanded()
-        || t.defined_as(&T_CS!("\\newcommand"))
-        || t.defined_as(&T_CS!("\\renewcommand"))
-        || t.defined_as(&T_CS!("\\providecommand"))
-        || t.defined_as(&T_CS!("\\DeclareRobustCommand"))
-      {
-        i = tokens_read_argument(tokens, i).1;
-        continue;
-      }
-      let Ok(Some(Stored::Expandable(definition))) = lookup_definition_stored(&called) else {
-        continue;
-      };
-      let to_end = definition.get_parameters().is_some_and(|parameters| {
-        parameters.get_parameters().iter().any(|p| {
-          p.name == pin!("Until")
-            && p
-              .extra
-              .first()
-              .is_some_and(|delimiter| delimiter.unlist_ref().first() == Some(&end))
-        })
-      });
-      if to_end && !tokens[i..].contains(&end) {
-        return true;
-      }
-      if seen.insert(called)
-        && let Some(ExpansionBody::Tokens(body)) = definition.get_expansion()
-      {
-        codes.push(body.clone());
-      }
     }
   }
   false

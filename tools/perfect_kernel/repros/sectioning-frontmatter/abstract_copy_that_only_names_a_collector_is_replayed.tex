@@ -1,0 +1,28 @@
+% mechanism: a begin code that names a reader of the environment's body and does not run it (redefined, compared, saved, in the branch
+%   not taken) is replayed: whether it collects is known by running it. Its last command looks at the next token, which the
+%   replay's own end supplies.
+% oracle:  pdflatex 0 `!`: "Abstract words here.", "5 The fifth"
+% engines: rust 0.8.0 and MAIN1826 as here; the first version of TITLEFNMARKS section 1, the begin code refused
+% status:  GREEN (TITLEFNMARKS; a no-regression guard: green on MAIN1826)
+% row:     errors 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">Abstract words here.</p> </abstract>`
+% row:     has `<title><tag close=" ">5</tag>The fifth</title>`
+\documentclass{article}
+\usepackage{environ,amsmath}
+\makeatletter
+\long\def\setabs#1{\begin{quote}#1\end{quote}}
+\newif\ifcollect
+\def\start{\ifcollect\collect@body\setabs\else\small\fi}% the branch not taken
+\renewenvironment{abstract}{\global\advance\c@section4
+  \renewcommand*\Collect@Body[1]{}% redefined
+  \ifx\relax\collect@body\global\advance\c@section4 \fi % compared
+  \expandafter\let\csname saved@collect\endcsname\collect@body % saved
+  \start\futurelet\next\relax}{}% a last command that looks at the next token
+\makeatother
+\begin{document}
+\title{On Nets}\author{Ann Lee}\maketitle
+\begin{abstract}
+Abstract words here.
+\end{abstract}
+\section{The fifth}
+\end{document}

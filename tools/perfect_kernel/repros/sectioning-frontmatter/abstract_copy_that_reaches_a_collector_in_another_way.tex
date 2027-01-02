@@ -1,0 +1,39 @@
+% mechanism: a begin code that reaches a reader of its body through `\@ifnextchar`, `\edef`, `\csname`, a local `\def` or an argument, or
+%   leaves a `\fi` to it: its replay finds no body, closes the one group it stands in, and is undone with the
+%   conditionals it left open. It closed a group of the document's.
+% oracle:  pdflatex 0 `!`: the six abstracts, then "Body words."
+% engines: rust 0.8.0 and MAIN1826 2 Errors, every word after the title lost
+% status:  GREEN (TITLEFNMARKS)
+% row:     errors 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p xml:id="abstract1.1">Peeked words.</p> </abstract>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract2"> <p xml:id="abstract2.1">Expanded words.</p> </abstract>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract3"> <p xml:id="abstract3.1">Named words.</p> </abstract>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract4"> <p xml:id="abstract4.1">Defined words.</p> </abstract>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract5"> <p xml:id="abstract5.1">Passed words.</p> </abstract>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract6"> <p xml:id="abstract6.1">Inside words.</p> </abstract> <para xml:id="p1"> <p xml:id="p1.1">Body words.</p> </para>`
+\documentclass{article}
+\usepackage{environ,amsmath}
+\makeatletter
+\long\def\setabs#1{\begin{quote}#1\end{quote}}
+\def\getopt[#1]{\collect@body\setabs}
+\def\start{\ifcase\way\or\expandafter\peeked\or\expandafter\expanded@\or\expandafter\named\or\expandafter\defined@\or\expandafter\passed\or\expandafter\inside\fi}
+\def\peeked{\@ifnextchar[{\getopt}{\getopt[]}}
+\def\expanded@{\edef\x{\noexpand\collect@body\noexpand\setabs}\x}
+\def\named{\csname Collect@Body\endcsname\setabs}
+\def\defined@{\def\go{\collect@body\setabs}\go}
+\def\passed{\@firstofone{\Collect@Body\setabs}}
+\newif\ifplain
+\long\def\pick#1\end#2{\setabs{#1}\end{#2}}
+\def\inside{\ifplain\else\pick\fi}% a reader of its own, which takes the `\fi` too
+\renewenvironment{abstract}{\start\relax}{}
+\makeatother
+\begin{document}
+\title{On Nets}\author{Ann Lee}\maketitle
+\def\way{1}\begin{abstract}Peeked words.\end{abstract}
+\def\way{2}\begin{abstract}Expanded words.\end{abstract}
+\def\way{3}\begin{abstract}Named words.\end{abstract}
+\def\way{4}\begin{abstract}Defined words.\end{abstract}
+\def\way{5}\begin{abstract}Passed words.\end{abstract}
+\def\way{6}\begin{abstract}Inside words.\end{abstract}
+\ifplain Wrong.\else Body words.\fi
+\end{document}
