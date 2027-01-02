@@ -107,8 +107,6 @@ use crate::minted_frozencache::Gobble;
 /// [`MINTED_LST_CHARACTERS`]. Repros `listings-algorithms/minted_{starts_from_the_defaults_of_listings,keeps_its_own_look}`.
 const MINTED_LST_RESET: &[(&str, &str)] = &[
   ("literate", ""),
-  ("classoffset", "0"),
-  ("keywordstyle", "\\bfseries"),
   ("ndkeywordstyle", "keywordstyle"),
   ("identifierstyle", ""),
   ("commentstyle", "\\itshape"),
@@ -136,6 +134,8 @@ const MINTED_LST_RESET: &[(&str, &str)] = &[
   ("tabsize", "8"),
   ("formfeed", "\\bigbreak"),
   ("gobble", "0"),
+  ("autogobble", ""),
+  ("ungobble", ""),
   ("numbers", "none"),
   ("firstnumber", "auto"),
   ("stepnumber", "1"),
@@ -168,7 +168,8 @@ const MINTED_LST_CHARACTERS: &[(&str, &str)] = &[
 ];
 
 /// The part of the reset that changes anything here, as a key list: a key that has its default is left out, so a document
-/// without an `\lstset` pays for none. `language={}` always: it drops the words and delimiters any other key added.
+/// without an `\lstset` pays for none. `language={}` always: it drops the words and delimiters any other key added; so the
+/// first keywords' style, which a `keywordstyle` under `classoffset=1` leaves as it was.
 fn minted_lst_reset() -> String {
   let holds = |(key, default): &(&str, &str)| {
     with_value(&s!("LST@{key}"), |value| {
@@ -179,7 +180,10 @@ fn minted_lst_reset() -> String {
     true => &[],
     false => MINTED_LST_CHARACTERS,
   };
-  let mut reset = s!("language={{}}{}", lst_class_reset());
+  let mut reset = s!(
+    "language={{}},classoffset=0,keywordstyle={{\\bfseries}}{}",
+    lst_class_reset()
+  );
   for (key, default) in characters
     .iter()
     .chain(MINTED_LST_RESET.iter().filter(|key| !holds(key)))
