@@ -1,0 +1,36 @@
+% The control of cimento_institutes_without_a_from: `\instlist` before `\author`, a `\from` in the paper's own macro. The class
+% only stores both and sets the names first (cimento.cls:897, :952), so each `\inst` takes its label.
+% witness: synthetic (R23 C02, C03)
+% oracle:  pdflatex (TL 2025) 0 `!`: "A. One(1)", "B. Two(2)", "(1) Bologna", "(2) Fisica", one note
+% engines: rust MAIN1834 = the same
+% expect:  each author the institute of the mark, the `\thanks` once
+% status:  GREEN (MAIN1834, SINGLES20), no-regression
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>B. Two</personname> <contact name="Affiliation: " role="affiliation">Fisica</contact> </creator>`
+% row:     count 1 `role="affiliation">Bologna</contact>`
+% row:     count 1 `Partly supported.`
+% row:     count 2 `<contact `
+\begin{filecontents*}[overwrite]{cimento.cls}
+\ProvidesClass{cimento}[2020/01/01 cut from the class, its lines 885-901]
+\LoadClass{article}
+\newcounter{instcnt}
+\newcommand{\atque}{ and }
+\newcommand{\@instmark}[1]{$(^{#1})$}
+\newcommand{\inst}{\item{}}
+\newcommand{\from}[1]{\@instmark{\ref{#1}}%
+  \gdef\inst##1{\refstepcounter{instcnt}\protect\label{##1}\item[{\footnotesize\@instmark{\ref{##1}}}]}}
+\newcommand{\instlist}[1]{\gdef\@institute@{\begin{list}{}{}#1\end{list}}}
+\def\@maketitle{\begin{center}\@title\par\@author\end{center}\@institute@}
+\def\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{cimento}
+\newcommand{\myfrom}{\from{ins:y}}
+\title{Light nuclei}
+\instlist{\inst{ins:x} Bologna
+  \inst{ins:y} Fisica}
+\author{A. One\from{ins:x}\thanks{Partly supported.}, B. Two\myfrom}
+\begin{document}
+\maketitle
+Text.
+\end{document}

@@ -1,0 +1,35 @@
+% mechanism: cimento_cls.rs `\instlist`: the class's `\inst` is `\item{}` until a `\from` has run (cimento.cls:889-895); the
+%   binding read a label after every `\inst` and dropped it. The `\from` TeX skips here does not run.
+% witness: 1505.00637
+% oracle:  pdflatex (TL 2025) 0 `!`: "Instituto de Fisica, Cantoblanco", "Dipartimento di Fisica Torino, Italy", "Universita
+%          di Bologna"
+% engines: rust MAIN1834 = "nstituto de Fisica, Cantoblanco", "Torino, Italy", the third lost, 0 Errors; Perl has no binding
+% expect:  three affiliations, whole
+% status:  RED (MAIN1834) -> GREEN (SINGLES20)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>A. One</personname> <contact name="Affiliation: " role="affiliation">Instituto de Fisica, Cantoblanco</contact> <contact name="Affiliation: " role="affiliation"><text font="italic" xml:id="id1">Dipartimento di Fisica</text> Torino, Italy</contact> <contact name="Affiliation: " role="affiliation">Universita di Bologna</contact> </creator>`
+\begin{filecontents*}[overwrite]{cimento.cls}
+\ProvidesClass{cimento}[2020/01/01 cut from the class, its lines 885-901]
+\LoadClass{article}
+\newcounter{instcnt}
+\newcommand{\atque}{ and }
+\newcommand{\@instmark}[1]{$(^{#1})$}
+\newcommand{\inst}{\item{}}
+\newcommand{\from}[1]{\@instmark{\ref{#1}}%
+  \gdef\inst##1{\refstepcounter{instcnt}\protect\label{##1}\item[{\footnotesize\@instmark{\ref{##1}}}]}}
+\newcommand{\instlist}[1]{\gdef\@institute@{\begin{list}{}{}#1\end{list}}}
+\def\@maketitle{\begin{center}\@title\par\@author\end{center}\@institute@}
+\def\maketitle{\@maketitle}
+\end{filecontents*}
+\documentclass{cimento}
+\title{Light nuclei}
+\author{A. One\iffalse\from{x}\fi}
+\instlist{\inst Instituto de Fisica, Cantoblanco
+  \inst{\itshape Dipartimento di Fisica} Torino, Italy
+  \inst{Universita di Bologna}}
+\begin{document}
+\maketitle
+Text.
+\end{document}
