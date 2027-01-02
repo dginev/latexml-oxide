@@ -1,0 +1,33 @@
+% witness: 0706.1004, 0912.5413 (`prologues:=1`: image 1); 1002.1097, 1012.3999 (`prologues:=2`: image 2)
+% oracle:  pdflatex 0 errors: in both images, over a blue bar: a comma, alpha, a prime, a script N, e acute
+% engines: rust 0.8.0 and MAIN1852 = Courier `;`, nothing, `0`, `N`, and for the e acute an O with a stroke in image 1 (0 Errors, 0 Warnings); Perl not run (`mps` is none of its graphics types, Post/Graphics.pm:54-56)
+% expect:  0 errors, 0 warnings; HTML: `% pixel: <n> <x> <y> <colour>` (kit/pixel.py checks ours and TeX's)
+% status:  RED (MAIN1852) -> GREEN (MPSFONTS) by pixel
+% guard:   latexml_post `postscript_fonts::tests::a_figure_shows_the_fonts_of_its_tex_names_whatever_prologues_was`
+% preload: ar5iv.sty
+% tex:     pdftex
+% pixel: 1 0.5 0.95 blue
+% pixel: 1 0.062 0.505 black
+% pixel: 1 0.101 0.23 white
+% pixel: 1 0.251 0.338 black
+% pixel: 1 0.383 0.348 black
+% pixel: 1 0.512 0.093 black
+% pixel: 1 0.461 0.181 white
+% pixel: 1 0.836 0.279 black
+% pixel: 1 0.938 0.348 white
+% pixel: 2 0.5 0.95 blue
+% pixel: 2 0.062 0.505 black
+% pixel: 2 0.101 0.23 white
+% pixel: 2 0.251 0.338 black
+% pixel: 2 0.383 0.348 black
+% pixel: 2 0.512 0.093 black
+% pixel: 2 0.461 0.181 white
+% pixel: 2 0.836 0.279 black
+% pixel: 2 0.938 0.348 white
+\documentclass{article}
+\usepackage{graphicx}
+\begin{document}
+\includegraphics{mp_label_prologues_1.mps}
+
+\includegraphics{mp_label_prologues_2.mps}
+\end{document}

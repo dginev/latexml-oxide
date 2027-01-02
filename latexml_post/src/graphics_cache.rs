@@ -705,7 +705,27 @@ impl ConvertResult {
   }
 }
 
-/// Cache-aware wrapper around any `(source, dest) -> bool` conversion
+/// What a conversion made.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Rendered {
+  Failed,
+  /// An image that lacks a part this host could not draw (a font it has not): shown, and never kept, so that the next
+  /// conversion says so again, or draws it whole.
+  Partial,
+  Whole,
+}
+
+impl From<bool> for Rendered {
+  fn from(made: bool) -> Self {
+    if made {
+      Rendered::Whole
+    } else {
+      Rendered::Failed
+    }
+  }
+}
+
+/// Cache-aware wrapper around any conversion of `source` into `dest`
 /// that also wants to round-trip dimensions through the cache.
 ///
 /// `measure` runs on the freshly-produced `dest` and feeds the cache
@@ -727,11 +747,11 @@ pub fn with_cache_dims<F, M>(
   measure: M,
 ) -> ConvertResult
 where
-  F: FnOnce() -> bool,
+  F: FnOnce() -> Rendered,
   M: FnOnce() -> Option<CachedDims>,
 {
   if policy == CachePolicy::Bypass {
-    if !convert() {
+    if convert() == Rendered::Failed {
       return ConvertResult::Failed;
     }
     return ConvertResult::Ok { dims: measure() };
@@ -753,11 +773,14 @@ where
     }
     return ConvertResult::Ok { dims: m };
   }
-  if !convert() {
+  let made = convert();
+  if made == Rendered::Failed {
     return ConvertResult::Failed;
   }
   let dims = measure();
-  store_digest(source, digest, dest, key, dims);
+  if made == Rendered::Whole {
+    store_digest(source, digest, dest, key, dims);
+  }
   ConvertResult::Ok { dims }
 }
 
@@ -791,7 +814,7 @@ where
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
   use std::sync::atomic::{AtomicU32, Ordering};
 
   use super::*;
@@ -840,7 +863,7 @@ mod tests {
   // Taking the shared `env_lock` keeps the write from interleaving with
   // that test's `PATH` window.
   static SHARED_DIR: OnceLock<PathBuf> = OnceLock::new();
-  fn shared_cache_dir() -> &'static Path {
+  pub(crate) fn shared_cache_dir() -> &'static Path {
     SHARED_DIR.get_or_init(|| {
       // Lives as long as the process (a `static`), so not a removed-on-drop `TempDir`.
       let nanos = std::time::SystemTime::now()
@@ -1011,7 +1034,7 @@ mod tests {
       key,
       || {
         fs::write(&dest1, b"png-bytes").unwrap();
-        true
+        Rendered::Whole
       },
       || {
         measure_calls += 1;
@@ -1310,7 +1333,7 @@ mod tests {
       key,
       || {
         fs::write(&dest, b"fresh").unwrap();
-        true
+        Rendered::Whole
       },
       || Some(CachedDims { width: 100, height: 200 }),
     );
@@ -1320,6 +1343,49 @@ mod tests {
     // The .dims sidecar should now contain the FRESH dims, not the stale.
     let after = read_dims_sidecar(&sidecar).unwrap();
     assert_eq!(after, CachedDims { width: 100, height: 200 });
+  }
+
+  /// An image that lacks a part is shown and made again each time; the whole one, once had, is kept.
+  #[test]
+  fn a_partial_image_is_not_kept() {
+    let _ = shared_cache_dir();
+    let dir = temp_dir("partial");
+    let (src, dest) = (dir.join("src.bin"), dir.join("out.png"));
+    write_bytes(&src, &unique_source_bytes("partial"));
+    let key = RenderKey {
+      page:    None,
+      density: 90,
+      ext:     "png",
+      method:  "",
+    };
+    let (src, out) = (src.to_str().unwrap(), dest.to_str().unwrap());
+    let mut made = Vec::new();
+    for state in [
+      Rendered::Partial,
+      Rendered::Partial,
+      Rendered::Whole,
+      Rendered::Partial,
+    ] {
+      let result = with_cache_dims(
+        CachePolicy::Shared,
+        src,
+        None,
+        out,
+        key,
+        || {
+          made.push(state);
+          fs::write(&dest, b"image").unwrap();
+          state
+        },
+        || None,
+      );
+      assert!(result.is_ok());
+    }
+    assert_eq!(made, [
+      Rendered::Partial,
+      Rendered::Partial,
+      Rendered::Whole
+    ]);
   }
 
   #[test]

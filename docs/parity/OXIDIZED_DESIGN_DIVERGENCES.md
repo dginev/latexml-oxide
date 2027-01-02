@@ -12871,19 +12871,16 @@ its test in an `\xdef` (ifthen.sty:101-110), and the group it opened met the `\e
 
 ### 586. → KNOWN_PERL_ERRORS #676 (A list's frame is ended by the group around it (Perl: an Error, the rest swallowed))
 
-### 587. A MetaPost figure gets the fonts dvips would download (Perl: the figure fails to convert)
+### 587. A MetaPost figure gets the fonts its TeX names mean (Perl: the figure fails to convert)
 
-MetaPost's default PostScript (`prologues:=0`) is not self-contained: its text is `(S) cmmi10 9.96265 fshow`, the fonts
-are named by their TeX names and listed only in `%*Font:` header comments, which dvips reads to download them when it
-includes the figure (`finclude.pro` supplies `fshow`) — so arXiv's PDF shows them. Ghostscript alone stops at
-`/undefined in cmmi10`; Perl's ImageMagick path and ours reported `Error:imageprocessing:failed_to_convert` and left the
-figure out (about two thirds of the run-349 image-conversion Error papers; 40/40 sampled were MetaPost). Before converting,
-ours does what dvips does (`latexml_post/src/postscript_fonts.rs`, called from `graphics.rs` `convert_image`): a copy of
-the figure gets, before its `%%EndProlog`, each listed font's Type1 program (TeX Live's `pdftex.map` entry, the `.pfb`
-through kpathsea, inlined as PFA), its TeX name bound to the font, and MetaPost's own `prologues:=1` `fshow`; the copy is
-converted and removed. Fonts whose map entry re-encodes (`ptmr8r`) or is missing are not supplied — the figure fails as
-before. Witnesses gr-qc0001079 (`foliation.ps`), math0102124 (38 figures), cs0005010 (34): each E → 0; guard
-`postscript_fonts::tests::metapost_figure_gets_the_fonts_dvips_would_download`.
+MetaPost sets text as `(S) cmmi10 9.96265 fshow` and holds the font only under `prologues:=3`: dvips downloads it (`%*Font:`,
+`finclude.pro`), pdfTeX sets it by `\font` (`supp-pdf.mkii:903`). Ghostscript stops at `/undefined in cmmi10` or puts Courier.
+Ours (`latexml_post/src/postscript_fonts.rs`) draws a copy that binds, before its `%%Page:`, each TeX name whose font the figure
+does not hold to its `pdftex.map` entry, or else to the font of that name that Ghostscript has. A font that cannot be had (a
+virtual one, 0905.3137) draws nothing, with one `Warning:imageprocessing:missing_font` a picture, which is not cached.
+Witnesses gr-qc0001079, math0102124, cs0005010 (`:=0`), 1212.6641, 1506.05620, 1903.06016 (encoded), 0706.1004, 0912.5413
+(`:=1`), 1002.1097, 1012.3999 (`:=2`); guards `postscript_fonts::tests`, `a_picture_that_lacks_a_font_is_warned_of_each_time`,
+`ghostscript_is_asked_once_for_each_font`, repros `graphics-post/metapost_labels_*.tex`.
 
 ### 588. Under the ar5iv preload, `\url`/`\href` are hyperref's when nothing defined them (Perl: undefined)
 
