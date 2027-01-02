@@ -1,0 +1,24 @@
+% mechanism: PACSLABEL, the page heads a classification with its name, not its scheme's code word, and sets one space before
+%   the text (LaTeXML-structure-xhtml.xsl `subject_label`), also where the text begins with the source's line end
+% witness: 1111.6432 ("pacs42.50.Gy"), 0804.4537
+% oracle:  pdflatex 0 errors: "Keywords: waves, chaos", "PACS: 05.45.-a, 02.30", "2010 MSC: 35Q55", "JEL: C21"
+% engines: rust 0.8.0 and MAIN1826 = 0 errors, the page "PACS05.45.-a, 02.30 2010 MSC 35Q55 JELC21"
+% expect:  0 errors, the four labels as printed, one space after each
+% status:  GREEN
+% requires: elsarticle.cls
+% row:     errors 0
+% row:     page `Keywords: waves, chaos PACS: 05.45.-a, 02.30 2010 MSC: 35Q55 JEL: C21`
+\documentclass{elsarticle}
+\begin{document}
+\begin{frontmatter}
+\title{T}\author{A}
+\begin{abstract}C.\end{abstract}
+\begin{keyword}
+waves \sep chaos
+\PACS 05.45.-a \sep 02.30
+\MSC[2010] 35Q55
+\JEL C21
+\end{keyword}
+\end{frontmatter}
+Body.
+\end{document}

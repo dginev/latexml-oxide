@@ -29,7 +29,7 @@ pub(crate) const TITLE_BLOCK: &str = r"\def\surname#1{#1}
 \def\abbrevnamefont{\bf}
 \long\def\abbreviations#1{\lx@add@frontmatter{ltx:note}[role=abbreviations]{{\abbrevnamefont \abbreviationsname:~}#1}}
 \def\abbrev#1#2{#1 -- #2}
-\long\def\classification#1#2{\lx@add@classification[scheme={#1}]{#2}}
+\long\def\classification#1#2{\lx@add@classification[scheme={#1},name={#1:~}]{#2}}
 \providecommand{\nomenclaturename}{Nomenclature}
 \def\nomen#1#2{#1 -- #2}
 \def\nomennamefont{\bf}

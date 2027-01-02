@@ -1331,7 +1331,7 @@ fn copy_load_class_is_the_bindings_base_class() {
     &xml,
     "classification",
     &["scheme=\"keywords\""],
-    "<classification scheme=\"keywords\">\na ,b\n</classification>",
+    "<classification name=\"Keywords:\u{a0}\" scheme=\"keywords\">\na ,b\n</classification>",
   );
   assert_element(
     &xml,

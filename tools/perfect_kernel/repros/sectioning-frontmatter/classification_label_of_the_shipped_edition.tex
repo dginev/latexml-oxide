@@ -1,0 +1,26 @@
+% mechanism: PACSLABEL, a class whose label names an edition of the classification changes it with its version; the label is
+%   the one the paper's own copy prints, here sigma.cls's of 2003 to 2009
+% witness: math-ph0306056 ("2000 …"), 2103.05078 ("2020 …"); 26 census papers ship sigma.cls: 15 print 2010, 6 2000, 5 2020;
+%   tac.cls: 1212.5853 (2010), 0709.0837 (2000), 2401.17250 (2020)
+% oracle:  pdflatex 0 errors: "2000 Mathematics Subject Classification: 35Q55"
+% engines: rust 0.8.0 and MAIN1830 = 0 errors, the page "AMS35Q55"
+% expect:  0 errors, the edition of the copy
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     page `Abstract C. Key words: waves 2000 Mathematics Subject Classification: 35Q55`
+\begin{filecontents*}{sigma.cls}
+\ProvidesClass{sigma}
+\LoadClass{article}
+% \newcommand{\Classification}[1]{{\it 2010 Mathematics Subject Classification:} #1}
+\newcommand{\Abstract}[1]{\par{\small #1}\par}
+\newcommand{\Keywords}[1]{\par{\small {\it Key words:} \rm #1}\par}
+\newcommand{\Classification}[1]{\par\parbox{140mm}{\small {\it 2000 Mathematics Subject Classification:} \rm #1}\par}
+\end{filecontents*}
+\documentclass{sigma}
+\begin{document}
+\Abstract{C.}
+\Keywords{waves}
+\Classification{35Q55}
+Body.
+\end{document}

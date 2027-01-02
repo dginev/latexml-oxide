@@ -5,8 +5,8 @@
 //! Only the files the paper is typeset from count: the `.tex` sources, the macro files shipped beside them and the
 //! `.bbl`/`.bib` (a `.bbl` is written by the author's last compile), plus the detected main file whatever its
 //! extension. Figures, compile by-products (`.aux`, `.log`, `.synctex`) and directories do not: a figure regenerated
-//! after the paper, or a directory the packer touched, is not the paper's date. A time at or before the DOS epoch
-//! (1980-01-01, a zip entry's "no time" — arXiv's single-file submissions arrive so) is no date.
+//! after the paper, or a directory the packer touched, is not the paper's date. A time on or before 1980-01-01,
+//! the DOS epoch's day and a zip entry's "no time" (arXiv's single-file submissions arrive so), is no date.
 //!
 //! An archive's entries are read for their recorded times, not the extracted files' (extraction stamps its own
 //! clock): a zip entry's Info-ZIP extended timestamp (`0x5455`, UTC) when it has one, else its DOS date and time read
@@ -21,8 +21,10 @@ use std::{fs::File, path::Path};
 
 use chrono::NaiveDate;
 
-/// The DOS epoch, 1980-01-01T00:00:00Z: a zip entry at (or a time before) it carries no date.
-const DOS_EPOCH: i64 = 315_532_800;
+/// The end of 1980-01-01, the DOS epoch's day, in the last time zone to leave it (UTC-12): 1980-01-02T12:00:00Z. A zip
+/// entry with no time is the day's first second in the zone of whoever unpacks it (1205.2734 converted from its folder:
+/// 05:00Z).
+const DOS_EPOCH_DAY_END: i64 = 315_532_800 + 36 * 3600;
 
 /// Whether a source file named `name` is one the paper is typeset from (case-insensitive extension).
 fn is_tex_source(name: &str) -> bool {
@@ -35,8 +37,8 @@ fn is_tex_source(name: &str) -> bool {
     .is_some_and(|ext| EXTENSIONS.iter().any(|e| ext.eq_ignore_ascii_case(e)))
 }
 
-/// `epoch` when it is a date (after the DOS epoch).
-fn dated(epoch: i64) -> Option<i64> { (epoch > DOS_EPOCH).then_some(epoch) }
+/// `epoch` when it is a date (after the DOS epoch's day).
+fn dated(epoch: i64) -> Option<i64> { (epoch >= DOS_EPOCH_DAY_END).then_some(epoch) }
 
 /// A zip entry's recorded modification time: its extended timestamp (UTC) when present, else its DOS date and time
 /// read as UTC.
@@ -239,6 +241,40 @@ mod tests {
   fn undated_entries_give_no_date() {
     let zip = zip_with(&[("paper.tex", zip::DateTime::default())]);
     assert_eq!(of_archive(zip.path(), Some("paper.tex")), None);
+  }
+
+  /// Files unpacked from a zip without times: the DOS epoch in the unpacker's zone, from UTC+14 to UTC-12, read from the
+  /// file system and from a tar made of them. The day after is a date.
+  #[test]
+  fn the_dos_epoch_of_any_zone_is_no_date() {
+    let dir = tempfile::tempdir().unwrap();
+    let paper = dir.path().join("paper.tex");
+    let at = |epoch: u64| {
+      let file = File::create(&paper).unwrap();
+      file
+        .set_modified(std::time::UNIX_EPOCH + std::time::Duration::from_secs(epoch))
+        .unwrap();
+      drop(file);
+      let tar = tempfile::Builder::new().suffix(".tar").tempfile().unwrap();
+      let mut entries = tar::Builder::new(tar.reopen().unwrap());
+      entries.append_path_with_name(&paper, "paper.tex").unwrap();
+      entries.finish().unwrap();
+      [
+        of_file(&paper),
+        of_directory(dir.path(), None),
+        of_archive(tar.path(), None),
+      ]
+    };
+    const MIDNIGHT: u64 = 315_532_800;
+    for zone in [-14, 0, 5, 12] {
+      assert_eq!(
+        at(MIDNIGHT.saturating_add_signed(zone * 3600)),
+        [None; 3],
+        "{zone} h"
+      );
+    }
+    let next_day = MIDNIGHT + 36 * 3600;
+    assert_eq!(at(next_day), [Some(next_day as i64); 3]);
   }
 
   #[test]

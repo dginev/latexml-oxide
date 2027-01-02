@@ -505,6 +505,33 @@ pub fn class_code_argument(text: &str, call: &str) -> Option<String> {
     .find_map(|(at, _)| braced(&code[at + call.len()..]).map(|(argument, _)| argument.to_string()))
 }
 
+/// The label with `words` that the paper's copy of the class `binding` prints, without its colon, for words that change
+/// with the version (sigma.cls's "2000 Mathematics Subject Classification", math-ph0306056; "2020 …", 2103.05078): `words`
+/// alone where the copy prints none as plain text, `None` without a copy.
+pub fn shipped_class_label(binding: &str, words: &str) -> Result<Option<String>> {
+  Ok(
+    shipped_class_text(binding)?
+      .map(|text| class_code_label(&text, words).unwrap_or_else(|| words.to_string())),
+  )
+}
+
+/// The plain text of the innermost braces around the first `words` in `text` (a class file's), after the control
+/// words that begin it (`{\it 2010 …:}`) and up to its colon; line ends are spaces (tac.cls's "… Subject⏎Classification").
+fn class_code_label(text: &str, words: &str) -> Option<String> {
+  let code = class_code(text);
+  let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
+  let at = code.find(words)?;
+  let begin = code[..at].rfind(['{', '}'])?;
+  let mut label = code[begin..].strip_prefix('{')?;
+  label = &label[..label.find([':', '{', '}']).unwrap_or(label.len())];
+  while let Some(switch) = label.trim_start().strip_prefix('\\') {
+    label = switch.trim_start_matches(is_name_letter);
+  }
+  let label = label.trim();
+  (label.contains(words) && !label.contains(['\\', '#', '$', '~', '&', '^', '_', '%']))
+    .then(|| label.to_string())
+}
+
 /// The options of each load of `package` in `text`'s code, in its order: a class that loads geometry by layout writes
 /// one load for each (sn-jnl.cls's `[…,text={160mm,216mm},…,twocolumn]{geometry}` under `iicol`, another without).
 pub fn class_code_load_options(text: &str, package: &str) -> Vec<String> {
@@ -737,7 +764,9 @@ pub fn read_raw(spec: &RawRead) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-  use super::{class_code, class_code_contains, class_code_lets, class_text_loads};
+  use super::{
+    class_code, class_code_contains, class_code_label, class_code_lets, class_text_loads,
+  };
 
   /// A copy with classic Mac line ends (2609.04047's sn-jnl.cls) is code line by line, as TeX reads it: a comment ends
   /// at its carriage return, and the code after it is found (batch 79b).
@@ -821,6 +850,39 @@ mod tests {
     }
     for package in ["subfig", "article", "caption", "T1", "colorlinks"] {
       assert!(!class_text_loads(class, package), "{package}");
+    }
+  }
+
+  /// The shapes of the label in the copies of sigma.cls, tac.cls, ejpecp.cls and siamonline190516.cls.
+  #[test]
+  fn class_code_label_reads_the_words_the_copy_prints() {
+    for (class, words, label) in [
+      (
+        "% 2010 Mathematics Subject Classification\n\\small {\\it 2000 Mathematics Subject Classification:} \\rm #1}",
+        "Mathematics Subject Classification",
+        Some("2000 Mathematics Subject Classification"),
+      ),
+      (
+        "\\def\\amsclass#1{\\def\\@amsclass{2010 Mathematics Subject\nClassification: #1.}\\amsclasstrue}",
+        "Mathematics Subject Classification",
+        Some("2010 Mathematics Subject Classification"),
+      ),
+      (
+        "\\ifx\\@AMSSUBJ\\undefined\\fi\\noindent\\textbf{AMS MSC 2010: }%",
+        "MSC",
+        Some("AMS MSC 2010"),
+      ),
+      (
+        "\\newcommand\\AMSname{AMS subject classifications (2020)}",
+        "AMS subject classifications",
+        Some("AMS subject classifications (2020)"),
+      ),
+      ("\\textbf{\\bfseries\\small MSC}", "MSC", Some("MSC")),
+      ("\\textbf{AMS \\the\\year\\ MSC}", "MSC", None),
+      ("\\textbf{#1 MSC:}", "MSC", None),
+      ("MSC", "MSC", None),
+    ] {
+      assert_eq!(class_code_label(class, words).as_deref(), label, "{class}");
     }
   }
 }
