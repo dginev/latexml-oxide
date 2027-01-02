@@ -155,23 +155,15 @@ fn wants_gap(run: &Run, read: Back) -> bool {
 /// a letter (2306.07778; not `at\linebreak -79`, 1712.01010), a `/` not alone (hep-th0406113), or a script without
 /// spaces after no word of another?
 fn binds_after_break(last: char) -> bool {
+  // (a command, whose code is 256, and a space bind nothing)
   let mut next = peek_upcoming_tokens(2, 80, 8)
-    .filter(|token| !matches!(token.get_catcode(), Catcode::BEGIN | Catcode::END));
-  let character = |token: Token| {
-    (token.get_catcode() != Catcode::CS)
-      .then(|| token.with_str(|text| text.chars().next()))
-      .flatten()
-  };
-  match next.next().and_then(character) {
-    Some('/') => next
-      .next()
-      .is_some_and(|token| token.get_catcode() != Catcode::SPACE),
+    .filter(|token| !token.defined_as(&T_BEGIN!()) && !token.defined_as(&T_END!()))
+    .map(|token| char::from_u32(token.get_charcode()).filter(|c| *c != ' ' && *c != '\u{100}'));
+  match next.next().flatten() {
+    Some('/') => next.next().flatten().is_some(),
     Some(sign) if is_hyphen(sign) => {
       (last.is_alphanumeric() || last == INK)
-        && next
-          .next()
-          .and_then(character)
-          .is_some_and(char::is_alphabetic)
+        && next.next().flatten().is_some_and(char::is_alphabetic)
     },
     Some(sign) => is_unspaced(sign) && !last.is_alphabetic(),
     None => false,
