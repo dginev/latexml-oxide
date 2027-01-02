@@ -1,0 +1,19 @@
+% witness: 1906.09162 (`\patchcmd\thmt@original@endthm{\endtrivlist}{\endlist}`)
+% oracle:  pdflatex 0 errors, "patched": amsthm.sty:80 `\let\end<env>\@endtheorem`, whose body holds `\endtrivlist`
+% engines: rust 0.8.0 and MAIN1844 "not patched"
+% expect:  0 errors; "patched", and two theorems
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     has `Between: patched.`
+% row:     count 2 `<theorem class="ltx_theorem_thm"`
+\documentclass{article}
+\usepackage{amsthm,thmtools,etoolbox}
+\declaretheorem[name=Theorem]{thm}
+\makeatletter
+\patchcmd\thmt@original@endthm{\endtrivlist}{\endlist}{\def\patched{patched}}{\def\patched{not patched}}
+\makeatother
+\begin{document}
+\begin{thm}State.\end{thm}
+Between: \patched.
+\begin{thm}Again.\end{thm}
+\end{document}

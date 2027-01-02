@@ -1581,8 +1581,8 @@ pub fn read_image_size(path: &Path) -> Option<ImageSize> {
 // without the memo every inclusion re-read the file — hwemoji's manual
 // includes its 6.7 MB, 3,677-page `hwemoji-assets.pdf` ~7,800 times through
 // `\hwemoji@insert` (hwemoji.sty:11), three reads each, and timed out at
-// 420 s once #230 let the asset resolve (2 s before). Guard:
-// `cluster_package_guards::graphics_asset_memo::repeated_inclusions_of_one_asset_read_it_once`.
+// 420 s once #230 let the asset resolve (2 s before). Guards: `sizing_characterization_tests::*_is_read_once`, one a
+// memo; `cluster_package_guards::graphics_asset_memo::repeated_inclusions_of_one_asset_all_show_it`, the document.
 type SizeMemo<T, K = PathBuf> = std::cell::RefCell<rustc_hash::FxHashMap<K, Option<T>>>;
 std::thread_local! {
   static IMAGE_DIMENSIONS_MEMO: SizeMemo<ImageSize> =
@@ -3124,6 +3124,79 @@ mod sizing_characterization_tests {
       b"%PDF-1.4\n<< /Type /Page /T (\xFF) >>\n<< /Type/Page >>\n<< /Type /Pagesx >>\n",
     );
     assert_eq!(read_pdf_page_count(&loose), Some(2));
+  }
+
+  /// What `read` gives for a file `first`, for the file replaced by `second` in the same conversion, and for it in the
+  /// next one, whose start clears the memos: a file changed in between shows a read, where a clock only hints at one.
+  fn across_a_replacement<T>(
+    name: &str,
+    first: &[u8],
+    second: &[u8],
+    read: impl Fn(&Path) -> T,
+  ) -> [T; 3] {
+    clear_image_size_memo();
+    let file = fixture(name, first);
+    let before = read(&file);
+    std::fs::write(&*file, second).expect("replace the fixture");
+    let replaced = read(&file);
+    clear_image_size_memo();
+    [before, replaced, read(&file)]
+  }
+
+  /// `IMAGE_DIMENSIONS_MEMO`: an image's size is read once a conversion.
+  #[test]
+  fn an_image_size_is_read_once() {
+    assert_eq!(
+      across_a_replacement(
+        "once.png",
+        &png_header(200, 100),
+        &png_header(30, 40),
+        read_image_size
+      ),
+      [(200, 100), (200, 100), (30, 40)].map(|(w, h)| Some(ImageSize::Pixels(w, h)))
+    );
+  }
+
+  /// `PDF_PAGE_BOX_MEMO`: a PDF page's box is read once a conversion, each page's for itself.
+  #[test]
+  fn a_pdf_page_box_is_read_once() {
+    let two_pages = |first: &str, second: &str| {
+      format!(
+        "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n\
+         2 0 obj\n<< /Type /Pages /Kids [3 0 R 4 0 R] /Count 2 >>\nendobj\n\
+         3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {first}] >>\nendobj\n\
+         4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 {second}] >>\nendobj\n\
+         trailer\n<< /Root 1 0 R >>\n"
+      )
+    };
+    let boxes = |path: &Path| [1, 2].map(|page| read_pdf_page_box(path, page));
+    assert_eq!(
+      across_a_replacement(
+        "once.pdf",
+        two_pages("200 100", "300 150").as_bytes(),
+        two_pages("30 40", "50 60").as_bytes(),
+        boxes
+      ),
+      [
+        [Some((200.0, 100.0)), Some((300.0, 150.0))],
+        [Some((200.0, 100.0)), Some((300.0, 150.0))],
+        [Some((30.0, 40.0)), Some((50.0, 60.0))],
+      ]
+    );
+  }
+
+  /// `PDF_PAGE_COUNT_MEMO`: a PDF's page count is read once a conversion.
+  #[test]
+  fn a_pdf_page_count_is_read_once() {
+    assert_eq!(
+      across_a_replacement(
+        "count.pdf",
+        b"%PDF-1.4\n<< /Type /Pages /Count 3 >>\n",
+        b"%PDF-1.4\n<< /Type /Pages /Count 7 >>\n",
+        read_pdf_page_count
+      ),
+      [Some(3), Some(3), Some(7)]
+    );
   }
 
   /// `natural_size_pt` is the only place a file-read number is actually

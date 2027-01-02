@@ -2,8 +2,9 @@
 use crate::{
   prelude::*,
   shipped_class::{
-    class_code_argument, class_code_contains, class_text_loads, require_shipped_algorithm_packages,
-    require_shipped_packages, shipped_copy_text,
+    class_code_argument, class_code_contains, class_text_loads, raw_tex_quoting_file,
+    require_shipped_algorithm_packages, require_shipped_packages, shipped_copy_text,
+    stand_in_request,
   },
 };
 
@@ -396,11 +397,16 @@ fn icml_support(follow_paper_copy: bool) -> Result<()> {
       .to_string()
   });
   let preprint = copy_definition("ICML@preprint").unwrap_or_else(|| r"\textit{Preprint. \today.}".to_string());
-  RawTeX!(&s!("\\providecommand{{\\Notice@String}}{{{review}}}
+  let notices = s!("\\providecommand{{\\Notice@String}}{{{review}}}
 \\providecommand{{\\ICML@appearing}}{{{appearing}}}
 \\providecommand{{\\ICML@preprint}}{{{preprint}}}
 \\newif\\ificmlshowauthors \\icmlshowauthorsfalse
-\\newif\\ificml@noticeprinted \\icml@noticeprintedfalse"));
+\\newif\\ificml@noticeprinted \\icml@noticeprintedfalse");
+  if copy.is_some() {
+    raw_tex_quoting_file(&notices, &stand_in_request()?, "sty")?;
+  } else {
+    RawTeX!(&notices);
+  }
   let declare_notice_option = |option: &str, flag: &str, by_version: Option<&str>| -> Result<()> {
     if let Some(notice) = option_notice(option, by_version) {
       let set_notice = notice.map(|notice| s!("\\renewcommand{{\\Notice@String}}{{{notice}}}")).unwrap_or_default();

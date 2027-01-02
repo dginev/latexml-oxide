@@ -1,0 +1,10 @@
+% mechanism: the Error for a colour no one defined had no file or line; Perl's has (color.sty.ltxml:52, `Error` with the stomach)
+% oracle:  pdflatex: 1 `!` "Undefined color `nosuchcolour'", l.4
+% engines: rust MAIN1837: the Error line alone
+% expect:  1 error, followed by its "at <file>; line <n>"; guard perfect_kernel_batchcolorbracket::an_undefined_colours_error_states_its_place
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+\documentclass{article}
+\usepackage{xcolor}
+\begin{document}
+x \color{nosuchcolour}y
+\end{document}

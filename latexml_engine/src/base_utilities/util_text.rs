@@ -315,8 +315,8 @@ pub fn leaves_no_ink(d: &Digested) -> bool { first_ink(d).is_none() }
 /// box `\fbox{}`), a closure-built construction (`\hypertarget{a}{}`) or one with a construction hook (`\emph{}`), an
 /// empty template standing for what it does not show (the observer rehearsal's `\lx@fm@obs@url`, its footnote mark), a
 /// leader (`\hrulefill`), an image, a cross-reference, an alignment, an undefined command's error marker — and any
-/// item, blank or not, whose font carries a background colour: `\colorbox{c}{…}` is `\hbox{\pagecolor{c}…}`
-/// (color.sty, color_sty.rs), whose `\pagecolor` leaves an empty box in the coloured font, and pdflatex prints the
+/// item, blank or not, whose font carries a background colour: `\colorbox{c}{…}` is `\hbox{\lx@pagecolor{c}…}`
+/// (color_sty.rs), whose `\lx@pagecolor` leaves an empty box in the coloured font, and pdflatex prints the
 /// coloured block (`\colorbox{red}{}`, `\colorbox{yellow}{\hspace{2em}}`, inside `\mbox{}` too).
 pub fn first_ink(d: &Digested) -> Option<String> {
   if d

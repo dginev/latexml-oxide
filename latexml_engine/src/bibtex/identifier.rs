@@ -278,6 +278,7 @@ fn prints_nothing(token: &Token) -> Result<bool> {
   } else if is("\\color")
     || is("\\fcolorbox")
     || is("\\pagecolor")
+    || is("\\lx@pagecolor")
     || is("\\fontfamily")
     || is("\\fontseries")
     || is("\\fontshape")

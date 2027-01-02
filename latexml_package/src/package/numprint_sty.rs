@@ -242,16 +242,14 @@ LoadDefinitions!({
   DefMacro!(T_CS!("\\nprt@sign@-"),  None, "\\ifmmode-\\else\\ltx@text@minus\\fi");
   DefMacro!(T_CS!("\\nprt@sign@+-"), None, "\\ifmmode\\pm\\else\\ltx@text@plusminus\\fi");
 
-  // Product sign (Perl L87-94)
-  // CS names with special chars — use RawTeX to define
-  RawTeX!(r"\expandafter\def\csname ltx@text@prod\string\times\endcsname{×}");
-  RawTeX!(r"\expandafter\def\csname ltx@text@prod\string\cdot\endcsname{⋅}");
-
-  // Product sign: override \nprt@prod to use text × directly (Perl L87-94)
+  // Product sign (Perl L87-94): the character in text. In a formula numprint.sty:66's operator, where Perl has the
+  // character there too, of no role.
+  RawTeX!(r"\expandafter\def\csname ltx@text@prod\string\times\endcsname{\ifmmode\times\else ×\fi}");
+  RawTeX!(r"\expandafter\def\csname ltx@text@prod\string\cdot\endcsname{\ifmmode\cdot\else ⋅\fi}");
   DefMacro!("\\npproductsign{}",
     "\\ifmmode #1\\else\\@ifundefined{ltx@text@prod\\string #1}{\\def\\nprt@prod{\\ensuremath{{}#1{}}}}{\\def\\nprt@prod{\\csname ltx@text@prod\\string #1\\endcsname}}\\fi");
-  // Directly set \nprt@prod to text × (the raw package sets it to \ensuremath{}\times{})
-  RawTeX!(r"\makeatletter\def\nprt@prod{×}\makeatother");
+  // The file's default (:1228), set before this `\npproductsign`; a numprint.cfg's own sign (:1310) stays.
+  RawTeX!(r"\begingroup\def\x{\ensuremath{{}\cdot{}}}\ifx\x\nprt@prod\endgroup\npproductsign{\cdot}\else\endgroup\fi");
 
   DefMacro!("\\npunitcommand{}", "\\ensuremath{\\mathrm{\\ltx@mark@units #1}}");
 });

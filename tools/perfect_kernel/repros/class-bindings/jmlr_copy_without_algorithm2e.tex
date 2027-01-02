@@ -1,0 +1,35 @@
+% witness: 1811.11925, 1912.04862, 2108.09264, 2111.07564, 2302.14412, 2602.06348 (their jmlr.cls has the algorithm2e load
+%          of jmlr.cls:155-156 commented out, so that algorithmicx can be used)
+% oracle:  pdflatex 0 errors: "1: for i <- 1, n do  2: M_i <- 0  3: s_i <- 1  4: end for  5: return M"
+% engines: rust 0.8.0 3 errors and MAIN1844 8, both "for <- i 1, n do end <- M i 0", with "end for" lost
+% expect:  0 errors; algorithmicx's `\For`, five numbered lines
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 5 `<listingline `
+% row:     has `<text font="bold">for</text> <Math mode="inline" tex="i\leftarrow 1,n"`
+% row:     has `<text fontsize="80%">4:</text></tag> <tag role="autoref">4</tag> <tag role="refnum">4</tag> </tags><text font="bold">end</text> <text font="bold">for</text></listingline>`
+% row:     has `<text fontsize="80%">5:</text>`
+\begin{filecontents}[overwrite]{jmlr.cls}
+\ProvidesClass{jmlr}
+\LoadClass{article}
+\RequirePackage{xkeyval}
+\RequirePackage{amsmath,natbib,graphicx}
+%\PassOptionsToPackage{algo2e,ruled}{algorithm2e}
+%\RequirePackage{algorithm2e}
+\end{filecontents}
+\documentclass{jmlr}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\begin{document}
+\begin{algorithm}
+\caption{Train}
+\begin{algorithmic}[1]
+\For{$i \gets 1, n$}
+  \State $M_i \gets 0$
+  \State $s_i \gets 1$
+\EndFor
+\State \Return $M$
+\end{algorithmic}
+\end{algorithm}
+\end{document}

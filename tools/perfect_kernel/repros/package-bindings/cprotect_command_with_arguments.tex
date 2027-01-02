@@ -1,0 +1,33 @@
+% witness: 1902.07623, 2206.14824, 2305.04311, 2411.08699, 2411.11928, 2411.01936, 2412.16613 (`\cprotect{\href{u}}{\verb|x|}`)
+% oracle:  pdflatex 0 errors, every `\verb` text printed, the links live (cprotect.sty:133-137 `\newcommand{\icprotect}[2][om]`:
+%          the command is a macro argument, a group read without its braces)
+% engines: rust 0.8.0 3 errors, the links empty; MAIN1844 18 errors, the link lost, the paragraph cut
+% expect:  0 errors; each command around its own verbatim text
+% status:  RED (0.8.0, MAIN1844) -> GREEN (SINGLES6)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <ref class="ltx_href" href="https://e.org/a_b"><verbatim font="typewriter">at/x_y</verbatim></ref>`
+% row:     has `B <ref idref="t"><verbatim font="typewriter">h_l</verbatim></ref>`
+% row:     has `D <verbatim color="#FF0000" font="typewriter">x_%</verbatim>`
+% row:     has `<p>P <verbatim font="typewriter">p_b</verbatim></p> </inline-block>`
+% row:     has `href="http://m.edu/~street/J_1.pdf">t <verbatim font="typewriter">~</verbatim>s</ref>`
+% row:     has `G <verbatim color="#0000FF" font="typewriter">i_c</verbatim> H.`
+% row:     has `<toccaption><tag close=" ">1</tag>short</toccaption>`
+% row:     has `<toccaption><tag close=" ">2</tag>S <verbatim font="typewriter">s_t</verbatim></toccaption>`
+% row:     has `<title>Star <verbatim font="typewriter">s_s</verbatim></title>`
+% row:     has `<ref class="ltx_href" href="https://e.org/b_b/"><verbatim font="typewriter">e.org/b_b/</verbatim></ref></bibblock>`
+\documentclass{article}
+\usepackage{xcolor,hyperref,cprotect}
+\begin{document}
+\hypertarget{t}{T} A \cprotect{\href{https://e.org/a_b}}{\verb|at/x_y|},
+B \cprotect{\hyperlink{t}}{\verb|h_l|},
+C \cprotect {\textbf} {\verb|b_f|},
+D \cprotect{\textcolor{red}}{\verb|x_%|},
+E \cprotect{\parbox[t]{3cm}}{P \verb|p_b|},
+F \cprotect{\href{http://m.edu/~street/J_1.pdf}} {t \verb'~'s}.
+\newcommand\cbox{\icprotect{\textcolor{blue}}}G \cbox{\verb|i_c|} H.
+\begin{figure}x\cprotect{\caption[short]}{Cap \verb|c_d|}\end{figure}
+\begin{figure}x\cprotect[om]{\caption}[S \verb|s_t|]{Cap \verb|o_m|}\end{figure}
+\cprotect{\section*}{Star \verb|s_s|}
+\begin{thebibliography}{1}\bibitem{a} X \cprotect{\href{https://e.org/b_b/}}{\verb|e.org/b_b/|}\end{thebibliography}
+\end{document}

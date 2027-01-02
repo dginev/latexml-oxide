@@ -1511,6 +1511,27 @@ pub fn convert_bytes_files_then<R: Send + 'static>(
   (run.log, run.xml, run.inspected)
 }
 
+/// [`convert_bytes_files_then`] with one clock: the conversion's own limit, `secs`. A formula's sample of trees is cut
+/// no sooner (its limits of 2, 5 and 30 s are lifted to `secs`), so a loaded machine reads each formula as a quiet one.
+pub fn convert_bytes_files_within(
+  tex: &[u8],
+  files: &[(&str, &[u8])],
+  preload: Option<&str>,
+  secs: u64,
+) -> (String, String) {
+  let limit = std::time::Duration::from_secs(secs);
+  let run = convert_in_process(
+    tex,
+    files,
+    preload,
+    secs,
+    GuardRun::default(),
+    move || latexml_math_parser::set_parse_deadlines_override(Some(limit)),
+    |_, _| (),
+  );
+  (run.log, run.xml)
+}
+
 /// [`convert_with_setup_then`] after writing `files` (`(name, content)`) beside the document: `setup` runs in the
 /// conversion's thread before it (a thread-local override), `inspect` on the XML after it, in the same thread. Returns
 /// (log, XML, `inspect`'s result).

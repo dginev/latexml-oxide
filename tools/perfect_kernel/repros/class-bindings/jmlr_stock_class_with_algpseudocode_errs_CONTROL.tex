@@ -1,0 +1,20 @@
+% oracle:  pdflatex 18 errors ("Missing \endcsname inserted ... \ALG@currentblock@1"): jmlr.cls:156 loads algorithm2e, whose
+%          `\For` algorithmicx keeps
+% engines: rust 0.8.0 3 errors, MAIN1844 4
+% expect:  the class as distributed loads algorithm2e, and the clash keeps its errors
+% status:  CONTROL
+% row:     errors 4
+% row:     warnings 3
+\documentclass[pmlr]{jmlr}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\begin{document}
+\begin{algorithm}
+\caption{Train}
+\begin{algorithmic}[1]
+\For{$i \gets 1, n$}
+  \State $M_i \gets 0$
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+\end{document}

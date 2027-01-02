@@ -1,6 +1,6 @@
 use latexml_engine::{
   biber::calls::{Call, calls, settings, without_comments},
-  bibtex::{BibEntry, current_bib_key, register_entry, resolve_entry_type},
+  bibtex::{BibEntry, current_bib_key, register_entry, resolve_entry_type, set_bib_field_tail},
 };
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
@@ -286,6 +286,63 @@ const BBL_LISTS: &[&str] = &[
   "language",
   "origlanguage",
 ];
+
+/// The fields and literal lists biblatex prints with nothing but its own commands behind the value (biblatex.def:441-680).
+/// Left out: a title inside `\mkbibemph{…}`, where a macro that drops its argument errs in pdflatex too (one that puts it
+/// back does not); the keys `pubstate`, `type`, `language`; `shorthand`, expanded early; `version` (row BLXTWOARGTAIL).
+const BBL_UNIT_END_FIELDS: &[&str] = &[
+  "addendum",
+  "annotation",
+  "booktitleaddon",
+  "chapter",
+  "edition",
+  "eid",
+  "eventtitle",
+  "eventtitleaddon",
+  "howpublished",
+  "issue",
+  "issuetitleaddon",
+  "journaltitleaddon",
+  "maintitleaddon",
+  "nameaddon",
+  "note",
+  "number",
+  "part",
+  "series",
+  "titleaddon",
+  "venue",
+  "volume",
+  "volumes",
+  "institution",
+  "location",
+  "organization",
+  "publisher",
+];
+
+/// The types whose title is printed in quotes or plain, with no group around it (biblatex.def:579-585).
+const BBL_UNGROUPED_TITLE_TYPES: &[&str] = &[
+  "article",
+  "inbook",
+  "incollection",
+  "inproceedings",
+  "patent",
+  "thesis",
+  "unpublished",
+  "suppbook",
+  "suppcollection",
+  "suppperiodical",
+];
+
+/// Each (entry type or `default`, field) whose value a unit's end follows.
+fn bbl_fields_with_a_unit_end() -> impl Iterator<Item = (&'static str, &'static str)> {
+  let titles = BBL_UNGROUPED_TITLE_TYPES
+    .iter()
+    .flat_map(|of| [(*of, "title"), (*of, "subtitle")]);
+  BBL_UNIT_END_FIELDS
+    .iter()
+    .map(|field| ("default", *field))
+    .chain(titles)
+}
 
 /// The name lists of the data model (blx-dm.def:566-586).
 const BBL_NAMES: &[&str] = &[
@@ -5069,7 +5126,17 @@ LoadDefinitions!({
     r"\newcommand*{\mkbibacro}[1]{\ifcsundef{\f@encoding/\f@family/\f@series/sc}{#1}{\textsc{\MakeLowercase{#1}}}}"
   );
   def_macro_noop("\\nopunct")?;
-  def_macro_noop("\\isdot")?;
+  DefMacro!("\\isdot", "", protected => true); // biblatex.sty:2095
+  // What biblatex runs behind a printed value (`\blx@endunit`, biblatex.sty:4618-4630, or the format's `\isdot`), for a
+  // macro that ends the value to take as its argument (2310.03011). `\xspace` adds no space before it: the next unit's
+  // `\unspace` (:2133) would take it.
+  DefPrimitive!("\\lxBibUnitEnd", None);
+  RawTeX!(
+    r"\AtBeginDocument{\ifdefined\xspaceaddexceptions\xspaceaddexceptions{\lxBibUnitEnd}\fi}"
+  );
+  for (entry_type, field) in bbl_fields_with_a_unit_end() {
+    set_bib_field_tail(entry_type, field, "\\lxBibUnitEnd");
+  }
   def_macro_noop("\\newunit")?;
   DefMacro!("\\addperiod", ".");
   def_macro_noop("\\lbx@initnamehook{}")?;
