@@ -1,0 +1,25 @@
+% mechanism: beamerbaseoverlay.sty:597 gives `\color` an `<overlay>` argument, and the box of our `\color` wrote its reversion by
+%   that signature: `\color<rgb>`. Digested again (adjustbox's `bgcolor`), it took the next letter or box for its colour.
+% oracle:  pdflatex 0 `!`: a, red wordb, c on yellow; wordw white on black; e on yellow in a blue frame; y and u red
+% engines: rust MAIN080 and MAIN1844: 3 and 4 errors, `rgb¿wordb`, `rgb¿wordw` and a black ground; both tex="x{\color<rgb>y}"
+% expect:  0 errors; `\color[rgb]{1,0,0}` in `tex=`, as outside beamer
+% status:  RED (MAIN1844) -> GREEN (COLORBRACKET)
+% requires: beamer.cls adjustbox.sty
+% row:     has `A <text backgroundcolor="#FFFF00">a <text color="#FF0000">wordb</text> c</text> end</p>`
+% row:     has `<p>F <text backgroundcolor="#000000" color="#FFFFFF">wordw</text></p>`
+% row:     has `<p>D <text backgroundcolor="#FFFF00"><text cssstyle="padding:3.0pt" framecolor="#0000FF" framed="rectangle">e</text></text></p>`
+% row:     has `tex="x{\color[rgb]{1,0,0}y}"`
+% row:     has `tex="x{\color[rgb]{1,0,0}u}"`
+\documentclass{beamer}
+\usepackage{adjustbox}
+\begin{document}
+\begin{frame}{T}
+A \adjustbox{bgcolor=yellow}{a \textcolor{red}{wordb} c} end
+
+F \adjustbox{bgcolor=black,fgcolor=white}{wordw}
+
+D \adjustbox{cfbox=blue,bgcolor=yellow}{e}
+
+M $x{\color{red}y}$ \adjustbox{bgcolor=yellow}{$x{\color<1>{red}u}$}
+\end{frame}
+\end{document}

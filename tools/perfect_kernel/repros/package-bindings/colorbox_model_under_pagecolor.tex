@@ -1,0 +1,30 @@
+% mechanism: as alignment-bindings/colortbl_model_colours_under_pagecolor, for `\colorbox` (color.sty:163 `\color@b@x`) and for what a
+%   formula's `tex=` says: the reversion is written by our own command's arguments, whatever the paper's `\pagecolor` reads.
+% witness: 2503.19860, 2112.02405
+% oracle:  pdflatex 0 `!`; "page=white.", g=, h= and i= "yellow" (a saved command sets no \thepagecolor)
+% engines: rust MAIN1837: 8 errors, black boxes that print "gray].8a", "page=[.", tex="a\pagecolor b" without its colour
+% expect:  0 errors; boxes, heading, caption and `tex=` as without pagecolor
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+% requires: pagecolor.sty
+% row:     has `<title><tag close=" ">1</tag>Head <text backgroundcolor="#B3B3B3">sa</text> and <text backgroundcolor="#FFFF00">sb</text></title>`
+% row:     has `<p><text backgroundcolor="#CCCCCC">a</text> <text backgroundcolor="#FF0000">b</text> <text backgroundcolor="#FFFF00">c</text> <text backgroundcolor="#808080">d <text backgroundcolor="#00FF00">e</text></text> <text backgroundcolor="#0000FF" cssstyle="padding:3.0pt" framecolor="#FF0000" framed="rectangle">f</text> page=white.</p>`
+% row:     has `tex="a\hbox{\pagecolor[gray]{.7}$b$}c" text="a * b * c"`
+% row:     has `tex="a\hbox{\pagecolor{yellow}$b$}c" text="a * b * c"`
+% row:     has `tex="a\pagecolor{yellow}b" text="a * b"`
+% row:     has `tex="a\pagecolor[gray]{.6}b" text="a * b"`
+% row:     has `<p><text backgroundcolor="#FFFF00">g=yellow</text> <text backgroundcolor="#E6E6E6">h=yellow</text> <text backgroundcolor="#FF0000">i=yellow</text></p>`
+% row:     has `<caption><tag close=": ">Table 1</tag>Cap <text backgroundcolor="#B3B3B3">ca</text> and <text backgroundcolor="#FFFF00">cb</text></caption>`
+\documentclass{article}
+\usepackage{color}
+\let\before\pagecolor
+\usepackage{pagecolor}
+\begin{document}
+\section{Head \colorbox[gray]{.7}{sa} and \colorbox{yellow}{sb}}
+\colorbox[gray]{.8}{a} \colorbox[rgb]{1,0,0}{b} {\colorbox{yellow}{c}} \colorbox[gray]{.5}{d \colorbox[rgb]{0,1,0}{e}} \fcolorbox[rgb]{1,0,0}{0,0,1}{f}
+page=\thepagecolor.
+
+$a\colorbox[gray]{.7}{$b$}c$ $a\colorbox{yellow}{$b$}c$ $a\pagecolor{yellow}b$ $a\before[gray]{.6}b$
+
+{\pagecolor{yellow}g=\thepagecolor} {\before[gray]{.9}h=\thepagecolor} {\origpagecolor{red}i=\thepagecolor}
+\begin{table}\caption{Cap \colorbox[gray]{.7}{ca} and \colorbox{yellow}{cb}}x\end{table}
+\end{document}

@@ -267,7 +267,7 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\@titledframe@title{}",
-    "\\@@titledframe@title{{\\fboxsep8pt\\fboxrule2pt\\pagecolor{TFFrameColor}\\textcolor{TFTitleColor} {#1}}}"
+    "\\@@titledframe@title{{\\fboxsep8pt\\fboxrule2pt\\lx@pagecolor{TFFrameColor}\\textcolor{TFTitleColor} {#1}}}"
   );
   DefConstructor!(
     "\\@@titledframe@title{}",

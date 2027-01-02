@@ -1,0 +1,29 @@
+% mechanism: pagecolor.sty:123 gives `\pagecolor` one argument, and our colour commands set a background by it, as Perl's do; real
+%   colortbl calls its own `\CT@color` (colortbl.sty:89-104, 208-216, 278-284). Ours now call `\lx@pagecolor`.
+% witness: 2309.17333, 2211.00056, 2209.12982, 2601.12196
+% oracle:  pdflatex 0 `!`, every cell its colour, "page=white."
+% engines: rust MAIN1837 and 0.8.0: 4 errors, black cells that print "gray].8a", "page=[."; perl --includestyles 13 errors, the same cells
+% expect:  0 errors; each cell as without pagecolor; "page=white."
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+% requires: pagecolor.sty
+% row:     has `<tr> <td align="center" backgroundcolor="#CCCCCC"><text backgroundcolor="#CCCCCC">a</text></td> <td align="left" backgroundcolor="#EFEFEF"><text backgroundcolor="#EFEFEF">b</text></td> <td align="center" backgroundcolor="#FFFF00"><text backgroundcolor="#FFFF00">c</text></td> <td align="center" backgroundcolor="#CCCCCC"><text backgroundcolor="#CCCCCC">d</text></td> </tr>`
+% row:     has `<tr backgroundcolor="#E6E6E6"> <td align="center"><text backgroundcolor="#E6E6E6">e</text></td> <td align="left" backgroundcolor="#FF0000"><text backgroundcolor="#FF0000">f</text></td> <td align="center" backgroundcolor="#00FF00"><text backgroundcolor="#00FF00">g</text></td> <td align="center"><text backgroundcolor="#E6E6E6">h</text></td> </tr>`
+% row:     has `<tr backgroundcolor="#63BE7B"> <td align="center"><text backgroundcolor="#63BE7B">i</text></td> <td align="left"><text backgroundcolor="#63BE7B">j</text></td> <td align="center" backgroundcolor="#808080"><text backgroundcolor="#808080">k</text></td> <td align="center" backgroundcolor="#999999"><Math`
+% row:     has `tex="\pagecolor[gray]{.6}l"`
+% row:     has `<td align="center" backgroundcolor="#B3B3B3" colspan="2"><text backgroundcolor="#B3B3B3">m</text></td> <td align="center" backgroundcolor="#0000FF"><text backgroundcolor="#0000FF">n</text></td> <td align="center" backgroundcolor="#CCCCCC"><tabular vattach="middle"> <tr> <td align="center" backgroundcolor="#CCCCCC"><text backgroundcolor="#CCCCCC">o</text></td> </tr> <tr> <td align="center" backgroundcolor="#CCCCCC"><text backgroundcolor="#CCCCCC">p</text></td> </tr> </tabular></td>`
+% row:     has `<p>page=white.</p>`
+\documentclass{article}
+\usepackage[table]{xcolor}
+\usepackage{pagecolor}
+\begin{document}
+\newcolumntype{g}{>{\columncolor[gray]{.8}}c}
+\begin{table}\caption{T}
+\begin{tabular}{g >{\columncolor[HTML]{EFEFEF}[2pt][3pt]}l >{\columncolor{yellow}}c g}
+a & b & c & d\\
+\rowcolor[gray]{.9}e & \cellcolor[rgb]{1,0,0}f & \cellcolor{green}g & h\\
+\rowcolor[HTML]{63BE7B}[2pt]i & j & {\cellcolor[gray]{.5}k} & $\cellcolor[gray]{.6}l$\\
+\multicolumn{2}{>{\columncolor[gray]{.7}}c}{m} & \multicolumn{1}{c}{\cellcolor[rgb]{0,0,1}n} & \begin{tabular}{g}o\\p\end{tabular}\\
+\end{tabular}
+\end{table}
+page=\thepagecolor.
+\end{document}

@@ -1,0 +1,27 @@
+% mechanism: as our_code_keeps_its_characters_under_8bit_encodings, without inputenc: a space (10), invalid (15), ignored (9)
+%   and active (13) character; the document's own stay what it made them, and its table is not assigned to.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "Codes 10, 15, 9, 13. 12.5°, 6°, 5 × 10³, 3 février 2020, 3 août 2020. Own YY, a b, cd, codes 10, 15, 9, 13."
+% engines: rust MAIN1837 0 E: "6", "3 fYYvrier 2020, 3 aot 2020"
+% expect:  0 errors; the text of the PDF
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: siunitx.sty+layer numprint.sty french.ldf
+% row:     errors 0
+% row:     has `>Codes 10, 15, 9, 13.</p>`
+% row:     has `>Own YY, a b, cd, codes 10, 15, 9, 13.</p>`
+% row:     has `>°</XMText>`
+% row:     has `<text class="ltx_number">5×10<sup>3</sup></text>, 3 février 2020, 3 août 2020.</p>`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\catcode176=10 \catcode215=15 \catcode251=9 \catcode233=13 \def^^e9{YY}
+\usepackage{siunitx}
+\usepackage{numprint}\npproductsign{\times}
+\usepackage[french]{babel}
+\newcommand{\codes}{\the\catcode176, \the\catcode215, \the\catcode251, \the\catcode233}
+\begin{document}
+Codes \codes.
+
+\ang{12.5}, \SI[unit-font-command=\textup]{6}{\degree}, \numprint{5e3}, {\day=3 \year=2020 \month=2 \today, \month=8 \today}.
+
+Own ^^e9, a^^b0b, c^^fbd, codes \codes.
+\end{document}

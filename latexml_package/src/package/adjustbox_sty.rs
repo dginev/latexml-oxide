@@ -1,4 +1,6 @@
-use crate::prelude::*;
+use latexml_core::common::color;
+
+use crate::{package::color_sty, prelude::*};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -56,13 +58,39 @@ LoadDefinitions!({
 
   // Redefined so the frame contains \BOXCONTENT, rather than (attempted) \hskip overlap
   // \adjbox@@frame{setframecolor}{fboxrule}{fboxsep}{???}
+  // adjustbox.sty:1202-1209 colours the frame alone, in a group, the content beside it. Our `\@framebox` takes its colour from
+  // the font, so the content states its own again: the whole may be digested again (`\@bgcolorbox`).
   DefMacro!("\\adjbox@@frame{}{}{}{}",
-    "#1\\ifx\\@nnil#2\\@nnil\\else\\adjsetlength\\fboxrule{#2}\\fi\\ifx\\@nnil#3\\@nnil\\else\\adjsetlength\\fboxsep{#3}\\fi\\@framebox{\\BOXCONTENT}");
+    "\\ifx\\@nnil#1\\@nnil\\lx@adjbox@frame{#2}{#3}{}\\else{\\lx@adjbox@keep@color#1\\lx@adjbox@frame{#2}{#3}{\\lx@adjbox@kept@color}}\\fi");
+  DefMacro!("\\lx@adjbox@frame{}{}{}",
+    "\\ifx\\@nnil#1\\@nnil\\else\\adjsetlength\\fboxrule{#1}\\fi\\ifx\\@nnil#2\\@nnil\\else\\adjsetlength\\fboxsep{#2}\\fi\\@framebox{#3\\BOXCONTENT}");
+  DefPrimitive!("\\lx@adjbox@keep@color", {
+    if let Some(font) = lookup_font() {
+      assign_value("adjbox_kept_font", Stored::Font(font), None);
+    }
+  });
+  DefPrimitive!("\\lx@adjbox@kept@color", sub[_args] {
+    // (no colour package: adjustbox.sty has said so, and there is no colour to keep)
+    if !is_defined("\\lx@color") {
+      return Ok(Vec::new());
+    }
+    let color = match lookup_value("adjbox_kept_font") {
+      Some(Stored::Font(font)) => font.color.unwrap_or(color::BLACK),
+      _ => color::BLACK,
+    };
+    merge_font(fontmap!(color => color));
+    Ok(vec![color_sty::color_box(&color)?])
+  });
 
   // Since adjustbox is adapting the already digested content in \BOXCONTENT,
   // and we encode color & bgcolor in the font, which is already incorporated into the box
   // we need to RE-digest the box, to apply the changed color!
-  DefMacro!("\\@bgcolorbox{}", "{\\let\\color\\pagecolor\\hbox{#1\\lx@RE@BOXCONTENT}}");
+  // `\color` means the background in `#1` only. In the box digested again, the `\color[rgb]{…}` of its coloured text and the
+  // `\pagecolor[model]{spec}` of a `\colorbox` are ours, whatever the document's commands read.
+  DefMacro!(
+    "\\@bgcolorbox{}",
+    "{\\let\\color\\lx@pagecolor\\hbox{#1\\let\\color\\lx@color\\let\\pagecolor\\lx@pagecolor\\lx@RE@BOXCONTENT}}"
+  );
 
   // Perl L44-48: looks up \collectedbox register, reverts & re-digests the box.
   DefPrimitive!("\\lx@RE@BOXCONTENT", sub[_args] {

@@ -107,7 +107,9 @@ fn in_the_class_style(
 /// like, by `\spnewtheorem{lemma}[theorem]` (2112.11044) or `\newtheorem{lemma}[theorem]` (1210.3539). A copy that leaves
 /// `{proof}` to amsthm or ntheorem (2401.17237, 1907.00888) gets the class's, as before.
 pub fn define_theorem_set(class: &str, without_copy: &str) -> Result<()> {
-  use crate::shipped_class::{class_code_calls, shipped_class_text};
+  use crate::shipped_class::{
+    class_code_calls, raw_tex_quoting_file, requested_shipped_class, shipped_class_text,
+  };
   let copy = shipped_class_text(class)?.unwrap_or_default();
   // (llncs has its `\spnewtheorem` by now: the theorem gets an alias of the counter it names, `\@spothm`)
   let spnewtheorem = if is_defined("\\spnewtheorem") {
@@ -140,7 +142,10 @@ pub fn define_theorem_set(class: &str, without_copy: &str) -> Result<()> {
     set.extend(arguments.iter().map(String::as_str));
     declared.push(env.clone());
   }
-  raw_tex(if set.is_empty() { without_copy } else { &set })?;
+  match requested_shipped_class(class)? {
+    Some(file) if !set.is_empty() => raw_tex_quoting_file(&set, &file, "cls")?,
+    _ => raw_tex(if set.is_empty() { without_copy } else { &set })?,
+  }
   RawTeX!(
     r"\@ifundefined{claim}{\lx@spnewtheorem*{claim}{Claim}{\itshape}{\rmfamily}}{}%
 \@ifundefined{proof}{\lx@spnewtheorem*{proof}{Proof}{\itshape}{\rmfamily}}{}"

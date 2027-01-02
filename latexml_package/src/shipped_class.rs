@@ -103,6 +103,17 @@ pub fn shipped_copy_text(ext: &str) -> Result<Option<String>> {
 /// file it reads, or the virtual file a `{filecontents}` wrote. A binding that serves every version of a generic file
 /// reads the copy TeX would load where the versions conflict (epsf's size reset, `epsf_sty`).
 pub fn shipped_file_text(file: &str, ext: &str) -> Option<String> {
+  read_shipped_file(file, ext).map(|(text, _)| text)
+}
+
+/// [`shipped_file_text`], and whether the file on disk is UTF-8.
+fn read_shipped_file(file: &str, ext: &str) -> Option<(String, bool)> {
+  let text_and_whether_utf8 = |bytes: &[u8]| {
+    (
+      mouth::decode_input_bytes(bytes),
+      str::from_utf8(bytes).is_ok(),
+    )
+  };
   find_file(
     file,
     Some(FindFileOptions {
@@ -112,12 +123,22 @@ pub fn shipped_file_text(file: &str, ext: &str) -> Option<String> {
     }),
   )
   .and_then(|path| {
-    vfs_read(&path).or_else(|| {
+    vfs_read(&path).map(|text| (text, false)).or_else(|| {
       std::fs::read(path)
         .ok()
-        .map(|bytes| mouth::decode_input_bytes(&bytes))
+        .map(|bytes| text_and_whether_utf8(&bytes))
     })
   })
+}
+
+/// `RawTeX!` of code that quotes the text of the paper's `file` of type `ext` ([`shipped_file_text`]). A UTF-8 file's
+/// characters are read as themselves; one in an 8-bit encoding has its bytes for characters, and a `{filecontents}`
+/// the document's own, which the document's encoding reads.
+pub fn raw_tex_quoting_file(code: &str, file: &str, ext: &str) -> Result<()> {
+  match read_shipped_file(file, ext) {
+    Some((_, false)) => raw_tex_of_file(code),
+    _ => raw_tex(code),
+  }
 }
 
 /// Does `text` (a class file's) load `package` with `\RequirePackage`/`\usepackage` outside a comment, alone or in a
