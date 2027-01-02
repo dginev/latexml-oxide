@@ -25,14 +25,14 @@
 % row:     has `M <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-0.5}"`
 % row:     has `N <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-2}"`
 % row:     has `O <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{n}"`
-% row:     has `P <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm 1}"`
-% row:     has `Q <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm n}"`
-% row:     has `R <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm\frac{1}{2}}"`
+% row:     has `mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm 1}"`
+% row:     has `mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm n}"`
+% row:     has `mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm\frac{1}{2}}"`
 % row:     has `S <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\bar{n}}"`
 % row:     has `T <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\mathrm{s}}"`
 % row:     has `U <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-3}"`
 % row:     has `V <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-1}"`
-% row:     has `X <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm 1}"`
+% row:     has `mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-\pm 2}"`
 \documentclass{article}
 \usepackage{siunitx}
 \begin{document}
@@ -60,6 +60,6 @@ T \si{\watt\per\kelvin\tothe{\second}}.
 \newcount\three \three=3
 U \si{\watt\per\kelvin\tothe{\three}}.
 V \si{\watt\per\kelvin\tothe{\value{page}}}.
-\newcommand\pmone{\pm 1}
-X \si{\watt\per\kelvin\tothe{\pmone}}.
+\newcommand\pmtwo{\pm 2}
+X \si{\watt\per\kelvin\tothe{\pmtwo}}.
 \end{document}
