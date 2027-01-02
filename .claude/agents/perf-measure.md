@@ -37,6 +37,8 @@ Rules:
   mechanism.
 
 Deliverable: a short table of numbers (benchmark, binary, metric, value, delta), the
-exact commands that reproduce each, and one line per caveat. No play-by-play. If the
+exact commands that reproduce each, and one line per caveat. An oddity outside the question (a run that fails, output
+that differs, a second hot spot) gets one line with its command and no study of its own; never leave it out. No
+play-by-play. If the
 question cannot be answered as asked (busy cores, missing symbols), say why and what
 would answer it.
