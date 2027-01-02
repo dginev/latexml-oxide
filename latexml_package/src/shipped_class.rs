@@ -108,6 +108,12 @@ pub fn shipped_file_text(file: &str, ext: &str) -> Option<String> {
 
 /// [`shipped_file_text`], and whether the file on disk is UTF-8.
 fn read_shipped_file(file: &str, ext: &str) -> Option<(String, bool)> {
+  let text_and_whether_utf8 = |bytes: &[u8]| {
+    (
+      mouth::decode_input_bytes(bytes),
+      str::from_utf8(bytes).is_ok(),
+    )
+  };
   find_file(
     file,
     Some(FindFileOptions {
@@ -118,12 +124,9 @@ fn read_shipped_file(file: &str, ext: &str) -> Option<(String, bool)> {
   )
   .and_then(|path| {
     vfs_read(&path).map(|text| (text, false)).or_else(|| {
-      std::fs::read(path).ok().map(|bytes| {
-        (
-          mouth::decode_input_bytes(&bytes),
-          std::str::from_utf8(&bytes).is_ok(),
-        )
-      })
+      std::fs::read(path)
+        .ok()
+        .map(|bytes| text_and_whether_utf8(&bytes))
     })
   })
 }
