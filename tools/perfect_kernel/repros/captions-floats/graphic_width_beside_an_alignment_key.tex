@@ -1,0 +1,36 @@
+% witness: 2010.12045, 2409.06238, 1910.06711 (`\includegraphics[width=…,left]`, `[…,valign=t]` with adjustbox's `export`)
+% mechanism: a graphic with a key of adjustbox's was called unmeasured, so its float stated no share of the line for it. A
+%   key that only places the image (`valign`, `raise`, `left`, `right`, `center`, `inner`, `outer`) leaves it its size,
+%   unless a size key after it scales the box the key made (`\Gin@esetsize`).
+% oracle:  pdflatex 0 errors: the images are .5, .5, .51, .52, .53, .54, .55, .56, .475 and .475 of the line; the last five are of another size than `width` says
+% engines: rust MAIN1822 = a share for the first two only; 0.8.0 = for none
+% expect:  the share of the first ten; none for the last five (the seven warnings, the default `\linewidth` of `left` & co., are older)
+% status:  RED (MAIN1822) -> GREEN (SINGLES18)
+% preload: ar5iv.sty
+% requires: adjustbox.sty
+% row:     errors 0
+% row:     warnings 7
+% row:     count 10 `keepaspectratio=true" panelwidth="`
+% row:     has `options="width=172.5pt,keepaspectratio=true" panelwidth="0.5"`
+% row:     has `clip=true,keepaspectratio=true" panelwidth="0.5"`
+% row:     has `valign=t,keepaspectratio=true" panelwidth="0.51"`
+% row:     has `options="valign=m,width=179.40147pt,keepaspectratio=true" panelwidth="0.52"`
+% row:     has `raise=2pt,keepaspectratio=true" panelwidth="0.53"`
+% row:     has `left=,keepaspectratio=true" panelwidth="0.54"`
+% row:     has `right=,keepaspectratio=true" panelwidth="0.55"`
+% row:     has `center=,valign=c,keepaspectratio=true" panelwidth="0.56"`
+% row:     count 2 `panelwidth="0.475"`
+\documentclass{article}
+\usepackage[export]{adjustbox}
+\usepackage{graphicx,subcaption}
+\newcommand\F[1]{\begin{figure}\centering\includegraphics[#1]{small_100x50.png}\caption{x}\end{figure}}
+\newcommand\T[1]{\begin{subfigure}[t]{.5\textwidth}\centering\includegraphics[#1]{small_100x50.png}\caption{x}\end{subfigure}}
+\begin{document}
+\F{width=.5\linewidth}\F{width=.5\linewidth,trim=1pt 1pt 1pt 1pt,clip}
+\F{width=.51\linewidth,valign=t}\F{valign=m,width=.52\linewidth}\F{width=.53\linewidth,raise=2pt}
+\F{width=.54\linewidth,left}\F{width=.55\linewidth,right}\F{width=.56\linewidth,center,valign=c}
+\begin{figure}\T{width=.95\linewidth,left}\T{width=.95\linewidth,right}\caption{x}\end{figure}
+\clearpage
+\F{left,width=.5\linewidth}\F{valign=B,height=.1\linewidth}\F{width=.5\linewidth,valign=t,scale=.5}
+\F{width=.5\linewidth,max width=.4\linewidth}\F{width=.5\linewidth,angle=90,rotate=90}
+\end{document}
