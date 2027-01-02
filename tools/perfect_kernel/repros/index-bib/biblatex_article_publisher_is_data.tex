@@ -1,0 +1,78 @@
+% mechanism: biblatex's article driver prints no publisher (standard.bbx:28-64), so an accent cut from its letter there, in a
+%          biber `.bbl`, errs nowhere in TeX; a book's (:66 ff.) is printed and errs
+% witness: 2110.11771, 2510.14502 (4 and 2 Errors, 0 on 0.8.0)
+% oracle:  pdflatex (TL 2025, 3 runs): 2 `!`, both of the book's `d{\'} Estadistica`; no publisher in [1] and [2]
+% engines: rust 4174f4c73 = 4 errors, 0 warnings
+% expect:  2 errors (the book's), 1 warning naming entry art; every publisher kept in the XML
+% status:  RED (4174f4c73) -> GREEN (BIBCUT2)
+% preload: ar5iv.sty
+% row:     errors 2
+% row:     warnings 1
+% row:     count 1 `<bib-publisher>Institut d´ Estadistica</bib-publisher>`
+% row:     count 1 `<bib-publisher>Clean House</bib-publisher>`
+% row:     count 1 `<bib-publisher>Institut d Estadistica</bib-publisher>`
+\documentclass{article}
+\begin{filecontents*}[overwrite]{biblatex_article_publisher_is_data.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error{Missing 'biblatex' package}{}\aftergroup\endinput}{}
+\endgroup
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{art}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=1}{%
+           family={Ablea},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Institut d{\'} Estadistica}%
+      }
+      \field{journaltitle}{J. Test}
+      \field{title}{Of article}
+      \field{year}{2010}
+    \endentry
+    \entry{clean}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=2}{%
+           family={Ableb},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Clean House}%
+      }
+      \field{journaltitle}{J. Test}
+      \field{title}{Of clean}
+      \field{year}{2010}
+    \endentry
+    \entry{bk}{book}{}{}
+      \name{author}{1}{}{%
+        {{hash=3}{%
+           family={Ablec},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \list{publisher}{1}{%
+        {Institut d{\'} Estadistica}%
+      }
+      \field{title}{Of book}
+      \field{year}{2010}
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
+\end{filecontents*}
+\usepackage[backend=biber,sorting=none]{biblatex}
+\addbibresource{biblatex_article_publisher_is_data.bib}
+\begin{document}
+See \cite{art,clean,bk}.
+\printbibliography
+\end{document}

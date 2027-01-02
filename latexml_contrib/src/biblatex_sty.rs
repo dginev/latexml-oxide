@@ -1,6 +1,6 @@
 use latexml_engine::{
   biber::calls::{Call, calls, settings, without_comments},
-  bibtex::{BibEntry, register_entry, resolve_entry_type},
+  bibtex::{BibEntry, current_bib_key, register_entry, resolve_entry_type},
 };
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
@@ -5004,6 +5004,17 @@ LoadDefinitions!({
   // does amsrefs' `\bib` entries (amsrefs_sty.rs). The reader's per-thread
   // state starts empty in every document.
   LoadPool!("BibTeX");
+  // biblatex's article driver prints no publisher (standard.bbx:28-64), nor does make_bibliography's "article": data, also
+  // in a biber `.bbl` (2110.11771, 2510.14502). A `.bib`'s field is data already, its cuts counted by `digest_bib_field`.
+  DefMacro!("\\bib@field@article@publisher{}", sub[(value)] {
+    let field = Tokens!(T_CS!("\\bib@field@default@publisher"), T_BEGIN!(), value, T_END!());
+    Ok(if lookup_value(BIB_FIELD_DATA).is_some() { field } else {
+      Tokens!(T_CS!("\\lx@bib@data"), T_BEGIN!(), field, T_END!())
+    })
+  });
+  DefPrimitive!("\\lx@bib@data{}", sub[(data)] {
+    Ok(vec![digest_bib_field_data(&current_bib_key().unwrap_or_default(), data)?])
+  });
   // The labels biblatex gives an entry, read by both of its routes (a `.bbl`'s entries, a `.bib` read without one):
   // biber's alphabetic label and the entry's `shorthand`, which MakeBibliography prints as the entry's refnum in a
   // biblatex bibliography (`given_label`; biblatex.sty:8920 `\let\abx@field@labelnumber\abx@field@shorthand`). They

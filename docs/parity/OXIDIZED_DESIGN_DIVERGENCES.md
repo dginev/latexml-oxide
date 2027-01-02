@@ -30014,10 +30014,15 @@ them; a group, formula or conditional open at the field's end is closed there wi
 2607.28909), and the Errors of a field cut or closed so are Warnings; an undefined name is a Warning, its text kept
 (2511.05248), and any other Error stays one. The same text as document text, in a `{thebibliography}`, a shipped `.bbl`
 or a biber `.bbl` (whose entries reach `{bib@entry}` through biblatex_sty.rs's `\ProcessBibTeXEntry` outside
-`{bibtex@bibliography}`) keeps both TeX errors: arXiv's build reads those, and pdflatex errs on them. A natbib
+`{bibtex@bibliography}`) keeps both TeX errors: arXiv's build reads those, and pdflatex errs on them; not so the
+`publisher` of an `article` in a biber `.bbl`, which biblatex's driver never prints (standard.bbx:28-64), so it is data
+(biblatex_sty.rs `\bib@field@article@publisher`; 2110.11771, 4 Errors → 0, 2510.14502, 2 → 0). A natbib
 `\bibitem` label's full-author part (natbib.sty:776 `\NAT@all@names`), which pdflatex sets only in a starred or
-`longnamesfirst` citation (:390-394), is digested for its tag the same way (natbib_sty.rs `\lx@NAT@fullauthors`); a
-starred citation of it, which pdflatex errs on, gets no Error either (row NATFULLSTAR). A `\bibitem` label under a class
+`longnamesfirst` citation (:390-394), is digested for its tag the same way (natbib_sty.rs `\lx@NAT@data`); a
+starred citation of it, which pdflatex errs on, gets no Error either (row NATFULLSTAR). So are the label's short authors and
+its year while no citation has printed the entry: natbib.sty:822 writes them to the `.aux`, and only a citation sets them
+(0804.0004, 0804.2951, 0909.0957, 1204.1264: 4 Errors → 0, astro-ph0609455: 8 → 0); an entry cited before the list keeps
+its Errors. A `\bibitem` label under a class
 whose `\@lbibitem` never typesets it is data too: the PASJ classes parse it for the `.aux` and call `\item[]`
 (pasj01.cls:1620-1645), so their binding sets `lx@bibitem@label@untypeset` and `\lx@bibitem` digests the entry's tags
 with its key bound (2311.01721: 2 Errors → 0, pdflatex 0), unless hyperref replaced that `\@lbibitem` by its typesetting
@@ -30036,7 +30041,8 @@ bib_field_shapes_in_thebibliography_keep_their_errors, bib_field_shapes_in_a_bib
 `perfect_kernel_batchpasjbiblabel::{pasj_bibitem_label_is_data, pasj_bibitem_label_cited_before_keeps_the_cite_errors,
 article_bibitem_label_typeset_errs, pasj_bibitem_label_open_group_ends_data,
 pasj_bibitem_labels_open_and_close_groups, pasj_hyperref_bibitem_label_typeset}`; the rows of the repros
-`package-bindings/natbib_full_authors_are_entry_data.tex` and `natbib_full_authors_open_group_ends_data.tex`.
+`package-bindings/natbib_full_authors_are_entry_data.tex`, `natbib_full_authors_open_group_ends_data.tex`,
+`natbib_label_cut_uncited.tex` and `index-bib/biblatex_article_publisher_is_data.tex`.
 
 ### 1493. The parse kludge's script rebuild keeps the script's xml:id (BRAKETID)
 
