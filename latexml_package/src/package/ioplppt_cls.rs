@@ -37,7 +37,11 @@ LoadDefinitions!({
   DeclareOption!("iopfts", { AssignValue!("lx@ioplppt@iopfts" => true, Scope::Global); });
   ProcessOptions!();
   LoadClass!("article");
-  RequirePackage!("iopart_support");
+  // Lent: a name the old style lacks is the paper's to define (`\newenvironment{keywords}`); its own environments are not.
+  require_package_borrowed("iopart_support")?;
+  for name in ["harvard", "indented", "numparts", "numrefs", "refs", "thereferences"] {
+    claim_borrowed_meanings(&[&s!("\\{name}"), &s!("\\end{name}")]);
+  }
   if lookup_bool("lx@ioplppt@iopfts") {
     RequirePackage!("iopams");
     // iopfts.sty:770-776
