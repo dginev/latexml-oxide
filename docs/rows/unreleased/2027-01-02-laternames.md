@@ -9,6 +9,9 @@ v0.8.1:
 
 v0.8.2:
 
+  - HREFSYMBOLBORROWED — [engine] a symbol `\newcommand{\href}{h}` in the body is refused under a class whose binding loads hyperref for
+    itself (`\documentclass{elsarticle}`: 1 Error, 0.8.1-rc2 the same; pdflatex 0 `!`): `additions::KEPT` keeps `\href`, and only a name marked
+    by the preload yields as a symbol (`sect08.rs`, `symbol`). No paper known; 1
   - BBLPATHAFTEROWN — [binding] under the ar5iv preload, after a paper's own `\path` an elsarticle-num `.bbl` prints it before the doi
     ("π doi:10.1/x"): the `.bbl` defines `\path` only where `\href` is undefined, and ours is supplied. No paper known; 1
   - SIUV2NUMINPOWER — [binding] `\usepackage{siunitx}[=v2]` and `\si{\kelvin\tothe{\num{2}}}`: 1 Error, `\lx` undefined (an internal

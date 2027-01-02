@@ -1393,7 +1393,7 @@ impl State {
 
   /// Change the standing of `key`'s present meaning, which stays: the group that holds the meaning puts back the standing
   /// outside it at its end, whichever group is open now.
-  fn stand_with_meaning(&mut self, key: SymStr, standing: Standing) {
+  fn restand_in_place(&mut self, key: SymStr, standing: Standing) {
     let outside = self.set_standing(key, standing);
     let groups = self.undo.len().saturating_sub(1);
     let holder = self
@@ -5186,7 +5186,7 @@ pub fn mark_later_names(names: &[&str]) {
       )
     {
       state.journal_touch(TableName::Meaning, key);
-      state.stand_with_meaning(key, Some(DefinitionOrigin::LaterName));
+      state.restand_in_place(key, Some(DefinitionOrigin::LaterName));
     }
   }
 }
