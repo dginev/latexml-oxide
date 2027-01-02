@@ -35,6 +35,8 @@ pub struct Listing {
   pub silent: Vec<String>,
   /// The titles it prints.
   pub titles: Titles,
+  /// The works whose text it starts with their `key` field.
+  pub keyed:  Vec<String>,
 }
 
 /// The works whose title a style prints, and the title where that is in another case than it is entered in.
@@ -95,6 +97,9 @@ pub fn listing(
   };
   if let Some(title) = style.fields.iter().position(|name| name == "title") {
     made.titles = titles::printed(&output, title as u32, budget)?;
+  }
+  if let Some(key) = style.fields.iter().position(|name| name == "key") {
+    made.keyed = heads::keyed(&output, key as u32);
   }
   Ok(Some(made))
 }

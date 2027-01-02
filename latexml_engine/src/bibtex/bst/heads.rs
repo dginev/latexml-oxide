@@ -2,6 +2,7 @@
 
 use std::ops::Range;
 
+use latexml_core::mouth::decode_input_bytes;
 use rustc_hash::{FxHashMap as HashMap, FxHashSet as HashSet};
 
 use super::{
@@ -9,7 +10,7 @@ use super::{
   database::Database,
   limits::{Budget, Limit},
   run::Output,
-  string::BstStr,
+  string::{BstStr, KEY},
 };
 use crate::biber::calls::{argument_end, without_comments};
 
@@ -63,7 +64,38 @@ pub(super) fn listing(
     keys,
     silent,
     titles: Vec::new(),
+    keyed: Vec::new(),
   }))
+}
+
+/// The works whose text starts with their field `field`, `key`: a style heads a work without an author so (plainnat.bst:702,
+/// apalike.bst:485), or sorts by it alone (plain.bst). The text follows the head's whole `cite$`, which a style may
+/// write again there (apacite's `\APACinsertmetastar{..}`); the first letters of the field (agsm.bst) are no print of it.
+pub(super) fn keyed(output: &Output, field: u32) -> Vec<String> {
+  let (spans, entries) = (output.text.spans(), &output.database.entries);
+  let mut headed = vec![false; entries.len()];
+  let mut keyed = Vec::new();
+  for (i, span) in spans.iter().enumerate() {
+    let at = span.tag.entry as usize;
+    let (Some(entry), Some(seen)) = (entries.get(at), headed.get_mut(at)) else {
+      continue;
+    };
+    if span.tag.field != KEY || ((span.end - span.start) as usize) < entry.key.len() || *seen {
+      continue;
+    }
+    *seen = true;
+    let printed: u32 = spans[i + 1..]
+      .iter()
+      .skip_while(|next| next.tag == span.tag)
+      .take_while(|next| next.tag.entry == span.tag.entry && next.tag.field == field)
+      .map(|next| next.end - next.start)
+      .sum();
+    let entered = entry.fields.get(field as usize).and_then(Option::as_ref);
+    if entered.is_some_and(|value| !value.is_empty() && printed as usize >= value.len()) {
+      keyed.push(decode_input_bytes(entry.key.bytes()));
+    }
+  }
+  keyed
 }
 
 /// The names `opening` (`\begin{`, `\end{`) stands before in `text`, and where it stands.
