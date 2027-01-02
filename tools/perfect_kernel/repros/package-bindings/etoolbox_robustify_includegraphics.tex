@@ -1,0 +1,19 @@
+% `\robustify\includegraphics` keeps the definition, already `\protected` (etoolbox.sty:1242-1287); ours was a plain macro with a star and an
+%   optional argument, rebuilt from its `\meaning`, and read the first letter of `[width=…]` as the file.
+% witness: synthetic (EXPLPARLOOP)
+% oracle:  pdflatex 0 `!`: "a", a graphic, "b", a graphic, "c", a graphic, "d link."
+% engines: rust MAIN1836 graphic="i", options="[w=", the text "dth=1cm]example-image"; 0 Errors
+% expect:  0 errors, three graphics
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 ` graphic="example-image"`
+% row:     has `/>d <ref labelref="LABEL:s">link</ref>.</p>`
+\documentclass{article}
+\usepackage{graphicx,etoolbox,hyperref}
+\robustify\includegraphics
+\robustify\hyperref
+\begin{document}
+\section{S}\label{s}
+a\includegraphics[width=1cm]{example-image}b\includegraphics*{example-image}c\includegraphics{example-image}d \hyperref[s]{link}.
+\end{document}
