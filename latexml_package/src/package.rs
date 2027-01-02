@@ -282,6 +282,7 @@ pub mod intcalc_sty;
 pub mod iopams_sty;
 pub mod iopart_cls;
 pub mod iopart_support_sty;
+pub mod ioplppt_cls;
 pub mod isorot_sty;
 pub mod jhep2_cls;
 pub mod jhep3_cls;
