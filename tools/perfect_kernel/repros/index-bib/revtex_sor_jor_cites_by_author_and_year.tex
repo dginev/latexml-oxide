@@ -1,0 +1,15 @@
+% The Journal of Rheology, `jor` of SOR's file (sor4-2.rtx:611) and of AIP's (aip4-2.rtx:695), cites by author and year of
+% itself, `\cite` as `\citet`, the keys as written (sor4-2.rtx:635 `\let\NAT@sort\z@`). No paper of the census.
+% oracle: pdflatex (twice), 0 `!`, the rows' text
+% status: RED on MAIN1817 and 0.8.0: "Cite [1], [1, 3], [1–3]."
+% row: page `Cite Able (2012), Baker and Car (2015); Able (2012), (Able, 2012; Baker and Car, 2014, 2015).`
+% row: page `Able (2012) Ann Able. First. Baker and Car (2014) Bob Baker`
+\documentclass[sor,jor]{revtex4-2}
+\begin{document}
+Cite \cite{a}, \cite{c,a}, \citep{a,b,c}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\bibitem[{Baker and Car(2015)}]{c} Bob Baker and Carl Car. Third.
+\end{thebibliography}
+\end{document}

@@ -1,0 +1,15 @@
+% REVTeX 4.0's `rmp` journal: author and year, the numbers a paper asks for afterwards compressed (rmp.rtx:195-196 sets
+% no `\NAT@cmprs`).
+% witness: 1004.2318, 1404.6466, 2308.00495, 1202.4637, cond-mat0309173; 1305.4807 (its own numbers)
+% oracle: pdflatex (twice), 0 `!`, the rows' text
+% status: RED on MAIN1817 and 0.8.0: "Cite [1], [1–3]; line 2. …"
+% row: page `Cite (Able, 2012), (Able, 2012; Baker and Car, 2014, 2015); line Baker and Car, 2014. Then [1–3].`
+\documentclass[rmp,twocolumn]{revtex4}
+\begin{document}
+Cite \cite{a}, \cite{a,b,c}; line \onlinecite{b}. \setcitestyle{numbers,square}Then \citep{a,b,c}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\bibitem[{Baker and Car(2015)}]{c} Bob Baker and Carl Car. Third.
+\end{thebibliography}
+\end{document}
