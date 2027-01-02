@@ -1,0 +1,25 @@
+% witness: 1210.3539 (`\newtheorem{lemma}[theorem]{Lemma}{..}{..}` in its llncs.cls: 3 Errors), 2112.11044 (`\spnewtheorem{lemma}[theorem]`: 4)
+% shape:   a paper's edited llncs.cls declares theorems by `\spnewtheorem` and `\newtheorem`, on another's counter, within one or
+%          on their own, a font too many after them (llncs.cls:1044-1046 names the forms)
+% oracle:  pdflatex 0 !: Theorem 1. Lemma 2 Claim 3. Lemma 4 Corollary 1. Definition 2 (n). Note 1. Remark 11. Fact 11 Example 1 Proof.
+% engines: rust=6 E (MAIN1814)
+% expect:  0 errors; each head with its number
+% status:  RED (MAIN1814) -> GREEN (BINDGAPS4B)
+% row:     errors 0
+% row:     page `Theorem 1. a Lemma 2 b Claim 3. c Lemma 4 d Corollary 1. e Definition 2 (n). f Note 1. g Remark 11. h Fact 11 i Example 1 j Proof. k`
+% folder:  llncs_edited
+\documentclass{llncs_edited/llncs}
+\begin{document}
+\section{S}
+\begin{theorem}a\end{theorem}
+\begin{lemma}b\end{lemma}
+\begin{claim}c\end{claim}
+\begin{lemma}d\end{lemma}
+\begin{corollary}e\end{corollary}
+\begin{definition}[n]f\end{definition}
+\begin{note}g\end{note}
+\begin{remark}h\end{remark}
+\begin{fact}i\end{fact}
+\begin{example}j\end{example}
+\begin{proof}k\end{proof}
+\end{document}

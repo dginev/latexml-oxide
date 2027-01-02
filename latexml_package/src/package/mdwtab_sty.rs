@@ -49,6 +49,8 @@ LoadDefinitions!({
   DefMacro!("\\NC@rewrite@T{}", r">{\tab@btext}#1<{\tab@etext}");
   // :737-764 `\vgap[<cols>]{<dim>}`, between rows: space, its rules cut in the columns named. Print only.
   def_macro_noop("\\vgap[]{}")?;
+  // :430-440 `{smarray}`: the array in script size (KNOWN_PERL_ERRORS #1777).
+  RawTeX!(r"\def\smarray{\lx@math@scriptsize\array}\let\endsmarray\endarray");
   // mdwtab.sty:418-423 `\array` → `\tab@array`, whose `\tab@left` for the `c`, `t` and `b` positions is
   // `\leavevmode\hbox\bgroup$\@arrayleft\vcenter\bgroup` (`\vtop`, `\vbox`; mdwtab.sty:505-529): the array enters
   // math itself, so in text it is a formula of its own without the kernel's "Missing $ inserted" for a `[c]` array

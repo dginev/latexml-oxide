@@ -1,0 +1,17 @@
+% witness: none in the census; the package's manual, mdwtab.pdf §1.10-1.12
+% oracle:  pdflatex (TL 2025) 0 `!`: a split display, two aligned rows numbered (1) and (2), two lines under the sum,
+%          `a = b` and `c = d` numbered (3) and (4), a bracketed matrix (mathenv.sty:107, :218-242, :351-372)
+% engines: rust MAIN1816 = 6 errors: {spliteqn*}, {eqlines}, {script} and \newmatrix undefined; `[rl]` is printed
+% expect:  0 errors, no `[rl]` in the text
+% status:  RED (row MATHENVALIGN)
+\documentclass{article}
+\usepackage{mathenv}
+\begin{document}
+\begin{spliteqn*} a+b \\ +c \end{spliteqn*}
+\begin{eqlines} a=b \\ c=d \end{eqlines}
+\[ \sum_{\begin{script} i<n\\ j<m \end{script}} z \]
+\begin{eqnarray}[rl] a & = b \\ c&=d \end{eqnarray}
+\newmatrix{bmatrix}{{\textstyle}{\textstyle}{\,}{[}{]}}
+\[ \begin{bmatrix} a & b \end{bmatrix} \]
+End.
+\end{document}

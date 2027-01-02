@@ -2984,16 +2984,18 @@ fn cluster_bib_revtex4_family_numeric_by_default() {
 }
 
 /// The `author-year` class option (revtex4-1.cls L6001, revtex4-2.cls L6022) is
-/// the option set that overrides the numeric default: `\documentclass[author-year]`
-/// must render author-year. Guards that the numeric preload is a DEFAULT the
-/// class option can still flip — not a hardcoded force-numbers. (`\setcitestyle`
-/// / `\bibpunct` overrides are verified against Perl separately.)
+/// the option set that overrides the numeric default where the society reads it:
+/// `\documentclass[aip,author-year]` must render author-year (aip4-1.rtx:615-636;
+/// without `aip` pdflatex prints numbers, aps4-1.rtx:450-452). Guards that the
+/// numeric preload is a DEFAULT the class option can still flip — not a hardcoded
+/// force-numbers. (`\setcitestyle` / `\bibpunct` overrides are verified against
+/// Perl separately.)
 #[test]
 fn cluster_bib_revtex4_author_year_option_is_honored() {
   let core = convert_to_xml("tests/cluster_regressions/revtex4_authoryear_cite.tex");
   assert!(
     core.contains(r#"citestyle="authoryear""#),
-    "\\documentclass[author-year]{{revtex4-1}} must render author-year:\n{core}"
+    "\\documentclass[aip,author-year]{{revtex4-1}} must render author-year:\n{core}"
   );
 }
 
@@ -3407,6 +3409,13 @@ fn cluster_bib_natbib_authoryear_keeps_the_style_s_order() {
   );
   // (a label natbib finds no names in is a number: `\NAT@force@numbers`; 2604.21752, 2605.09054)
   assert_eq!(cites(&x), vec!["1", "2", "3"], "{x}");
+  // (and says no year, so the entries do, as in the PDF; before, they had none: 2512.00205)
+  let years = latexml::util::test::xml_elements(&x, "text", &["class=\"ltx_bib_year\""]);
+  let years: Vec<String> = years
+    .iter()
+    .map(|year| latexml::util::test::markup_text(year))
+    .collect();
+  assert_eq!(years, vec!["(2021)", "(2019)", "(2020)"], "{x}");
 }
 
 /// biblatex's public formatting family (`\mkbibemph`, `\mkbibbold`, …) and its

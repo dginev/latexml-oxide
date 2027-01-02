@@ -1,0 +1,15 @@
+% AIP's last option stands, over the journal's own default (`jor`, aip4-2.rtx:695; the options run after the journal,
+% revtex4-2.cls:7671-7675): numbers. The PDF raises them, "1", "1–3"; ours are "[1]" (row REVTEXRAISEDMARKS).
+% oracle: pdflatex (twice), 0 `!`, numbers
+% status: RED on MAIN1817: "Cite Able (2012), (Able, 2012; Baker and Car, 2014, 2015)."
+% row: page `Cite [1], [1–3].`
+% row: page `[1] Ann Able. First. [2] Bob Baker`
+\documentclass[aip,jor,author-year,numerical]{revtex4-2}
+\begin{document}
+Cite \cite{a}, \citep{a,b,c}.
+\begin{thebibliography}{9}
+\bibitem[{Able(2012)}]{a} Ann Able. First.
+\bibitem[{Baker and Car(2014)}]{b} Bob Baker and Carl Car. Second.
+\bibitem[{Baker and Car(2015)}]{c} Bob Baker and Carl Car. Third.
+\end{thebibliography}
+\end{document}
