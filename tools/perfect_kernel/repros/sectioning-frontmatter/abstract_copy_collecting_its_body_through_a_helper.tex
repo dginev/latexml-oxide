@@ -1,0 +1,23 @@
+% mechanism: as `abstract_copy_collecting_its_body_keeps_the_paper.tex`, with amsmath's `\collect@body` (amsmath.sty:1412-1434) inside a
+%   helper macro, and after `\begin{document}`: the collector is known by what it reads, not by its name.
+% witness: 2405.19056 (its shape)
+% oracle:  pdflatex 0 `!`: "Abstract words here." "Body words."
+% engines: rust 0.8.0 and MAIN1820 2 Errors, the abstract and the body lost
+% status:  GREEN (TITLEFNMARKS)
+% row:     errors 0
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abstract words here.</p> </abstract>`
+% row:     has `Body words.`
+\documentclass{article}
+\usepackage{amsmath}
+\makeatletter
+\long\def\@setabs#1{\quotation#1\endquotation}
+\def\startabs{\small\collect@body\@setabs\ignorespaces}
+\renewenvironment{abstract}{\par\startabs\relax}{}
+\makeatother
+\begin{document}
+\title{On Nets}\author{Ann Lee}\maketitle
+\begin{abstract}
+Abstract words here.
+\end{abstract}
+Body words.
+\end{document}

@@ -1,0 +1,37 @@
+% mechanism: the mark a class's `\maketitle` leaves may hang on the paper's own fields: a `\thanks`, no author, an author, the count of
+%   title pages so far. It is read where the class's code runs with those fields, before the replay, which empties them.
+% oracle:  pdflatex 0 `!`: i ii, (a) (b), [1] [2], 4.1 4.2
+% engines: rust 0.8.0 and MAIN1826 1 2 in all four, no Error; the first version of TITLEFNMARKS 1 2, [1] [2], 1 2, 4.1 4.2
+% status:  GREEN (TITLEFNMARKS). The Warning is the title page check's: a later `\author` replaces the first one's.
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<note mark="i" role="footnote"`
+% row:     has `<note mark="ii" role="footnote"`
+% row:     has `<note mark="(a)" role="footnote"`
+% row:     has `<note mark="(b)" role="footnote"`
+% row:     has `<note mark="[1]" role="footnote"`
+% row:     has `<note mark="[2]" role="footnote"`
+% row:     has `<note mark="4.1" role="footnote"`
+% row:     has `<note mark="4.2" role="footnote"`
+\documentclass{article}
+\makeatletter
+\newcount\papers
+\renewcommand\maketitle{\par\global\advance\papers1
+  \begingroup\renewcommand\thefootnote{\fnsymbol{footnote}}\@maketitle\@thanks\endgroup
+  \ifcase\papers\or % 1: the paper has a \thanks
+    \ifx\@thanks\@empty\renewcommand\thefootnote{\Alph{footnote}}\else\renewcommand\thefootnote{\roman{footnote}}\fi
+  \or % 2: no author
+    \ifx\@author\@empty\renewcommand\thefootnote{(\alph{footnote})}\fi
+  \or % 3: an author, and nothing done without one
+    \ifx\@author\@empty\else\renewcommand\thefootnote{[\arabic{footnote}]}\fi
+  \else % 4: the count of title pages
+    \renewcommand\thefootnote{\the\papers.\arabic{footnote}}
+  \fi
+  \global\let\@thanks\@empty\setcounter{footnote}{0}}
+\makeatother
+\begin{document}
+{\title{On Nets\thanks{Thanks.}}\author{Ann Lee}\maketitle a\footnote{A} b\footnote{B}}
+{\title{On Nets}\author{}\maketitle a\footnote{C} b\footnote{D}}
+{\title{On Nets}\author{Ann Lee}\maketitle a\footnote{E} b\footnote{F}}
+{\title{On Nets}\author{Ann Lee}\maketitle a\footnote{G} b\footnote{H}}
+\end{document}
