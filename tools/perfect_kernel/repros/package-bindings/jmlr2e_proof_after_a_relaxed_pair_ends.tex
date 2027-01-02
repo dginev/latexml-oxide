@@ -1,0 +1,19 @@
+% mechanism: jmlr2e's `{proof}` is its own in both halves (`\newenvironment{proof}`, jmlr2e.sty:383-387), whatever the paper left
+%            of amsthm's: `\let\proof\relax\let\endproof\relax` before the load, which our borrowed amsthm answers.
+% witness: 1502.02536, 1604.06518 (14 proofs, 8 deep), 1709.06390
+% oracle:  pdflatex (with a paper's jmlr2e.sty beside it) 0 `!`: "Proof Body." box, "Proof [Opt.]Bodz." box, "Proof Bare." box
+% engines: rust MAIN1827 0 Errors, each proof inside the one before and no end mark; 0.8.0 the same proofs without `<proof>`
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     count 3 `<proof `
+% row:     count 3 `∎</text></p> </para> </proof>`
+\documentclass{article}
+\usepackage{amsthm}
+\let\proof\relax
+\let\endproof\relax
+\usepackage{jmlr2e}
+\begin{document}
+\begin{proof}Body.\end{proof}
+\begin{proof}[Opt.]Bodz.\end{proof}
+\proof Bare.\endproof
+\end{document}
