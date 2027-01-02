@@ -14,6 +14,11 @@ v0.8.2:
     paper; 1
   - BEAMERTEXTCOLOR — [binding] beamer's `\textcolor<1>{red}{word}` prints "1¿redword" with one Error: ours reads `[model]` only,
     where xcolor's `\textcolor` hands all that stands before the brace to `\color`; no paper known; 1
+  - XCUNDECLLOOP — [binding] a paper's `\color` that calls xcolor's internal `\XC@undeclaredcolor{model}{spec}` expands for ever, a
+    Fatal (pdflatex 0 errors): `xcolor_sty.rs` defines it by `\color[#1]{#2}`. Cure: `\lx@color` there, as `\@declaredcolor` and
+    `\@undeclaredcolor` have it now; no paper; 1
+  - COLORMONO — [binding] the option `monochrome` of color and xcolor is ignored, as in Perl: the page is coloured where pdflatex
+    prints black text and no grounds (xcolor.sty:156); papers not counted; 1
   - ADJBGREDIGEST — [binding] adjustbox's `bgcolor` turns its box back into source and digests it again, so each command the paper
     redefines is read anew (`\fcolorbox` with two arguments prints its colour; `\pagecolor` and `\color` are cured). One rule to
     try: the ground goes around the finished box; it may cure ADJBGCOLUMNCOLOR, ADJBGTIKZ and ADJBGFOOTNOTE too; no paper; 1
