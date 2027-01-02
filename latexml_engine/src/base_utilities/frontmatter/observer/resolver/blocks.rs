@@ -283,31 +283,20 @@ impl Resolver {
     };
     // the columns a team's name alone holds, an author the enumeration made ([`LISTED_GROUP`]: `\and R Core Team`)
     let mut team_columns: Vec<usize> = Vec::new();
-    // the columns of a line below boxes whose people hold an affiliation of their own, whatever its words
-    let mut schooled: Vec<usize> = Vec::new();
     let texts_once = std::cell::OnceCell::new();
-    // (whether line `n` is printed word for word under another name too, in a column another name opens or under another line
-    // of its own: no names row, 1603.09533's "Media Informatics and Multimedia Systems"; a line of one piece only with nothing
-    // under either, for two people may share a name)
+    // (whether line `n`, of two pieces or more, is printed word for word in another column too, under another name: no names
+    // row, 1603.09533's "Media Informatics and Multimedia Systems")
     let repeated = |n: usize| {
       let texts: &Vec<String> =
         texts_once.get_or_init(|| lines.iter().map(|l| events_text(&l.events)).collect());
-      let first = |n: usize| lines.iter().position(|l| l.column == lines[n].column);
-      let under = |n: usize| {
-        (n + 1..lines.len()).any(|k| lines[k].column == lines[n].column && !texts[k].is_empty())
+      let opens = |n: usize| lines.iter().position(|l| l.column == lines[n].column);
+      let under_another = |m: usize| match (opens(m), opens(n)) {
+        (Some(a), Some(b)) => m != a && n != b && texts[a] != texts[b],
+        _ => false,
       };
       let piece = |e: &&&Event| e.kind == EventKind::Name && !is_name_qualifier(&e.text);
-      let one_piece = lines[n].events.iter().filter(piece).count() < 2;
-      (0..lines.len()).any(|m| {
-        m != n
-          && texts[m] == texts[n]
-          && !(one_piece && (under(m) || under(n)))
-          && match (first(m), first(n)) {
-            (Some(a), Some(b)) if a != b => m != a && texts[a] != texts[b],
-            (Some(a), _) => m != a && texts[m - 1] != texts[n - 1],
-            _ => false,
-          }
-      })
+      lines[n].events.iter().filter(piece).count() >= 2
+        && (0..lines.len()).any(|m| texts[m] == texts[n] && under_another(m))
     };
     // (a lead-in line whose names are on the next line of its column, which their first creator prints before it — the
     // line offered to the next line, which gives it back as the row's affiliation unless it reads as names: `lead_in`)
@@ -338,12 +327,6 @@ impl Resolver {
         let every: Vec<usize> = (block_creators_start..self.out.creators.len())
           .filter(|&c| self.column[c].is_some_and(|(_, column)| column >= first))
           .collect();
-        if every
-          .iter()
-          .any(|&c| !self.out.creators[c].affiliations.is_empty())
-        {
-          schooled.push(line.column);
-        }
         run_above.push((line.column, every.clone()));
         row_above.push((line.column, every));
         answered_rows.push(line.column);
@@ -555,14 +538,13 @@ impl Resolver {
               .filter(|below| below.column == line.column)
               .map(|below| events_text(&below.events))
           };
-          // (a line below boxes starts a further author where their people hold an affiliation and any line stands under
-          // it, or where an address under it spells it; else it is the line of all of them: "Google Brain", 2601.12493)
+          // (a line below boxes may start a further author where any line comes after it, one of a box of places where an
+          // address under it spells it; else it is the line of all of them: "Google Brain", 2601.12493)
           let further = line.shared.is_some()
             && under_affiliation
-            && ((schooled.contains(&line.column) && below().any(|t| !t.is_empty()))
-              || below().any(|t| spells(&text, &t)));
+            && (!line.place && n + 1 < lines.len() || below().any(|t| spells(&text, &t)));
           // (a blank line above the first line below boxes, or a box of places, is evidence of a further author only)
-          let at_boxes = below_boxes.is_some() || line.shared == Some(line.column);
+          let at_boxes = below_boxes.is_some() || line.place;
           let unparted;
           let read_line = if line.after_blank && at_boxes && !further {
             unparted = Line {

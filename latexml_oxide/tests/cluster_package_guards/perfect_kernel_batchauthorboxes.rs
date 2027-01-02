@@ -95,8 +95,8 @@ fn wrong_rows(rows: &[Row]) -> String {
   wrong.join("\n")
 }
 
-/// Boxes below names are the names' places, whatever their words; a school between, or an address in a box that spells its
-/// first line, makes them people's (the last two rows).
+/// Boxes below names are the names' places, whatever their words; below a line of addresses or of a school they are read
+/// through, as without boxes; an address in each that spells its first line makes them people's (the last two rows).
 #[test]
 fn boxes_under_names() {
   let places: &[&str] = &[
@@ -152,6 +152,15 @@ fn boxes_under_names() {
         ],
       ],
     ),
+    // (a note is no line above the boxes)
+    (
+      "article",
+      r"\thanks{Equal work.}\begin{tabular}[t]{c}Ann Able\\ Univ X\end{tabular}\quad \begin{tabular}[t]{c}Bob Baker\\ Univ Y\end{tabular}",
+      &[&["Ann Able", "affiliation=Univ X"], &[
+        "Bob Baker",
+        "affiliation=Univ Y",
+      ]],
+    ),
     // (a lone box)
     (
       "article",
@@ -171,11 +180,29 @@ fn boxes_under_names() {
     ),
     (
       "article",
-      r"Ann Able\\ Univ X\\[1em] \begin{tabular}[t]{c}Bob Baker\\ Univ Y\end{tabular}\quad \begin{tabular}[t]{c}Carl Cole\\ Univ Z\end{tabular}",
+      r"Ann Able, Bob Baker\\ ann@x.edu, bob@y.edu\\ \begin{tabular}[t]{c}ETH Zurich\\ Switzerland\end{tabular}\quad \begin{tabular}[t]{c}Inria Paris\\ France\end{tabular}",
+      &[
+        &[
+          "Ann Able",
+          "email=ann@x.edu",
+          "affiliation=ETH Zurich Switzerland Inria Paris",
+          "affiliation=France",
+        ],
+        &[
+          "Bob Baker",
+          "email=bob@y.edu",
+          "affiliation=ETH Zurich Switzerland Inria Paris",
+          "affiliation=France",
+        ],
+      ],
+    ),
+    (
+      "article",
+      r"Ann Able\\ Univ X\\[1em] \begin{tabular}[t]{c}Bob Baker\\ bob@y.edu\end{tabular}\quad \begin{tabular}[t]{c}Carl Cole\\ carl@z.edu\end{tabular}",
       &[
         &["Ann Able", "affiliation=Univ X"],
-        &["Bob Baker", "affiliation=Univ Y"],
-        &["Carl Cole", "affiliation=Univ Z"],
+        &["Bob Baker", "email=bob@y.edu"],
+        &["Carl Cole", "email=carl@z.edu"],
       ],
     ),
     (
@@ -190,8 +217,8 @@ fn boxes_under_names() {
   assert!(wrong.is_empty(), "{wrong}");
 }
 
-/// A name below boxes whose people hold an affiliation is a further author over any line of its own (a department, a street, a
-/// school of any words) or an address that spells it; right below the boxes, one over nothing stays the line of all (last row).
+/// A name below boxes that reads as one in plain lines is a further author where any line comes after it (a department, a
+/// street, a school of any words, an `\and`); right below the boxes, one over nothing stays the line of all (last row).
 #[test]
 fn a_further_author_below_the_boxes() {
   let two = r"\begin{tabular}[t]{c}Ann Able\\ Univ X\end{tabular}\quad \begin{tabular}[t]{c}Bob Baker\\ Univ Y\end{tabular}\\ ";
@@ -259,6 +286,51 @@ fn a_further_author_below_the_boxes() {
         &["Bob Baker", "affiliation=KAIST"],
         &["Carl Cole", "affiliation=ETH Zurich"],
         &["Dan Drake", "affiliation=EPFL"],
+      ],
+    ),
+    // (an `\and` after him; below a school all share; over the same line again; below boxes of addresses alone)
+    ("llncs", &below(r"Carl Cole \and Dan Drake\\ Univ Z"), &[
+      ann,
+      bob,
+      carl,
+      &["Dan Drake", "affiliation=Univ Z"],
+    ]),
+    (
+      "article",
+      &below(r"\textbf{Carl Cole} \and \textbf{Dan Drake}\\ Univ W"),
+      &[ann, bob, &["Carl Cole"], &[
+        "Dan Drake",
+        "affiliation=Univ W",
+      ]],
+    ),
+    (
+      "article",
+      &below(r"\textbf{Carl Cole, Dan Drake}\\ Univ Z\\ \textbf{Carl Cole, Dan Drake}\\ Univ W"),
+      &[
+        ann,
+        bob,
+        carl,
+        &["Dan Drake", "affiliation=Univ Z"],
+        &["Carl Cole", "affiliation=Univ W"],
+        &["Dan Drake", "affiliation=Univ W"],
+      ],
+    ),
+    (
+      "article",
+      r"\begin{tabular}[t]{c}Ann Able\\ ann@x.edu\end{tabular}\quad \begin{tabular}[t]{c}Bob Baker\\ bob@y.edu\end{tabular}\\ Univ X\\ \textbf{Carl Cole}\\ Univ Z",
+      &[
+        &["Ann Able", "email=ann@x.edu", "affiliation=Univ X"],
+        &["Bob Baker", "email=bob@y.edu", "affiliation=Univ X"],
+        carl,
+      ],
+    ),
+    (
+      "article",
+      r"\begin{tabular}[t]{c}Ann Able\\ ann@x.edu\end{tabular}\quad \begin{tabular}[t]{c}Bob Baker\\ bob@y.edu\end{tabular}\\ \textbf{Carl Cole}\\ Univ Z",
+      &[
+        &["Ann Able", "email=ann@x.edu"],
+        &["Bob Baker", "email=bob@y.edu"],
+        carl,
       ],
     ),
     // (a blank line further down opens an author, as in plain lines)

@@ -2,49 +2,57 @@
 
 v0.8.1:
 
-  - LATERROWNAME — [frontmatter] (replaces the row of 2027-01-01-authorslost; names in later rows are authors now) of two people stacked
-    in ONE box the second is read as an affiliation of the first, and the address goes to the first (2512.08264: Shreya Aravind
-    Shastry under Kavitha Jayaram; `[Ann Able\\Bob Baker][Google Brain\\Mountain View]`, where 0.8.0 had Bob). In plain lines a
-    font of its own tells the second name; inside a table cell a change of font is no evidence (`resolver/labels.rs` `later_line_is_names`); 2
-  - AUTHANDREADER — [frontmatter] (replaces the row's text) the author reader reads boxes side by side or stacked as `\and` does; the
-    token pre-pass on a raw `\@author` (`split_side_by_side_tabulars`, pinned in `perfect_kernel_batche0`) can go once `\break`
-    between two boxes is a line there too (`author_gdef_break_between_tabulars_is_a_line`); 1
+  - LATERROWNAME — [frontmatter] (replaces the row of 2027-01-01-authorslost; names in later rows are authors now) of two people
+    stacked in ONE box the second is read as an affiliation of the first, and the address goes to the first (2512.08264: Shreya
+    Aravind Shastry under Kavitha Jayaram; `[Ann Able\\Bob Baker][Google Brain\\Mountain View]`, where 0.8.0 had Bob). In plain
+    lines a font of its own tells the second name; inside a table cell a change of font is no evidence (`resolver/labels.rs`
+    `later_line_is_names`); 2
+  - AUTHANDREADER — [frontmatter] (replaces the row's text) the author reader reads boxes side by side or stacked as `\and` does;
+    the token pre-pass on a raw `\@author` (`split_side_by_side_tabulars`, pinned in `perfect_kernel_batche0`) can go once
+    `\break` between two boxes is a line there too (`author_gdef_break_between_tabulars_is_a_line`); 1
+  - AUTHBOXMIDDLE — [frontmatter] (for the batch AUTHORGRIDS) boxes side by side below a line of addresses, a department or a
+    school are read through, as 0.8.0 does: the people above hold the lines of both boxes, run together ("ETH Zurich Switzerland
+    Inria Paris"), and people in the boxes are lost unless an address in each box spells its name. `Ann Able, Bob Baker\\
+    ann@x.edu\\ [ETH Zurich\\Switzerland][Inria Paris\\France]` (places) and `Ann Able\\ Univ X\\ [Bob Baker\\Univ Y][Carl
+    Cole\\Univ Z]` (people) differ in words alone. Boxes that open the block, or stand under boxes of people, stay columns
+    whatever they hold: `[ETH Zurich\\Switzerland][Inria Paris\\France]` is two authors. Files: E03, D13, A12, D05, D06 of
+    `scratch_KC_chk/gem/r18`, `p_pyr`, `p_pyr2` of `scratch_REV_AUTHORBOXES/h5`; 2
 
 v0.8.2:
 
-  - AUTHBOXDEPT — [frontmatter] below boxes side by side whose people hold an affiliation, a name-like line with a line under it is
-    read as a further author when it has a font of its own or a blank line before it, as before AUTHORBOXES: below
-    `[Ann Able\\Univ X][Bob Baker\\Univ Y]`, `\textit{Machine Learning}\\ University of Z` or `\textit{Google Brain}\\ Mountain
-    View` (plain, `Machine Learning\\ University of Z` is right). So is the lone box `[Computer Science\\MIT]` below people who have
-    addresses only. No paper seen among 551 with boxes of authors; 2
-  - AUTHFONTALONE — [frontmatter] a name alone below the boxes, set like the names above, is everyone's line:
-    `[\textbf{Ann Able}\\Univ X][\textbf{Bob Baker}\\Univ Y]\\ \textbf{Carl Cole}`, where 0.8.0 had the author. The events say that
-    a font changed and not which; cure: compare it with the names' font. The same with lines under him where the boxes hold
-    addresses only: `[Ann Able\\ann@x.edu][Bob Baker\\bob@y.edu]\\ \textbf{Carl Cole}\\ University of Z`. No paper known; 2
+  - AUTHBOXDEPT — [frontmatter] below boxes side by side, a name-like line with a line after it is read as a further author when
+    it has a font of its own or a blank line before it, as before AUTHORBOXES: below `[Ann Able\\Univ X][Bob Baker\\Univ Y]`,
+    `\textit{Machine Learning}\\ University of Z` or `\textit{Google Brain}\\ Mountain View` (plain, `Machine Learning\\
+    University of Z` is right). So is the lone box `[Computer Science\\MIT]` below people who have addresses only, and a box of a
+    company or a place beside people's. No paper seen among 551 with boxes of authors; 2
+  - AUTHFONTALONE — [frontmatter] a name alone below the boxes, set like the names above and the last line of the block, is
+    everyone's line: `[\textbf{Ann Able}\\Univ X][\textbf{Bob Baker}\\Univ Y]\\ \textbf{Carl Cole}`, where 0.8.0 had the author.
+    The events say that a font changed and not which; cure: compare it with the names' font. No paper known; 2
   - AUTHBOXUNDERTOWN — [frontmatter] people in boxes below an author whose last address line reads as a name are his affiliations:
     `Ann Able\\ Stanford University\\ Palo Alto\\ [Bob Baker\\Univ Y][Carl Cole\\Univ Z]`, 0.8.0 alike; 1
-  - AUTHDEPTAND — [frontmatter] a department of two name-like pieces printed once under a name is two authors:
-    `Ann Able\\ Electrical Engineering and Computer Science\\ MIT`, 0.8.0 alike (repeated under two names it is right); 2
-  - AUTHREPEATFONT — [frontmatter] a name-like line in a font of its own printed under two names over the same town is an author each
-    time: `\textbf{Ann Able}\\ Univ X\\ \textit{Media Systems}\\ Paris \and \textbf{Bob Baker}\\ Univ Y\\ \textit{Media
-    Systems}\\ Paris`, 0.8.0 alike; two people of one name look the same. No paper known; 1
-  - AUTHSOLEADDRESS — [frontmatter] an address no name spells, under the only author of an `\and` column or a box, goes to no one: the
-    candidates of an address line are all creators of the block so far, where FIDELITY_CHARTER section 4 says "the group's only
-    author". `\author{Ann Able\\Univ A \and Bob Baker\\Univ B\\q2@b.edu}`: `q2@b.edu` on a nameless creator; 2
-  - AUTHCOLUMNWORDS — [frontmatter] an `\and` column holding a date or a company's name makes an author of it:
-    `\author{Ann Able \and Bob Baker \and January 2024}`, `\and Google Brain`; a box beside a person does
-    the same ("Corresponding Author", "Equal Contribution", "Physical Review", "In Memoriam", "Key Words", "Personal Data"); found
-    by probe, no witness paper; 1
-  - AUTHLOCALDEF — [frontmatter] a macro defined inside `\author` loses its words where the block is cut into authors, with `\and` and
-    with boxes: `\author{Ann Able\\ \def\x{Foo}University of \x \and Bob Baker\\ Univ B}` gives "University of"; with `\gdef\x{Foo}`
-    before two boxes and `\x` below them the whole block's text stands in an affiliation. Counted Warnings; no witness paper; 2
-  - AUTHBOXREST — [frontmatter] rows of boxes still read as before, or written whole: a box opens with a name `reads_as_names` refuses
-    ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"; "Abdullah al-Rashid"; a Chinese or Korean name of
-    one word); an address holds a box (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459), the whole block then one
-    creator's name; acmart's `\author` with boxes in the cells of a table (one creator, no
-    Warning); the school below the boxes is a box of two lines set by the people's own
-    command; text beside a box on its line; lines parted by `\endgraf`, which the
-    observer reads as nothing, glue their words ("Ann AbleUniversity"); 2
+  - AUTHDEPTAND — [frontmatter] a department of two name-like pieces printed once under a name is two authors: `Ann Able\\
+    Electrical Engineering and Computer Science\\ MIT`, 0.8.0 alike (repeated under two names it is right); 2
+  - AUTHREPEATFONT — [frontmatter] a name-like line of one piece in a font of its own, printed under two names, is an author each
+    time, and one of two pieces printed twice in one column makes two each time: `\textbf{Ann Able}\\ Univ X\\ \textit{Santa
+    Barbara} \and \textbf{Bob Baker}\\ Univ Y\\ \textit{Santa Barbara}`, 0.8.0 alike; two people of one name look the same. No
+    paper known; 1
+  - AUTHSOLEADDRESS — [frontmatter] an address no name spells, under the only author of an `\and` column or a box, goes to no one:
+    the candidates of an address line are all creators of the block so far, where FIDELITY_CHARTER section 4 says "the group's
+    only author". `\author{Ann Able\\Univ A \and Bob Baker\\Univ B\\q2@b.edu}`: `q2@b.edu` on a nameless creator; 2
+  - AUTHCOLUMNWORDS — [frontmatter] an `\and` column holding a date or a company's name makes an author of it: `\author{Ann Able
+    \and Bob Baker \and January 2024}`, `\and Google Brain`; a box beside a person does the same ("Corresponding Author", "Equal
+    Contribution", "Physical Review", "In Memoriam", "Key Words", "Personal Data"); found by probe, no witness paper; 1
+  - AUTHLOCALDEF — [frontmatter] a macro defined inside `\author` loses its words where the block is cut into authors, with `\and`
+    and with boxes: `\author{Ann Able\\ \def\x{Foo}University of \x \and Bob Baker\\ Univ B}` gives "University of"; with
+    `\gdef\x{Foo}` before two boxes and `\x` below them the whole block's text stands in an affiliation. Counted Warnings; no
+    witness paper; 2
+  - AUTHBOXREST — [frontmatter] rows of boxes still read as before, or written whole: a box opens with a name `reads_as_names`
+    refuses ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"; "Abdullah al-Rashid"; a Chinese or Korean
+    name of one word); an address holds a box (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459), the whole block then one
+    creator's name; acmart's `\author` with boxes in the cells of a table (one creator, no Warning); the school below the boxes is
+    a box of two lines set by the people's own command; text beside a box on its line; in llncs an `\and` between a line below the
+    boxes and a further author (`[Ann Able\\Univ X][Bob Baker\\Univ Y]\\ Carl Cole\\ Univ Z \and Dan Davis\\ Univ W`: no Dan
+    Davis); lines parted by `\endgraf`, which the observer reads as nothing, glue their words ("Ann AbleUniversity"); 2
 
 ## Closes
 

@@ -1,15 +1,15 @@
-% mechanism: a line of two pieces, or of one with nothing under it, printed word for word under two names is no row of names, in
-%            boxes and with `\and`; a name over lines of its own is an author each time (two people named Wei Wang)
+% mechanism: a line of two pieces printed word for word under two names is no row of names; one name is an author each time
+%            (two people named Wei Wang, or Ivy Ito as the last line of two columns)
 % witness: 1603.09533
 % oracle:  pdflatex (TL 2025) 0 errors
-% engines: 0.8.0 and MAIN1826 "Electrical Engineering" and "Computer Science" authors, and "Media Systems"; AUTHORBOXESr1 no Wei Wang, "Computer Science" twice
+% engines: 0.8.0 and MAIN1826 "Electrical Engineering" and "Computer Science" authors; AUTHORBOXESr1 no Wei Wang, "Computer Science" twice; AUTHORBOXESr2 no Ivy Ito
 % expect:  authors Ann Able | Bob Baker | Carl Cole | Dan Drake | Eve Eden, the last three with Univ Z | Fay Finn | Wei Wang |
-%          Wei Wang | Gus Gray | Hal Hill
+%          Wei Wang | Gus Gray | Ivy Ito | Hal Hill | Ivy Ito
 % status:  GREEN
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     count 10 `<creator `
+% row:     count 12 `<creator `
 % row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Electrical Engineering and Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">MIT</contact> </creator>`
 % row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Electrical Engineering and Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">MIT</contact> </creator>`
 % row:     has `<personname>Carl Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Z</contact> </creator>`
@@ -18,15 +18,16 @@
 % row:     has `<personname>Fay Finn</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ V</contact> </creator>`
 % row:     has `<personname>Wei Wang</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ U</contact> </creator>`
 % row:     has `<personname>Wei Wang</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ W</contact> </creator>`
-% row:     has `<personname>Gus Gray</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ P</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id1">Media Systems</text></contact> </creator>`
-% row:     has `<personname>Hal Hill</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Q</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation"><text font="italic" xml:id="id2">Media Systems</text></contact> </creator>`
+% row:     has `<personname>Gus Gray</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ P</contact> </creator>`
+% row:     has `<personname>Hal Hill</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Q</contact> </creator>`
+% row:     count 2 `<personname>Ivy Ito</personname> </creator>`
 \documentclass{article}
 \title{T}
 \author{\begin{tabular}[t]{c}Ann Able\\ Electrical Engineering and Computer Science\\ MIT\end{tabular}\quad
 \begin{tabular}[t]{c}Bob Baker\\ Electrical Engineering and Computer Science\\ MIT\end{tabular}
 \and Carl Cole\\ Dan Drake, Eve Eden\\ Univ Z
 \and \textbf{Fay Finn}\\ Univ V\\ \textbf{Wei Wang}\\ Computer Science\\ Univ U\\ \textbf{Wei Wang}\\ Computer Science\\ Univ W
-\and Gus Gray\\ Univ P\\ \textit{Media Systems} \and Hal Hill\\ Univ Q\\ \textit{Media Systems}}
+\and Gus Gray\\ Univ P\\ \textbf{Ivy Ito} \and Hal Hill\\ Univ Q\\ \textbf{Ivy Ito}}
 \date{}
 \begin{document}
 \maketitle
