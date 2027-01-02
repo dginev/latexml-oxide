@@ -764,7 +764,9 @@ pub fn read_raw(spec: &RawRead) -> Result<bool> {
 
 #[cfg(test)]
 mod tests {
-  use super::{class_code, class_code_contains, class_code_lets, class_text_loads};
+  use super::{
+    class_code, class_code_contains, class_code_label, class_code_lets, class_text_loads,
+  };
 
   /// A copy with classic Mac line ends (2609.04047's sn-jnl.cls) is code line by line, as TeX reads it: a comment ends
   /// at its carriage return, and the code after it is found (batch 79b).
