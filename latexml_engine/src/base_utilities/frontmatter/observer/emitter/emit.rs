@@ -13,7 +13,10 @@ use std::{
   rc::Rc,
 };
 
-use latexml_core::document::tag::RawFrontmatter;
+use latexml_core::{
+  definition::origin::DefinitionOrigin, document::tag::RawFrontmatter, token::TOKEN_ENDCSNAME,
+};
+use rustc_hash::FxHashSet;
 
 use super::{
   address_cut::{
@@ -3656,20 +3659,25 @@ fn kept_breaks(piece: &[Event]) -> Vec<usize> {
 /// `\instref`, 2606.12100), where apart it erred undefined. Each is followed by `\lx@title@cell@declared{<flush>:<creator>}`,
 /// the one name its cell of the `\@author` tabular holds (`<flush>:-` for none, a line's; `<flush>:` for several): a
 /// `\thefootnote` it sets holds in that name's field alone (`latex_constructs::title_cell_declared`); the names so keyed go
-/// in `keyed`. A call that runs where the emitter writes it is not replayed ([`runs_in_place`]).
+/// in `keyed`. A call left to run where the emitter writes it is not replayed ([`calls_in_place`]).
 fn declarations(
   by_block: &BTreeMap<usize, Vec<usize>>,
   name_runs: &BTreeMap<usize, Vec<(usize, usize)>>,
+  names: &BTreeMap<usize, (Option<Vec<Token>>, Vec<Token>)>,
   steps: &Steps,
   keyed: &mut BTreeSet<usize>,
 ) -> Vec<Token> {
   let flush = lookup_int(FRONTMATTER_FLUSHES);
   with_ledger(|ledger| {
+    let blocks: Vec<(usize, &AuthorBlock, &[usize])> = (by_block.iter())
+      .filter_map(|(&index, members)| match ledger.entries().get(index) {
+        Some(Entry::Author(block)) => Some((index, block.as_ref(), members.as_slice())),
+        _ => None,
+      })
+      .collect();
+    let in_place = calls_in_place(&blocks, names, steps);
     let mut out = Vec::new();
-    for (&index, members) in by_block {
-      let Some(Entry::Author(block)) = ledger.entries().get(index) else {
-        continue;
-      };
+    for (index, block, members) in blocks {
       let Outcome::Events { events, declarations, .. } = &block.outcome else {
         continue;
       };
@@ -3703,21 +3711,6 @@ fn declarations(
           })
           .collect()
       };
-      // (a call run where the emitter writes it: in a name's run, or as the step of a mark no name writes)
-      let written = |(from, to): (usize, usize), call: &[Token]| {
-        members.iter().any(|i| {
-          name_runs
-            .get(i)
-            .is_some_and(|runs| runs.iter().any(|&(s, t)| s <= from && to <= t))
-            || [false, true]
-              .iter()
-              .filter_map(|&after| steps.get(&(*i, after)))
-              .flatten()
-              .any(|(at, step)| {
-                *at == from && step.windows(call.len().max(1)).any(|run| run == call)
-              })
-        })
-      };
       let spanned: Vec<&Event> = declarations.iter().filter(|e| e.span.is_some()).collect();
       for (event, span) in spanned
         .into_iter()
@@ -3728,8 +3721,7 @@ fn declarations(
         };
         if event
           .span
-          .and_then(|(start, end)| Some((at(start)?, at(end)?)))
-          .is_some_and(|call| written(call, span) && runs_in_place(block, event, call))
+          .is_some_and(|call| in_place.contains(&(index, call)))
         {
           DebugFeature!(
             "frontmatter",
@@ -3759,43 +3751,107 @@ fn declarations(
   })
 }
 
-/// Whether `declaration`, whose call at `from..to` of `block` the emitter writes too, is left to run there, once, as TeX runs it
-/// (pro12.cls:355's `\adress`, a mark and an `\xdef`: 1111.4919, 1710.04997, 1711.08053, 1802.01778): a global one, or one that
-/// prints and that no later token of its cell reads. One of `\thefootnote` stays ahead, its cell's ([`TITLE_CELL_DECLARED`]).
-fn runs_in_place(block: &AuthorBlock, declaration: &Event, (from, to): (usize, usize)) -> bool {
+/// What the declaration `event` defines.
+fn definees(event: &Event) -> Vec<SymStr> {
+  (event.label.as_deref().unwrap_or_default().split(' '))
+    .filter(|key| !key.is_empty())
+    .map(pin)
+    .collect()
+}
+
+/// The declarations of `blocks` left to run where the emitter writes their calls, once (1111.4919, 1710.04997, 1711.08053,
+/// 1802.01778): from the first global or printing one on, all of them, or none where one can't stay ([`runs_in_place`]). The
+/// title page runs the calls from left to right (latex.ltx's `\@author`): one run ahead alone passed those before it (1901.08787).
+fn calls_in_place(
+  blocks: &[(usize, &AuthorBlock, &[usize])],
+  names: &BTreeMap<usize, (Option<Vec<Token>>, Vec<Token>)>,
+  steps: &Steps,
+) -> BTreeSet<(usize, (u16, u16))> {
+  let mut stay = BTreeSet::new();
+  for &(index, block, members) in blocks {
+    let Outcome::Events { events, declarations, .. } = &block.outcome else {
+      continue;
+    };
+    let span_at = |e: &Event| {
+      let at = |p: u16| usize::from(p).checked_sub(block.range.0);
+      e.span.and_then(|(s, t)| Some((at(s)?, at(t)?)))
+    };
+    // (the names' tokens and the steps of the marks no name writes hold it as often as the block does: a name printed with a
+    // mark of its own call is written twice, `\def\nm#1{#1\footnotemark…}`)
+    let written: Vec<&[Token]> = (members.iter())
+      .flat_map(|&i| {
+        let name = names.get(&i).and_then(|(name, _)| name.as_deref());
+        let beside = [false, true].map(|after| steps.get(&(i, after)));
+        name
+          .into_iter()
+          .chain((beside.into_iter().flatten().flatten()).map(|(_, step)| step.as_slice()))
+      })
+      .collect();
+    let block_tokens = block.read_tokens().unlist_ref();
+    let held = |tokens: &[Token], call: &[Token]| {
+      tokens
+        .windows(call.len().max(1))
+        .filter(|run| *run == call)
+        .count()
+    };
+    let written_once = |call: &[Token]| {
+      written
+        .iter()
+        .map(|tokens| held(tokens, call))
+        .sum::<usize>()
+        == held(block_tokens, call)
+    };
+    // (a mark or a note its cover joins, or a name of its own: the `\small` a name's run opens with prints none)
+    let prints = |(from, to): (usize, usize)| {
+      events.iter().any(|e| {
+        span_at(e).is_some_and(|(s, t)| match e.kind {
+          EventKind::Name => from <= s && t <= to,
+          EventKind::Mark | EventKind::Note | EventKind::Contact => s < to && from < t,
+          _ => false,
+        })
+      })
+    };
+    let spanned: Vec<&Event> = declarations.iter().filter(|e| e.span.is_some()).collect();
+    for (event, cut) in spanned
+      .into_iter()
+      .zip(declaration_cuts(block, declarations))
+    {
+      let (Some(cut), Some(span), Some(call)) = (cut, event.span, span_at(event)) else {
+        continue;
+      };
+      let acts = event.role.as_deref() == Some("global") || prints(call);
+      // (before them all it runs ahead in its place)
+      if !acts && stay.is_empty() {
+        continue;
+      }
+      if !written_once(cut) || !runs_in_place(block, event, call.1) {
+        return BTreeSet::new();
+      }
+      stay.insert((index, span));
+    }
+  }
+  stay
+}
+
+/// Whether `declaration`, whose call ends at `to` of `block`, may run there alone: a global one, or one no later token of its
+/// cell reads, which a name's run ends. One of `\thefootnote` runs ahead, its cell's ([`TITLE_CELL_DECLARED`]).
+fn runs_in_place(block: &AuthorBlock, declaration: &Event, to: usize) -> bool {
   let Outcome::Events { events, declarations, .. } = &block.outcome else {
     return false;
   };
-  let defined = |e: &Event| -> Vec<SymStr> {
-    (e.label.as_deref().unwrap_or_default().split(' '))
-      .filter(|key| !key.is_empty())
-      .map(pin)
-      .collect()
-  };
-  let mut definees = defined(declaration);
-  if definees.contains(&pin!("\\thefootnote")) {
+  let mut defined = definees(declaration);
+  if defined.contains(&pin!("\\thefootnote")) {
     return false;
   }
   if declaration.role.as_deref() == Some("global") {
     return true;
   }
   // (`\protected@xdef` sets and restores it: latex.ltx)
-  definees.retain(|&key| key != pin!("\\protect"));
+  defined.retain(|&key| key != pin!("\\protect"));
   let span_at = |e: &Event| {
     let at = |p: u16| usize::from(p).checked_sub(block.range.0);
     e.span.and_then(|(s, t)| Some((at(s)?, at(t)?)))
   };
-  // (a mark or a note its cover joins, or a name of its own: the `\small` a name's run opens with prints none)
-  let prints = events.iter().any(|e| {
-    span_at(e).is_some_and(|(s, t)| match e.kind {
-      EventKind::Name => from <= s && t <= to,
-      EventKind::Mark | EventKind::Note | EventKind::Contact => s < to && from < t,
-      _ => false,
-    })
-  });
-  if !prints {
-    return false;
-  }
   let tokens = block.read_tokens().unlist_ref();
   let end = (events.iter())
     .filter(|e| e.nest == 0 && matches!(e.kind, EventKind::Sep(SepKind::And(_))))
@@ -3806,7 +3862,7 @@ fn runs_in_place(block: &AuthorBlock, declaration: &Event, (from, to): (usize, u
   // (a later call that defines one of them itself reads the earlier one's only in its arguments)
   let mut own: BTreeSet<usize> = BTreeSet::new();
   for (s, t) in (declarations.iter())
-    .filter(|e| defined(e).iter().any(|key| definees.contains(key)))
+    .filter(|e| definees(e).iter().any(|key| defined.contains(key)))
     .filter_map(span_at)
   {
     let mut depth = 0i32;
@@ -3818,13 +3874,33 @@ fn runs_in_place(block: &AuthorBlock, declaration: &Event, (from, to): (usize, u
       }
     }
   }
-  let later: Vec<Token> = (tokens.iter().enumerate())
+  let mut later: Vec<Token> = (tokens.iter().enumerate())
     .take(end)
     .skip(to)
     .filter(|(i, _)| !own.contains(i))
     .map(|(_, t)| *t)
     .collect();
-  !reads_definition(&later, &definees)
+  // (a reader may stand macros deep in the document's own, or spell the name: any `\csname…\endcsname` may)
+  let (mut seen, mut next) = (FxHashSet::default(), 0);
+  while let Some(&token) = later.get(next) {
+    next += 1;
+    if token == *TOKEN_ENDCSNAME {
+      return false;
+    }
+    if token.get_catcode().is_active_or_cs()
+      && seen.insert(token.text)
+      && let Some(Stored::Expandable(d)) = lookup_meaning(&token)
+      && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
+    {
+      let body = body.unlist_ref();
+      if d.made_in_own_file || d.get_origin() == DefinitionOrigin::Document {
+        later.extend_from_slice(body);
+      } else if body.contains(&TOKEN_ENDCSNAME) {
+        return false;
+      }
+    }
+  }
+  !reads_definition(&later, &defined)
 }
 
 /// Each declaration of `block` cut from the tokens its events were read from (AUT1's unfolded names, 2605.24599); `None` for
@@ -6878,7 +6954,7 @@ pub(in crate::base_utilities) fn emit_commands(commands: &mut Vec<RawFrontmatter
   let entry =
     |tag: &str, tokens: Vec<Token>| (tag.to_string(), TagAttrs::default(), Tokens::new(tokens));
   let mut keyed: BTreeSet<usize> = BTreeSet::new();
-  let decls = declarations(&by_block, &name_runs, &steps, &mut keyed);
+  let decls = declarations(&by_block, &name_runs, &names, &steps, &mut keyed);
   if !decls.is_empty() {
     out.push(entry("ltx:emit", decls));
   }

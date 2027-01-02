@@ -1,0 +1,20 @@
+% Two of the store's calls at the end of an affiliation line: one mark's step runs both, each once.
+% oracle:  pdflatex 0 errors, Baker∗, "Univ One†‡", [1]Xb; [2]Xl; [3]Xm;
+% engines: MAIN080, MAIN1827 the three twice, Baker §; 1 Warning (the line's marks are not shown, as before)
+% status:  RED (MAIN1827) -> GREEN for the texts and Baker's mark
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `st=[1]Xb; [2]Xl; [3]Xm; end`
+% row:     has `<personname>Bob Baker</personname> <note mark="*" role="footnotemark"`
+\documentclass{article}
+\makeatletter
+\def\st{}
+\def\mk#1{\footnotemark\xdef\st{\st[\the\c@footnote]#1; }}
+\makeatother
+\begin{document}
+\title{T}
+\author{Ann Able, Bob Baker\mk{Xb}\\ Univ One\mk{Xl}\mk{Xm}}
+\maketitle
+st=\st end
+\end{document}

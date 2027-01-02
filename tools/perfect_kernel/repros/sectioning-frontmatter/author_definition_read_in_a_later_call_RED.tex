@@ -1,13 +1,9 @@
-% A call that defines locally what a later call's argument reads keeps its run ahead of the names, inside a group too: left
-%          to its own name alone, \lastm is undefined on Baker (1 Error, "As \lastm").
+% A call that defines locally what a later call's argument reads: the calls of the block all run ahead of the names and again
+%          at them, since this one's definition ends with its name's run (left there alone, "As \lastm" is undefined on Baker).
 % oracle:  pdflatex 0 errors, Able∗, Baker† "As 1, …", Cole‡, each address once
-% engines: MAIN1826 "As 3, …", each address twice; now Able's alone twice
-% status:  RED (MAIN1826) -> GREEN for what Baker and Cole read (Able's second note: the run ahead)
+% engines: MAIN080, MAIN1827 and now Able§, Baker¶ "As 3, …", each address twice, 0 Errors
+% status:  RED, no paper known: the definition must outlive its name's run before its call can run once
 % preload: ar5iv.sty
-% row:     errors 0
-% row:     warnings 0
-% row:     count 1 `As 1, Zebraword1 University`
-% row:     count 1 `Zebraword2 University`
 \documentclass{article}
 \makeatletter
 \def\adress#1{\footnotemark
