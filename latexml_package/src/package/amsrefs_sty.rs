@@ -70,7 +70,8 @@ LoadDefinitions!({
   // and builds the `<ltx:bibentry>` XML.
   DefMacro!("\\bib{}{}{}", sub[args] {
     use latexml_engine::bibtex::{
-      AMSREFS_PROBLEM, BibEntry, amsrefs_name_as_bibtex, parse_amsrefs_keyvals, register_entry,
+      AMSREFS_AUX, AMSREFS_PROBLEM, BibEntry, NAME_INVERTED, amsrefs_name_as_bibtex, amsrefs_name_is_inverted,
+      parse_amsrefs_keyvals, register_entry,
     };
     let key = if args[0].is_some() { args[0].to_string() } else { String::new() };
     let entry_type = if args[1].is_some() { args[1].to_string() } else { String::new() };
@@ -84,14 +85,17 @@ LoadDefinitions!({
     } else { String::new() };
     let mut entry = BibEntry::new(key.clone(), entry_type);
     let mut problems: Vec<String> = Vec::new();
+    let mut name: Option<String> = None;
     for (field, value) in parse_amsrefs_keyvals(&raw_kv) {
-      if field != AMSREFS_PROBLEM {
+      if field == AMSREFS_AUX {
+        if name.take().is_some_and(|name| amsrefs_name_is_inverted(&name, &value)) {
+          entry.add_raw_field(NAME_INVERTED, "yes");
+        }
+      } else if field != AMSREFS_PROBLEM {
         // the keys of names (amsrefs.sty:223-225)
-        let value = match field.as_str() {
-          "author" | "editor" | "translator" => amsrefs_name_as_bibtex(&value).unwrap_or(value),
-          _ => value,
-        };
-        entry.add_raw_field(field, value);
+        name = matches!(field.as_str(), "author" | "editor" | "translator").then(|| value.clone());
+        let in_order = name.as_deref().and_then(amsrefs_name_as_bibtex);
+        entry.add_raw_field(field, in_order.unwrap_or(value));
       } else if !problems.contains(&value) {
         problems.push(value);
       }

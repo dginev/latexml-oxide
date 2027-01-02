@@ -1815,6 +1815,8 @@ pub fn process_identifier(s: &str) -> String { s.trim().to_string() }
 /// The auxiliary properties of the amsrefs value before it (`author={…}*{inverted={yes}}`), as [`parse_amsrefs_keyvals`]
 /// returns them. A name with `_` is no field: `pretty_print` and `\bibentry@create` pass it by.
 pub const AMSREFS_AUX: &str = "_aux";
+/// Behind a field that holds a name: the surname is printed first ([`amsrefs_name_is_inverted`]).
+pub const NAME_INVERTED: &str = "_inverted";
 /// What rkeyval calls an error in an entry, as [`parse_amsrefs_keyvals`] returns it, for the caller to report.
 pub const AMSREFS_PROBLEM: &str = "_problem";
 
@@ -1981,6 +1983,20 @@ pub fn amsrefs_name_as_bibtex(name: &str) -> Option<String> {
   }
 }
 
+/// Do the auxiliary properties of an amsrefs name print its surname first? `inverted` must be exactly `yes`, the last one
+/// given (amsrefs.sty:2480-2490; `Yes` in 1310.3771), and the name have a given part.
+pub fn amsrefs_name_is_inverted(name: &str, aux: &str) -> bool {
+  let inverted = parse_amsrefs_keyvals(aux)
+    .into_iter()
+    .rfind(|(key, value)| key == "inverted" && !is_blank_field(value));
+  let mut cur = CharCursor::new(name);
+  skip_balanced(&mut cur, |c| c == ',');
+  cur.next(); // the comma
+  let start = cur.pos();
+  skip_balanced(&mut cur, |c| c == ',');
+  inverted.is_some_and(|(_, value)| value == "yes") && !is_blank_field(cur.slice_from(start))
+}
+
 /// Is a part of a name a word of generation: `Jr.`, `Sr.` or a roman numeral (`V.` with its dot is an initial)?
 fn is_generation(part: &str) -> bool {
   let word = part.trim_matches(|c| matches!(c, ' ' | '~' | '{' | '}'));
@@ -2072,8 +2088,19 @@ LoadDefinitions!({
   // Perl L266-267.
   DefConstructor!(
     "\\bib@@@name{}{}",
-    "<ltx:bib-name role='#1'>#2</ltx:bib-name>"
+    "<ltx:bib-name role='#1' class='#class'>#2</ltx:bib-name>",
+    properties => sub[_args] {
+      Ok(if lookup_bool(NAME_INVERTED) {
+        stored_map!("class" => "ltx_bib_inverted")
+      } else {
+        SymHashMap::default()
+      })
+    }
   );
+  // amsrefs `inverted={yes}`, for the names of one field: `\bibentry@create` sets it inside a group.
+  DefPrimitive!("\\lx@bib@names@inverted", {
+    AssignValue!(NAME_INVERTED => true);
+  });
 
   // \bib@@@names{} — wrapper that turns multi-name tokens into one
   // Whatsit. Perl L270.
@@ -3097,8 +3124,9 @@ LoadDefinitions!({
     let mut fields: Vec<(&str, String)> = Vec::new();
 
     // Dispatch each field via the most specific handler. Perl L147-157.
-    for (field, value) in entry.raw_fields.iter() {
+    for (at, (field, value)) in entry.raw_fields.iter().enumerate() {
       if field.starts_with('_') { continue; }  // internal fields
+      let inverted = entry.raw_fields.get(at + 1).is_some_and(|(next, _)| next == NAME_INVERTED);
       let candidates = [
         format!("\\bib@field@{}@{}", resolved_type, field),
         if origtype != resolved_type { format!("\\bib@field@{}@{}", origtype, field) } else { String::new() },
@@ -3124,7 +3152,11 @@ LoadDefinitions!({
       match handler {
         Some((h, def)) => {
           let v = bib_field_source(&key, field, value, &def)?;
-          fields.push((field, format!("\\csname {}\\endcsname{{{}}}", &h[1..], v)));
+          let mut line = format!("\\csname {}\\endcsname{{{}}}", &h[1..], v);
+          if inverted {
+            line = format!("\\begingroup\\csname lx@bib@names@inverted\\endcsname{line}\\endgroup");
+          }
+          fields.push((field, line));
         },
         None if is_blank => {},
         None => {

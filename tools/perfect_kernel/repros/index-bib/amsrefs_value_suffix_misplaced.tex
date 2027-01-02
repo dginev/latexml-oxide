@@ -2,7 +2,7 @@
 % oracle:  pdflatex 9 errors (3 an entry), the three references printed whole: a blank, a line end or another suffix before
 %          the `*` makes it "Invalid key name character", and its group is passed by
 % engines: rust MAIN1826 = 9 errors, titles lost; 0.8.0 = 0
-% expect:  one Error an entry; every field kept
+% expect:  one Error an entry; every field kept; only the first of two suffixes applies
 % status:  CONTROL (RED -> GREEN by its rows, CASCADE2)
 % requires: amsrefs.sty
 % row:     errors 3
@@ -16,7 +16,8 @@
 % row:     has `<bib-title>Jour twice</bib-title>`
 % row:     count 3 `<surname>Li</surname>`
 % row:     lacks `<bib-data role="*`
-% row:     lacks `inverted`
+% row:     count 1 `ltx_bib_inverted`
+% row:     lacks `inverted=`
 \documentclass{article}
 \usepackage[english]{babel}
 \usepackage{amsrefs}

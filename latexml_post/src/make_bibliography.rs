@@ -4289,6 +4289,13 @@ fn do_name_node(namenode: &Node) -> String {
   };
   let given = first_text("ltx:givenname");
   let surname = first_text("ltx:surname").unwrap_or_default();
+  // amsrefs `inverted={yes}` prints surname, blank, given (amsrefs.sty:2449-2452 `nameBE`).
+  let is_inverted = namenode
+    .get_attribute("class")
+    .is_some_and(|class| class.split_whitespace().any(|c| c == "ltx_bib_inverted"));
+  if is_inverted {
+    return format!("{surname} {}", do_name(given.as_deref(), "").trim_end());
+  }
   do_name(given.as_deref(), &surname)
 }
 
