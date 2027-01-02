@@ -606,8 +606,10 @@ LoadDefinitions!({
   def_macro_noop("\\ttl@strut")?;
   DefMacro!("\\ttl@calc{}{}", "#1{#2}");
   // :746, :1172: `\nostruts` leaves out the struts, which set nothing here. A stub, as TeX has it in a heading only: a
-  // document's `\newcommand` of it stands (2404.13450, 2407.17528).
-  with_origin(DefinitionOrigin::Stub, || def_macro_noop("\\nostruts"))?;
+  // document's `\newcommand` of it, before or after the load, stands (2404.13450, 2407.17528).
+  if !is_defined("\\nostruts") {
+    with_origin(DefinitionOrigin::Stub, || def_macro_noop("\\nostruts"))?;
+  }
   // :244-245, and what stands in for `\@startsection` in a title: the heading's title stays as text.
   DefMacro!("\\ttl@nest@error", "\\PackageError{titlesec}{Nested titles}{Titles must not be nested}");
   DefMacro!("\\lx@titlesec@nested{}{}{}{}{}{} OptionalMatch:* []", "\\ttl@nest@error");
