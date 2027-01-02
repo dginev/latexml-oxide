@@ -81,7 +81,10 @@ LoadDefinitions!({
   mark_loaded("thm-patch.sty");
   // thm-patch.sty:66-67, at its load: the `\newtheorem` in force then (the kernel's, amsthm's, ntheorem's), which this
   // binding keeps native (witness 2110.06326, whose prelude.sty calls it; Perl's binding lacks it too, KPE #1392).
-  RawTeX!(r"\let\thmt@original@newtheorem\newtheorem \let\thmt@theoremdefiner\thmt@original@newtheorem");
+  // It runs no predefinition, so it keeps no `\thmt@original@<env>` and does not expand the theorem's name.
+  RawTeX!(r"\let\lx@thmt@original@newtheorem\newtheorem
+\def\thmt@original@newtheorem{\def\lx@thmt@keep@original{\let\lx@thmt@keep@original\lx@thmt@keep@@original}%
+  \lx@thmt@original@newtheorem}\let\thmt@theoremdefiner\thmt@original@newtheorem");
   // thm-kv.sty:331: `\declaretheorem`'s definer; :311-326: after each theorem the style is `\thmt@outerstyle` again,
   // `plain` until a `\theoremstyle` given after this point (one given before it, acmart's, serves one theorem).
   RawTeX!(r"\let\thmt@newtheorem\newtheorem
@@ -395,13 +398,14 @@ continuing\fi\ from p.\,\pageref{#1}}");
   // thm-patch.sty:127-134 keeps each theorem it wraps as `\thmt@original@<env>`: amsthm's meaning (amsthm.sty:84-87,
   // :104-108, :122-127), whose last argument papers read for the name (1803.06011, 2003.06820, 1503.09097, 1410.0893), and
   // `\@endtheorem` (1906.09162). Built before the declaration, the theorem's style in force.
-  RawTeX!(r"\def\lx@thmt@keep@original{\@ifundefined{lx@amsthm@begin@style}{}{%
+  RawTeX!(r"\def\lx@thmt@keep@@original{\@ifundefined{lx@amsthm@begin@style}{}{%
   \protected@edef\thmt@tmp{\thmt@thmname}\toks@\expandafter{\thmt@tmp}%
   \expandafter\edef\csname thmt@original@\thmt@envname\endcsname{\noexpand\@thm
     {\ifthmt@isstarred\else\let\noexpand\thm@swap\if S\thm@swap\noexpand\@firstoftwo\else\noexpand\@gobble\fi\fi
     \expandafter\noexpand\csname th@\the\thm@style\endcsname}%
     {\ifthmt@isstarred\else\thmt@envname\fi}{\the\toks@}}%
-  \expandafter\let\csname thmt@original@end\thmt@envname\endcsname\@endtheorem}}");
+  \expandafter\let\csname thmt@original@end\thmt@envname\endcsname\@endtheorem}}
+\let\lx@thmt@keep@original\lx@thmt@keep@@original");
 
   // Perl: DefConstructor('\listoftheorems OptionalKeyVals', ...), after the keys ran in the list's group: every theorem
   // ("thm") while none is filtered out, else the listed environments' lists.
