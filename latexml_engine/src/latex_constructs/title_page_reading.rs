@@ -6,7 +6,8 @@
 //!   appended to `\@author`;
 //! - the confirming check of the stores' sentinel runs (frontmatter_stores.rs `confirmed_printed`), its text;
 //! - whether that appended tail prints, which decides whether the frontmatter reads it (frontmatter_stores.rs
-//!   `author_tail_calls`).
+//!   `author_tail_calls`);
+//! - the footnote mark the class's `\maketitle` leaves in force ([`FootnoteMark`]; sect05.rs `keep_the_footnote_mark`).
 //!
 //! The run marks where `\@title` and `\@author` begin and where `\@author`'s tail and the class's `\@maketitle` begin
 //! and end (sect05.rs `title_page_mark`), records the `\and` family where `\@author` first prints (for the separator
@@ -73,6 +74,28 @@ pub(crate) struct TitlePageReading {
   /// its `\@settitle` emptied: 2607.12944)
   pub(crate) block:    Option<bool>,
   pub(crate) author:   AuthorPrint,
+  /// the footnote mark in force where the class's own `\maketitle` ended
+  pub(crate) mark:     Option<FootnoteMark>,
+}
+
+/// The notes a mark is printed for: two, and the first one LaTeX's nine symbols do not reach (`\@fnsymbol`,
+/// latex.ltx), where a class's longer list, local to its `\maketitle`, shows.
+const MARKED_NOTES: [u8; 3] = [1, 2, 10];
+
+/// A `\thefootnote` in force.
+#[derive(Debug, Clone)]
+pub(crate) struct FootnoteMark {
+  pub(crate) meaning: Stored,
+  /// for each of [`MARKED_NOTES`], its text and whether it raised an Error
+  pub(crate) prints:  [(String, bool); 3],
+}
+
+impl FootnoteMark {
+  /// Does it print the first two notes, without an Error? (the tenth has none in LaTeX's symbols)
+  pub(crate) fn is_printed(&self) -> bool {
+    let [(first, first_errs), (_, second_errs), _] = &self.prints;
+    !first.trim().is_empty() && !first_errs && !second_errs
+  }
 }
 
 impl TitlePageReading {
@@ -146,6 +169,9 @@ thread_local! {
   static IN_BLOCK: Cell<bool> = const { Cell::new(false) };
   /// Whether `\@title` was read in it ([`title_read`]).
   static TITLE_READ: Cell<bool> = const { Cell::new(false) };
+  /// The footnote mark the last `\lx@title@page@footnote@mark` found ([`note_footnote_mark`]).
+  // tl: guard
+  static FOOTNOTE_MARK: RefCell<Option<FootnoteMark>> = const { RefCell::new(None) };
 }
 
 /// Is `cs`, by meaning, our own `\@maketitle` (or article.cls's page a title-page run puts at its marker) where LaTeX
@@ -180,6 +206,42 @@ pub(super) fn note_block() {
 
 /// `\lx@title@page@beside`: it ended.
 pub(super) fn note_beside_block() { IN_BLOCK.set(false); }
+
+/// `\lx@title@page@footnote@mark`: the `\thefootnote` in force, and what it prints. Only in an undone run, as what it
+/// calls may assign globally.
+pub(super) fn note_footnote_mark() -> Result<()> {
+  let Some(meaning) = lookup_definition_stored(&T_CS!("\\thefootnote"))? else {
+    return Ok(());
+  };
+  let mut prints: [(String, bool); 3] = Default::default();
+  for (note, (text, errs)) in MARKED_NOTES.iter().zip(&mut prints) {
+    let hold = util::logger::DiagnosticsHold::begin();
+    // (in a horizontal box, as a mark is set: `\@makefnmark`)
+    let printed = digest(mouth::tokenize_internal(TeXString::assembled(s!(
+      r"\hbox{{\c@footnote={note}\relax\thefootnote}}"
+    ))));
+    *errs = hold.errors_raised() > 0;
+    match printed {
+      Ok(printed) => {
+        hold.discard();
+        ink_text(&printed, text);
+      },
+      Err(err) => {
+        hold.commit();
+        return Err(err);
+      },
+    }
+  }
+  FOOTNOTE_MARK.set(Some(FootnoteMark { meaning, prints }));
+  Ok(())
+}
+
+/// The footnote mark in force here, read in an undone run as the reading's is.
+pub(super) fn footnote_mark_here() -> Result<Option<FootnoteMark>> {
+  FOOTNOTE_MARK.set(None);
+  digest_speculatively(Tokens!(T_CS!("\\lx@title@page@footnote@mark")), |_| ())?;
+  Ok(FOOTNOTE_MARK.take())
+}
 
 /// `\lx@title@page@field`: `\@title` in the run ([`title_mark`]), which notes where it is read.
 pub(super) fn title_read() -> Tokens {
@@ -273,12 +335,17 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
   let hold = util::logger::DiagnosticsHold::begin();
   tokens.extend(title_page_print_tokens(&inject).unlist());
   hold.discard();
+  if source == TitlePageSource::Replay {
+    // (after the class's code, in the group it ran in)
+    tokens.insert(tokens.len() - 1, T_CS!("\\lx@title@page@footnote@mark"));
+  }
   tokens.push(T_END!());
   FAMILY.set(None);
   STAND_IN.set(false);
   BLOCK.set(false);
   IN_BLOCK.set(false);
   TITLE_READ.set(false);
+  FOOTNOTE_MARK.set(None);
   let run = checks_run(Tokens::new(tokens), false, &[
     (ink_word_text, Some(INK_INSERT)),
     (ink_text, None),
@@ -287,6 +354,7 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
   let stand_in = STAND_IN.replace(false);
   let block = BLOCK.replace(false);
   let title_read = TITLE_READ.replace(false);
+  let footnote_mark = FOOTNOTE_MARK.take();
   let (outcome, marked, text) = match run {
     Ok(mut texts) => {
       let text = texts.pop().unwrap_or_default();
@@ -332,6 +400,7 @@ pub(crate) fn title_page_reading() -> Result<Rc<TitlePageReading>> {
       tail: tailed.then(|| marked.contains(INK_TAIL)),
       family,
     },
+    mark: footnote_mark.filter(|_| outcome == RunOutcome::Printed),
   };
   DebugFeature!(
     "frontmatter",
@@ -448,6 +517,7 @@ mod tests {
       title:    false,
       block:    None,
       author:   AuthorPrint::default(),
+      mark:     None,
     });
     let writes = READ_VALUES
       .map(|key| (key, false))
