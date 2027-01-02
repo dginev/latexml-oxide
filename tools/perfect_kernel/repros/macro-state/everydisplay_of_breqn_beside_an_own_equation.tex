@@ -1,0 +1,21 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 0 `!`: 1 1 2: breqn opens its own display (breqn.sty:441-455), whatever `\equation` is
+% engines: 0.8.0, MAIN1823: 1 1 2; EVERYDISPLAY: 0 1 0: our `{dmath}` is `\begin{equation}` (breqn_sty.rs `define_dmath`), so the
+%          code of the paper's `\equation`, made after breqn, is read for it
+% expect:  the counts of pdflatex
+% status:  RED (EVERYDISPLAY)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{breqn}
+\usepackage{everydisplay_own_equation}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\begin{document}
+\begin{dmath}a=b\end{dmath}\s{qa}
+
+\begin{dmath*}a=b\end{dmath*}\s{qb}
+
+\begin{dgroup}\begin{dmath}a=b\end{dmath}\begin{dmath}c=d\end{dmath}\end{dgroup}\s{qc}
+
+\end{document}
