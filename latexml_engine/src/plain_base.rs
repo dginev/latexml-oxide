@@ -612,7 +612,8 @@ LoadDefinitions!({
   //======================================================================
   // TeX Book, Appendix B, p. 353
 
-  def_primitive_noop("\\break")?;
+  // (plain.tex:558, as the dumped format has it; Perl's prints nothing)
+  DefMacro!("\\break", r"\penalty-\@M");
   def_primitive_noop("\\nobreak")?;
   // \nobreakspace not in Perl plain_base — defined as `\lx@nobreakspace`
   // in base_utilities.rs (Perl Base_Utility.pool.ltxml:53), then Let'd

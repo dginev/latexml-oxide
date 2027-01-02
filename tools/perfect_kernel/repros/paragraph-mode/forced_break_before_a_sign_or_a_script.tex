@@ -1,0 +1,33 @@
+% mechanism: `forced_break_parts_two_words.tex` where what comes after the break goes on with the word before it (a hyphen and
+%          a letter, a slash), and where a script is written without spaces; the token after the break is looked at, not read
+% witness: 2306.07778 (`domain\linebreak-specific`), hep-th0406113 (`hep-th\break /0203026`), 1712.01010 (`at\linebreak -79`)
+% oracle:  xelatex 0 `!`; the line ends at each break
+% engines: rust MAIN080, MAIN1845 join every cell (KNOWN_PERL_ERRORS 1789)
+% status:  RED (BREAKGLUEr1: a, c, d, e1, e2; MAIN1845: b) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% requires: fontspec.sty
+% row:     page `a1=domain-specific; a2=domain-specific; a3=domain-specific; a4=hep-th/0203; a5=domain-specific; a6=hep-th/0203;`
+% row:     page `b1=at -79; b2=one / two; b3=one -; b4=one - two; b5=one, -two; b6=one two;`
+% row:     page `c1=mole‐cular; c2=mole‑cular; c3=עברי־ת;`
+% row:     page `d1=中文”中文; d2=中文…中文; d3=中文1中文; d4=ภาษาไทย; d5=ລາວລາວ; d6=ខ្មែរខ្មែរ; d7=བོད་ཡིག; d8=မြန်မာမြန်မာ;`
+% row:     page `e1=word 中文; e2=中文” word; e3=العربية العربية; e4=עברית עברית; e5=한국 사람; f1=one f2=two;`
+\documentclass{article}
+\usepackage{fontspec}
+\begin{document}
+\raggedright
+\fontspec{FreeSerif.otf}
+a1=domain\linebreak-specific; a2=domain\break -specific; a3={\itshape domain\break}-specific; a4=hep-th\break /0203; a5=domain\linebreak
+-specific; a6=hep-th\penalty-10000 /0203;
+
+b1=at\linebreak -79; b2=one\break / two; b3=one\linebreak -; b4=one\break - two; b5=one,\break -two; b6=\mbox{}one\break two;
+
+c1=mole‐\linebreak cular; c2=mole‑\linebreak cular; c3=עברי־\linebreak ת;
+
+d1=中文”\linebreak 中文; d2=中文…\linebreak 中文; d3=中文1\linebreak 中文; d4=ภาษา\linebreak ไทย; d5=ລາວ\break ລາວ; d6=ខ្មែរ\linebreak ខ្មែរ; d7=བོད་\linebreak ཡིག; d8=မြန်မာ\linebreak မြန်မာ;
+
+d9=中$x$\linebreak 文; d10=中\footnotemark\linebreak 中文;
+
+e1=word\break 中文; e2=中文”\break word; e3=العربية\break العربية; e4=עברית\linebreak עברית; e5=한국\break 사람;
+
+\begin{tabular}{p{3cm}l}f1=one\break&f2=two;\\f3=one\break\\\end{tabular}
+\fbox{\parbox{3cm}{f4=one\break}}\end{document}

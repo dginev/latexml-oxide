@@ -1,0 +1,14 @@
+% mechanism: `forced_break_parts_two_words.tex` in plain TeX, whose `\break` is `\penalty-\@M` (plain.tex:558)
+% witness: hep-th9201053 (`Box 390,\break University`), hep-th9506125
+% oracle:  pdftex 0 `!`; the line ends at each break of a1 to a6
+% engines: rust MAIN080, MAIN1839 and Perl 0.8.8 print "onetwo" (KNOWN_PERL_ERRORS 1789)
+% status:  RED (MAIN1839) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% row:     page `a1=one two; a2=one two; a3=one, two; a4=one two; a5=one two; a6=mole-cular; a7=onetwo; b1=one two; b2=start;`
+a1=one\break two; a2=one\penalty-10000 two; a3=one,\break two; a4=one{\break}two; a5=one\hfil\break two;
+a6=mole-\break cular; a7=one\allowbreak two;
+
+\centerline{b1=one two;}
+
+{\bf\break b2=start;}
+\bye
