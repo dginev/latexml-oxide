@@ -42,7 +42,7 @@
 # 90 ≈ 60-67 s, 80 ≈ 28-32 s, 70 = the other streaming sweeps and the 8-17 s
 # scale tests, 60 ≈ 2.5-5 s, 50 = the rest of what took >= 10 s at opt-level 0
 # (<= 2.5 s now) and the guard-row runners (`guard_rows::<concern>`, one per
-# concern, 2.3 s at 14 rows; retier as a concern's rows grow); no untiered test
+# concern or per part of a large one, 2.3 s at 14 rows; more parts as a concern's rows grow); no untiered test
 # takes over 2 s. A stale name here only loses
 # its head start — overrides never select or skip tests. Re-derive the tiers
 # from a JUnit run (`[profile.<p>.junit]`) when the slow set changes.
