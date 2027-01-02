@@ -1,0 +1,42 @@
+% mechanism: a `[` after a command is its option only where the command asks for one (latex.ltx:1249-1260 `\@ifnextchar`);
+%   in `On \xx [0,1)`, `\left[0,1\right)` it is text, and an Error further on is no reason to cut the list copy there
+% witness: none (review of LISTCOPYCLEAN; 0804.3168, 1406.2078, 2202.02747 write such brackets, without an Error)
+% oracle:  pdflatex 16 `!`, all "Undefined control sequence", for the thirteen commands; the lists hold every word
+% engines: 0.8.0 13 errors; rust MAIN1820 = 15 errors; LISTCOPYCLEANr0 = 7 errors, the lists cut at the `[`
+% expect:  13 errors, one for each undefined command (ours reports a command once)
+% status:  RED (LISTCOPYCLEANr0; MAIN1820 by the last cut option alone) -> GREEN (LISTCOPYCLEAN)
+% requires: amsmath.sty xspace.sty
+% row:     errors 13
+% row:     warnings 0
+% row:     has `<toccaption><tag close=" ">1</tag>Rates Foo [0,1) for <ERROR class="undefined">\undefa</ERROR>words</toccaption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Rates Foo [0,1) for <ERROR class="undefined">\undefb</ERROR>words</toccaption>`
+% row:     has `<toccaption><tag close=" ">3</tag>Range [0,1) for <ERROR class="undefined">\undefc</ERROR>words</toccaption>`
+% row:     has `<toccaption><tag close=" ">9</tag>Until ¡[0¿1) <ERROR class="undefined">\undefi</ERROR>words</toccaption>`
+% row:     has `<toccaption><tag close=" ">10</tag>Both Foo [0,1) <ERROR class="undefined">\undefj</ERROR>words</toccaption>`
+% row:     has `</Math> for <ERROR class="undefined">\undefd</ERROR>words</toccaption>`
+% row:     has `</Math> for <ERROR class="undefined">\undefe</ERROR>words</toccaption>`
+% row:     has `</Math> for <ERROR class="undefined">\undeff</ERROR>words</toccaption>`
+% row:     has `</Math> for <ERROR class="undefined">\undefg</ERROR>words</toccaption>`
+% row:     has `</Math> for <ERROR class="undefined">\undefh</ERROR>words</toccaption>`
+% row:     has `In Foo [0,1) the <ERROR class="undefined">\undefk</ERROR>words</text></toccaption>`
+% row:     has `<toctitle><tag close=" ">1</tag>Range [0,1) for <ERROR class="undefined">\undefl</ERROR>words</toctitle>`
+% row:     has `<title><tag close=" ">2</tag>Rates Foo [0,1) for <ERROR class="undefined">\undefm</ERROR>words</title>`
+\documentclass{article}
+\usepackage{amsmath,xspace}
+\newcommand{\xx}{Foo\xspace}\newcommand{\In}{\in}\newcommand{\opt}[2][d]{(#1,#2)}
+\def\til#1,{<#1>}
+\begin{document}
+\begin{figure}x\caption{Rates \xx [0,1) for \undefa words}\end{figure}
+\begin{figure}x\caption[Rates \xx [0,1) for \undefb words]{Long}\end{figure}
+\begin{figure}x\caption[Range \quad [0,1) for \undefc words]{Long}\end{figure}
+\begin{figure}x\caption{Half $q\in\left[0,1\right)$ for \undefd words}\end{figure}
+\begin{figure}x\caption[Half $q\in\left[0,1\right)$ for \undefe words]{Long}\end{figure}
+\begin{figure}x\caption[Big $q\in\bigl[0,1\bigr)$ for \undeff words]{Long}\end{figure}
+\begin{figure}x\caption[Open $q\in\mathopen[0,1)$ for \undefg words]{Long}\end{figure}
+\begin{figure}x\caption[Macro $q\In[0,1)$ and $q\in\,[0,1)$ for \undefh words]{Long}\end{figure}
+\begin{figure}x\caption[Until \til [0,1) \undefi words]{Long}\end{figure}
+\begin{figure}x\caption[Both \xx [0,1) \undefj words \opt[x]{y}]{Long}\end{figure}
+\begin{figure}x\caption[{\small In \xx [0,1) the \undefk words}]{Long}\end{figure}
+\section[Range \quad [0,1) for \undefl words]{Long} T.
+\section{Rates \xx [0,1) for \undefm words} T.
+\end{document}

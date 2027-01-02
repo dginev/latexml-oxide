@@ -1,0 +1,15 @@
+% witness: 1706.06858, 2207.10230 (`$…$` in the second column of {cases}, which mathenv sets as text)
+% oracle:  pdflatex (TL 2025) 0 `!`: mathenv's `\def\cases` (mathenv.sty:419) replaces amsmath's environment
+% status:  RED (MAIN1816: 3 errors) -> GREEN (MOREERR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x = cases@(a, [&lt;a0x or x2], c, [if d]) * matrix@(Array[[a, b], [c, d]])"`
+% row:     has `text="a _ 0 &lt; x"`
+% row:     has `text="y = cases@(1, [here n1], 2, [there])"`
+\documentclass{article}
+\usepackage{amsmath}
+\usepackage{mathenv}
+\begin{document}
+\[ x=\begin{cases} a & $a_0<x$ or $x^2$\\ c & if $d$ \end{cases} \begin{pmatrix} a & b\\ c & d \end{pmatrix}\]
+\begin{eqnarray} y&=&\begin{cases} 1 & here $n_1$\\ 2 & there \end{cases} \end{eqnarray}
+\end{document}

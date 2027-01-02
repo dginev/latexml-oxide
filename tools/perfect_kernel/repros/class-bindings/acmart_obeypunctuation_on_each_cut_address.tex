@@ -1,0 +1,19 @@
+% witness: none (review of MOREERR, S2): two marked addresses in one `\affiliation[obeypunctuation=true]`, cut at the `\\`
+% oracle:  acmart.cls:1669-1675: the option holds for the whole argument, so the author's commas are the only ones
+% status:  RED (MOREERRr0: "J2, , K2, , M2"; MAIN1822: both addresses lost) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id1"><sup xml:id="id1.1">1</sup>I2</text>, <text class="ltx_affiliation_city" xml:id="id2">C2</text>, <text class="ltx_affiliation_country" xml:id="id3">N2</text></contact>`
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id4"><sup xml:id="id4.1">2</sup>J2</text>, <text class="ltx_affiliation_city" xml:id="id5">K2</text>, <text class="ltx_affiliation_country" xml:id="id6">M2</text></contact>`
+\documentclass[sigconf]{acmart}
+\begin{document}
+\title{T}
+\author{Ann Able$^1$}
+\author{Bob Baker$^2$}
+\affiliation[obeypunctuation=true]{\institution{$^1$I2}, \city{C2}, \country{N2}\\ \institution{$^2$J2}, \city{K2}, \country{M2}}
+\author{Cy Cole}
+\affiliation[obeypunctuation=true]{\institution{I3}, \country{N3}\\ \institution{J3}, \country{M3}}
+\maketitle
+Body.
+\end{document}

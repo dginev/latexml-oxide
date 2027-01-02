@@ -359,8 +359,19 @@ fn compile_route(source: &str) -> CompileRoute {
 /// Live's texmf.cnf) naming AMS-TeX's format, amstex.ini's `\input plain` then `\input amstex` (q-alg9501008:
 /// `%&amstex`, no `\input amstex`). pdftex reads the name after `%&` and any spaces or tabs up to the next space: `%& amstex`
 /// and `%&amstex -translate-file=cp227.tcx` load it; `%&AMSTeX`, `%&amstex,` and a tab after the name do not.
+/// The author's first line stands under the header arXiv put on its early files (hep-th9410188, alg-geom9405010).
 fn requests_amstex_format(text: &str) -> bool {
-  let first_line = text.split(['\n', '\r']).next().unwrap_or_default();
+  let mut lines = text.split(['\n', '\r']);
+  let mut first_line = lines.next().unwrap_or_default();
+  if first_line.starts_with("%Paper:") {
+    let of_header = |line: &&str| {
+      line.trim().is_empty()
+        || ["%From:", "%Date:", "%Date (revised):"]
+          .iter()
+          .any(|field| line.starts_with(field))
+    };
+    first_line = lines.find(|line| !of_header(line)).unwrap_or_default();
+  }
   first_line
     .strip_prefix("%&")
     .and_then(|request| request.trim_start_matches([' ', '\t']).split(' ').next())
@@ -1641,7 +1652,8 @@ mod tests {
   }
 
   /// A first-line format request as pdftex (TL 2025, `parse_first_line = t`) reads it: each row checked with pdftex
-  /// on a file printing `\fmtname` (AmS-TeX or plain).
+  /// on a file printing `\fmtname` (AmS-TeX or plain). The rows under arXiv's header are ours: pdftex reads the first
+  /// line alone, which the author's was.
   #[test]
   fn amstex_format_request_is_read_as_pdftex_reads_it() {
     for (first_line, amstex) in [
@@ -1660,6 +1672,26 @@ mod tests {
       ("x %&amstex\n", false),
       ("% a comment\n%&amstex\n", false),
       ("%&latex\n", false),
+      (
+        "%Paper: hep-th/9410188\n%From: a@b.c\n%Date: Mon, 24 Oct 94\n\n\n%&amstex\n",
+        true,
+      ),
+      (
+        "%Paper: hep-th/9410188\r\n%From: a@b.c\r\n%Date: 24 Oct 94\r\n%Date (revised): 1 Nov 94\r\n%&amstex\r\n",
+        true,
+      ),
+      (
+        "%Paper: hep-th/9410188\n%From: a@b.c\n%Date: 24 Oct 94\n%&amslplain\n",
+        false,
+      ),
+      (
+        "%Paper: hep-th/9410188\n%From: a@b.c\n% a comment\n%&amstex\n",
+        false,
+      ),
+      ("%Paper: hep-th/9410188\n\\def\\x{}\n%&amstex\n", false),
+      ("%Paper: hep-th/9410188\n", false),
+      ("\n%&amstex\n", false),
+      ("%Date: 24 Oct 94\n%&amstex\n", false),
     ] {
       let text = format!("{first_line}\\bye\n");
       assert_eq!(requests_amstex_format(&text), amstex, "{first_line:?}");

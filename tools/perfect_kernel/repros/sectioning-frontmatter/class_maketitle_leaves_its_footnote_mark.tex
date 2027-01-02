@@ -1,0 +1,25 @@
+% mechanism: a class numbers its notes by symbols and its `\maketitle` ends with `\renewcommand\thefootnote{\arabic{footnote}}`, in no
+%   group (tADP2e.cls:438-448, :857; gOMS2e.cls:305-313, :751): TeX numbers the body's notes. Our replay of it ran
+%   in a group, which took the mark back: symbols, and "Counter too large" at the tenth note.
+% witness: 1509.06411, 1609.04982, 2102.02257
+% oracle:  pdflatex 0 `!`: notes 1 to 11
+% engines: rust MAIN1820 2 Errors, marks `*` to `*†`; 0.8.0 0 Errors, the same symbols
+% status:  GREEN (TITLEFNMARKS)
+% row:     errors 0
+% row:     has `<note mark="1" role="footnote"`
+% row:     has `<note mark="10" role="footnote"`
+% row:     has `<note mark="11" role="footnote"`
+\begin{filecontents}[overwrite]{tfcopy.cls}
+\LoadClass{article}
+\renewcommand\thefootnote{\fnsymbol{footnote}}
+\renewcommand\maketitle{\par\renewcommand\thefootnote{}%
+  \begingroup\@maketitle\endgroup\@thanks
+  \renewcommand\thefootnote{\arabic{footnote}}\@afterheading}
+\end{filecontents}
+\documentclass{tfcopy}
+\begin{document}
+\title{On Nets}\author{Ann Lee}
+\maketitle
+a\footnote{1} b\footnote{2} c\footnote{3} d\footnote{4} e\footnote{5} f\footnote{6}
+g\footnote{7} h\footnote{8} i\footnote{9} j\footnote{ten} k\footnote{eleven}
+\end{document}

@@ -1,0 +1,28 @@
+% mechanism: a list copy is digested first in a run that is undone whole: no step of a counter, definition, label, index
+%   entry or first use of an acronym stays of it. TeX only writes the copy (latex.ltx:17351-17362)
+% witness: none (review of LISTCOPYCLEAN)
+% oracle:  pdflatex 0 `!`; "Counter kept, definition kept, then ABC, figure 1", the acronym long in its caption
+% engines: 0.8.0 0 errors; rust MAIN1820 = 4 errors. Our list copy is run once, as in 0.8.0, so up to 3 steps are its own
+% status:  no-regression guard for the rehearsal (LISTCOPYCLEAN)
+% requires: calc.sty acronym.sty natbib.sty makeidx.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `labels="LABEL:q"`
+% row:     has `</tag>Short</toccaption>`
+% row:     has `First <glossaryref inlist="acronym" key="abc" show="long"/> (<glossaryref inlist="acronym" key="abc" show="short"/>) </toccaption>`
+% row:     has `Counter kept, definition kept, then <glossaryref inlist="acronym" key="abc" show="short"/>, figure <ref`
+\documentclass{article}
+\usepackage{calc,acronym,natbib,makeidx}
+\makeindex
+\newcounter{zz}\newcommand{\seen}{0}
+\DeclareRobustCommand{\step}{\stepcounter{zz}\xdef\seen{\seen+1}}
+\begin{document}
+\begin{figure}x\caption{Steps \step\cite{k}\label{q}\index{i} \hspace*{\fill}}\end{figure}
+\begin{figure}x\caption[Short \step\cite[see]{k}]{Long}\end{figure}
+\begin{figure}x\caption{First \ac{abc} \hspace*{\fill}}\end{figure}
+\section{Head \hspace*{\fill}} Counter \ifnum\value{zz}>3 run on\else kept\fi, definition \ifnum\numexpr\seen\relax>3 run on\else
+kept\fi, then \ac{abc}, figure \ref{q}, \cite{k}.
+\begin{acronym}\acro{abc}[ABC]{Alpha Beta}\end{acronym}
+\begin{thebibliography}{9}\bibitem[K(1984)]{k}K.\end{thebibliography}
+\printindex
+\end{document}

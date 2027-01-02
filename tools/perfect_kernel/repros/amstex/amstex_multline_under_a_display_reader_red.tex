@@ -1,0 +1,13 @@
+% witness: math0409607 (amams.sty:585-604: `\everydisplay{\lookforbreak}` reads each display to its `$$`; 101 errors and a
+%          Fatal, 0.8.0 28 errors, the first at its first `\multline`)
+% oracle:  pdftex (TL 2025) 0 `!`
+% engines: rust MAIN1816 = 2 errors: "Argument of \look has an extra }"; 0 without the text after `#1$$`
+% expect:  0 errors, the tag (1.4)
+% status:  RED (row MULTLINEREADER)
+% preload: ar5iv.sty
+\input amstex
+\everydisplay{\look}\long\def\look#1$${#1$$\iffalse\setbox0=\vbox{$\displaystyle#1$}\fi}
+Before.
+$$\multline a\\ =b\endmultline\tag1.4$$
+After.
+\bye

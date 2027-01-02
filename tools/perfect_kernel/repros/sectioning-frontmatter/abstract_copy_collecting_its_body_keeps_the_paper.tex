@@ -1,0 +1,26 @@
+% mechanism: a class's refused `{abstract}` begins with environ's `\Collect@Body` and ends in `\ignorespaces` (vc.cls:138); run for its
+%   effects, without a body, it read on to an `\end` of its own making and closed the document's groups.
+% witness: 2405.19056
+% oracle:  pdflatex 0 `!`: "On Nets", "Ann Lee", "Abstract words here.", "Body words."; 0.8.0 as TeX (the kernel's abstract)
+% engines: rust MAIN1820 2 Errors and a Fatal, no root element
+% status:  GREEN (TITLEFNMARKS)
+% row:     errors 0
+% row:     has `<title>On Nets</title>`
+% row:     has `<abstract inlist="toc" name="Abstract" xml:id="abstract1"> <p>Abstract words here.</p> </abstract>`
+% row:     has `Body words.`
+\begin{filecontents}[overwrite]{vccopy.cls}
+\LoadClass{article}\RequirePackage{environ}
+\renewenvironment{abstract}{\Collect@Body\@saveabstract\ignorespaces}{\ignorespacesafterend}
+\long\def\@saveabstract#1{\long\gdef\@abstract{#1}}
+\def\@abstract{}
+\renewcommand\maketitle{\begin{center}{\LARGE\@title\par}\@author\end{center}\begin{quotation}\@abstract\end{quotation}}
+\end{filecontents}
+\documentclass{vccopy}
+\title{On Nets}\author{Ann Lee}
+\begin{abstract}
+Abstract words here.
+\end{abstract}
+\begin{document}
+\maketitle
+Body words.
+\end{document}

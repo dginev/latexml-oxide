@@ -1,0 +1,14 @@
+% witness: 2604.21432 (mathenv loaded before amsmath)
+% oracle:  pdflatex (TL 2025) 0 `!`: amsmath's {cases} and {pmatrix} replace mathenv's, {dmatrix} stays
+% status:  RED (MAIN1816: 2 errors, {dmatrix} undefined) -> GREEN (MOREERR)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x = cases@(a, b _ 1, c, [if ] * d) * matrix@(Array[[a, b], [c, d]])"`
+% row:     has `text="z = delimited-[]@(matrix@(Array[[a, b], [c, d]]))"`
+\documentclass{article}
+\usepackage{mathenv}
+\usepackage{amsmath}
+\begin{document}
+\[ x=\begin{cases} a & b_1\\ c & \text{if } d \end{cases} \begin{pmatrix} a & b\\ c & d \end{pmatrix}\]
+\[ z=\begin{dmatrix}{[}{]} a & b\\ c & d \end{dmatrix}\]
+\end{document}

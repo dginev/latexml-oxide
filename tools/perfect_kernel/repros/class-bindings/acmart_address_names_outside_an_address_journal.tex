@@ -1,0 +1,26 @@
+% witness: 2006.08949's shape in a journal format, where the names drop their argument (acmart.cls:2610-2620)
+% oracle:  pdflatex (TL 2025) 0 `!`: "We gopdate θ. Inand , Norway.", "begins."; the addresses are whole
+% status:  RED (MAIN1816: the "u", "Oslo" and "Ohio" stand in the text) -> GREEN (MOREERR)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p xml:id="p1.1">We gopdate <Math`
+% row:     has `. Inand , Norway.</p>`
+% row:     has `<p xml:id="p2.1">begins.</p>`
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_position" xml:id="id1">Prof</text>, <text class="ltx_affiliation_department" xml:id="id2">Dept</text>, <text class="ltx_affiliation_institution" xml:id="id3">Uni</text>, <text class="ltx_affiliation_city" xml:id="id4">Aa</text>, <text class="ltx_affiliation_state" xml:id="id5">BC</text>, <text class="ltx_affiliation_country" xml:id="id6">Canada</text></contact>`
+% row:     has `<contact name="Alternate Affiliation: " role="altaffiliation"><text class="ltx_affiliation_institution" xml:id="id7">Lab</text>, <text class="ltx_affiliation_city" xml:id="id8">Bb</text>, <text class="ltx_affiliation_country" xml:id="id9">Peru</text></contact>`
+% row:     has `<contact name="Affiliation: " role="affiliation"><text class="ltx_affiliation_institution" xml:id="id10">Uni Two</text>, <text class="ltx_affiliation_city" xml:id="id11">Cc</text>, <text class="ltx_affiliation_country" xml:id="id12">Chile</text></contact>`
+\documentclass[acmsmall,nonacm]{acmart}
+\begin{document}
+\title{T}
+\author{Ann Able}
+\affiliation{\position{Prof}\department{Dept}\institution{Uni}\city{Aa}\state{BC}\country{Canada}}
+\additionalaffiliation{\institution{Lab}\city{Bb}\country{Peru}}
+\author{Bob Baker}
+\newcommand\uni{\institution{Uni Two}\city{Cc}\country{Chile}}
+\affiliation{\uni}
+\maketitle
+We go \state update $\theta$. In \city{Oslo} and \country{Norway}.
+
+\state{Ohio} begins.
+\end{document}
