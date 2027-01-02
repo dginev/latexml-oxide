@@ -1,7 +1,7 @@
 % mechanism: `\footnotemark[<n>]`, `\footnote[<n>]` set `\c@mpfn` to `<n>` (latex.ltx:17652-17657, :17678-17682): an
 %   `<n>` that is no number and leaves nothing to print (`\relax`, `\value` of a counter not yet defined, latex.ltx:10127)
 %   is TeX's "Missing number, treated as zero", the mark `\thefootnote` at 0 ("0", `\fnsymbol` nothing). Ours
-%   (`tex_footnote_number`) reads it by the `\setcounter` siblings' reader; a number then `\relax` is the number. A mark
+%   (`read_footnote_number`) reads it by the engine's number scan; a number then `\relax` is the number. A mark
 %   that prints something (`$\dagger$`) or a blank one stays as given, with no diagnostic (OXIDIZED_DESIGN_DIVERGENCES
 %   #851; the blank: footnotemark_blank_is_tex_zero_red).
 % witness: 2407.13730, 2606.19583 (`\footnoterecall` = `\footnotemark[\value{uni}]` read before its `\newcounter`,
