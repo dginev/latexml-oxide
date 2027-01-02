@@ -177,12 +177,11 @@ fn newminted_v3_reads_options_on_its_begin_line() {
   );
 }
 
-/// Each version's `\begin{minted}` reader after an escape that leaves a csquotes quote group open (2303.07142): the
+/// Each version's `\begin{minted}` reader after an escape with an odd number of csquotes `"` (2303.07142): the
 /// second listing keeps "For the given job:" as its first line and no FancyVerb Error names it; the paragraphs keep
 /// their spaces and break. RED on the pre-merge MINTEDDISPATCH head (before LSTESCAPELEAK, #1377): "FancyVerb Error:
-/// Extraneous input `For the given job:'", the line dropped, under both stand-ins. The 6 Errors, the leaked colour and the
-/// curly quote are the open group's (row MINTEDESCVERBQUOTES), so the lines are compared, not whole elements; the (6, 2)
-/// count and the quote pin move with that row.
+/// Extraneous input `For the given job:'", the line dropped, under both stand-ins. The quote prints itself
+/// (csquotes.sty:2451-2452), so no group is left open.
 #[test]
 fn minted_begin_line_after_an_open_escape_group_keeps_the_body() {
   for minted in [MINTED_2_9, MINTED_3_7] {
@@ -194,7 +193,7 @@ fn minted_begin_line_after_an_open_escape_group_keeps_the_body() {
     ) else {
       return;
     };
-    assert_eq!((error_count(&log), warning_count(&log)), (6, 2), "{log}");
+    assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
     assert!(!log.contains("FancyVerb Error"), "{log}");
     // The second listing's code, whole: "For the given job:\nAnswer: x".
     assert_eq!(
@@ -207,7 +206,7 @@ fn minted_begin_line_after_an_open_escape_group_keeps_the_body() {
     assert_eq!(
       lines_and_paragraphs(&xml),
       [
-        "listingline: a = “x",
+        "listingline: a = \"x",
         "listingline: For the given job :",
         "listingline: Answer : x",
         "p: After one two [13].",

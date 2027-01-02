@@ -330,7 +330,8 @@ LoadDefinitions!({
   // identical in Perl). The overlay itself is discarded: one pass here
   // (DIFFICULT_CASES D14).
   RawTeX!(r"\let\beamer@orig@includegraphics\includegraphics");
-  DefMacro!("\\includegraphics OptionalAngled", "\\beamer@orig@includegraphics");
+  // (protected, as the `\renewcommand<>` makes it, beamerbaseoverlay.sty)
+  DefMacro!("\\includegraphics OptionalAngled", "\\beamer@orig@includegraphics", protected => true);
   // beamer.cls:343-350 `\RequirePackage[papersize=…,hmargin=1cm,…]{geometry}`:
   // beamerposter.sty:176 calls `\geometry{…}` for poster sizes, which was
   // undefined (beamertheme-mirage posters ×2; SHARED — Perl beamer.cls.ltxml:30-32

@@ -1,0 +1,39 @@
+% A case command with keys runs LaTeX's own (latex.ltx:22380-22394), whose argument expl3 expands: a paragraph end, `\\`, a graphic, a link,
+%   a citation, a reference, a formula and an environment in it end and stand, as in pdflatex.
+% witness: synthetic (EXPLPARLOOP, CASELOCALEKEY); no paper seen
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1836 "j=[One two three]"; with CASELOCALEKEY alone (SINGLES16's first version) no page
+% expect:  0 errors
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>a=[A</p> </para> <para xml:id="S1.p2"> <p>B];</p>`
+% row:     has `<p>B ONE</p> </para> <para xml:id="S1.p4"> <p>TWO after</p>`
+% row:     has `">LINK</ref> B]; d=[A<break/>B]; e=[A <cite class="ltx_citemacro_cite">[<bibref bibrefs="K"`
+% row:     has `f=[A <ref labelref="LABEL:s"/> B];`
+% row:     has `tex="x+y"`
+% row:     has `<p align="center">MID</p>`
+% row:     has `j=[One <text font="bold">Two</text> <emph font="italic">Three</emph>]; k=[One <graphics `
+\documentclass{article}
+\usepackage{graphicx,hyperref}
+\newcommand\T[2]{#1=[#2];}
+\begin{document}
+\section{S}\label{s}
+\T{a}{\MakeUppercase[locale=en]{a\par b}}
+
+\MakeUppercase[locale=en]{b one
+
+two} after
+
+\T{c}{\MakeUppercase[locale=en]{a \hyperref[s]{link} b}}
+\T{d}{\MakeUppercase[locale=en]{a\\b}}
+\T{e}{\MakeUppercase[locale=en]{a \cite{K} b}}
+\T{f}{\MakeUppercase[locale=en]{a \ref{s} b}}
+\T{g}{\MakeUppercase[locale=en]{a $x+y$ b}}
+\T{h}{\MakeUppercase[locale=en]{a \begin{center}mid\end{center} b}}
+\T{i}{{\centering\MakeUppercase[locale=en]{a\\b}\par}}
+\T{j}{\MakeTitlecase[words=all]{one \textbf{two} \emph{three}}}
+\T{k}{\MakeTitlecase[words=first]{one \includegraphics[width=1cm]{example-image} two}}
+
+\begin{thebibliography}{9}\bibitem{K} Ref.\end{thebibliography}
+\end{document}

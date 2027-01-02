@@ -1882,10 +1882,24 @@ pub(crate) fn load() -> Result<()> {
 \AddToNoCaseChangeList{\begin}%
 \AddToNoCaseChangeList{\end}%"
   );
+  // A document's own goes to LaTeX's list too (latex.ltx:22395), which its commands read when called with keys.
+  Let!("\\lx@nocasechange", "\\AddToNoCaseChangeList");
+  DefMacro!("\\AddToNoCaseChangeList {}", sub[(cs)] {
+    let (list, add) = (T_CS!("\\l_text_case_exclude_arg_tl"), T_CS!("\\tl_put_right:Nn"));
+    let mut out = vec![T_CS!("\\lx@nocasechange"), T_BEGIN!()];
+    out.extend(cs.unlist_ref());
+    out.push(T_END!());
+    if has_meaning(&list) && has_meaning(&add) {
+      out.extend([add, list, T_BEGIN!()]);
+      out.extend(cs.unlist());
+      out.push(T_END!());
+    }
+    Ok(Tokens::new(out))
+  }, protected => true);
 
   // Perl L5966-5993: \MakeUppercase, \MakeLowercase, \MakeTitlecase. They read the
   // kernel's `O{} +m` (latex.ltx:22367-22378): the optional is the locale keys (`lang=`),
-  // whose language-specific mappings are not modelled; Perl's `[1]` printed them (KPE #370).
+  // with which LaTeX's own command runs; Perl's `[1]` printed them (KPE #370).
   // The pre-2022 `\protected@edef\MakeUppercase#1{…}` wrappers read `[` as the argument; the
   // kernel's expandable fronts follow.
   // The group lets `\oe`/`\OE` as latex.ltx:22380-22393 does. Perl's
@@ -1951,16 +1965,61 @@ pub(crate) fn load() -> Result<()> {
     ("\\MakeTitlecase", "\\lx@MakeTitlecase@robust"),
   ] {
     DefMacro!(front, sub[_args] {
-      let locale = read_optional(None)?.unwrap_or_default();
+      let keys = read_optional(None)?.unwrap_or_default();
       let text = read_arg(ExpansionLevel::Off)?;
-      let mut out = vec![T_CS!(robust), T_OTHER!("[")];
-      out.extend(locale.unlist());
+      // With keys (`lang`, `locale`, `words`, latex.ltx:22344-22366) LaTeX's own command, which the format's dump holds: it
+      // knows a language's rules (Turkish `\.I`, Greek without accents) and the case of all words.
+      let kernel = T_CS!(s!("{front}   "));
+      let by_keys = !keys.to_string().trim().is_empty() && has_meaning(&kernel);
+      let mut out = if by_keys {
+        vec![T_CS!("\\lx@case@with@keys"), kernel]
+      } else {
+        vec![T_CS!(robust)]
+      };
+      out.push(T_OTHER!("["));
+      out.extend(keys.unlist());
       out.extend([T_OTHER!("]"), T_BEGIN!()]);
       out.extend(text.unlist());
       out.push(T_END!());
       Ok(Tokens::new(out))
     });
   }
+  // With keys, a command that peeks is kept whole with its arguments and peeks when it runs: unexpanded in the `\exp:w`
+  // scan (`gullet::scan_stops_at_futurelet_peek`), expl3's text functions read it for ever (expl3-code.tex:36353).
+  // pdflatex expands it on a stale `\@let@token` and errs.
+  DefMacro!("\\lx@text@expand@cs DefToken", sub[(cs)] {
+    // (a `\newcommand` option has its one step, which expl3 knows: `\@protected@testopt`)
+    let peeks = lookup_expandable(&cs, None)?.filter(|defn| {
+      defn.peeks_by_futurelet() && !defn.is_protected() && defn.one_step_in_a_scan().is_none()
+    });
+    let Some(defn) = peeks else {
+      return Ok(Tokens!(T_CS!("\\lx@text@expand@orig"), cs));
+    };
+    // (a key is not cased, as `\cite`'s is not)
+    let keep = if x_equals(&cs, &T_CS!("\\nocite")) { "\\NoCaseChange" } else { "\\unexpanded" };
+    let mut whole = vec![T_CS!("\\__text_expand_loop:w"), T_CS!(keep), T_BEGIN!(), cs];
+    if let Some(params) = defn.get_parameters() {
+      let mut args = Vec::new();
+      for arg in params.read_arguments(None)? {
+        args.push(Some(arg.revert()?));
+      }
+      whole.extend(params.revert_arguments(args)?);
+    }
+    whole.push(T_END!());
+    Ok(Tokens::new(whole))
+  });
+  DefPrimitive!("\\lx@text@keep@peeks", {
+    let (expand, orig) = (
+      T_CS!("\\__text_expand_cs_expand:N"),
+      T_CS!("\\lx@text@expand@orig"),
+    );
+    let ours = T_CS!("\\lx@text@expand@cs");
+    if has_meaning(&expand) && !x_equals(&expand, &ours) {
+      Let!(orig, expand);
+      Let!(expand, ours);
+    }
+  });
+  TeX!(r"\protected\long\def\lx@case@with@keys#1[#2]#3{{\lx@text@keep@peeks#1[#2]{#3}}}");
 
   // Perl L5913,5916: fixltx2e defaults. `\em` is latex.ltx's (the format),
   // which takes `\eminnershape` in a slanted font (`\fontdimen1\font>0pt`,

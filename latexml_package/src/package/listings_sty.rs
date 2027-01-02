@@ -1268,6 +1268,36 @@ fn lst_clear_class_words(class: &str, digit_suffix: bool) {
   }
 }
 
+/// The key list that undoes what `language={}` leaves of the document's classes: the words of its `emph`s and `texcs`, and a
+/// style of its own for the n-th keywords, by default the first's (`\lst@InstallFamily`, lstmisc.sty:543). A key holds its last
+/// value only, so the classes are asked. The values stand in braces: a `]` would end the optional argument they go into.
+pub fn lst_class_reset() -> String {
+  let words = match lookup_value("LST_WORD_LIST") {
+    Some(Stored::Strings(list)) => list,
+    _ => Rc::from([]),
+  };
+  let mut classes: Vec<String> = (words.iter())
+    .filter_map(|word| {
+      let class = with(*word, |word| lookup_value(&s!("LST_WORDS@{word}@class")))?.to_string();
+      match class.strip_prefix("emph") {
+        Some("") => Some(s!(",emph={{}}")),
+        Some(number) => Some(s!(",emph={{[{number}]{{}}}}")),
+        None => (class == "texcss").then(|| s!(",texcs={{}}")),
+      }
+    })
+    .collect();
+  classes.sort();
+  classes.dedup();
+  for number in 2..=9 {
+    if with_value(&s!("LST_CLASSES@keywords{number}@begin"), |begin| {
+      matches!(begin, Some(Stored::Tokens(_)))
+    }) {
+      classes.push(s!(",keywordstyle={{[{number}]keywordstyle}}"));
+    }
+  }
+  classes.concat()
+}
+
 /// Perl: lstAddClassWords — add words to a class.
 fn lst_add_class_words(class: &str, words: &Option<Tokens>, prefix: Option<&str>) {
   // Every word given a class, once each: a language's come again with each `language=` (`lst_clear_language`).
@@ -1903,6 +1933,8 @@ struct LstContext {
   escapes:           Vec<Escape>,
   comment_escapes:   Vec<Escape>,
   string_escapes:    Vec<Escape>,
+  /// What is left of the listing where the comment being read ends, so that minted's escape ends in it ([`Self::opens`]).
+  comment_end:       Option<usize>,
   quoted_re:         Regex,
   space_token:       Token,
   case_sensitive:    bool,
@@ -2059,6 +2091,7 @@ fn lst_process(mode: &str, text: &str) -> Tokens {
     escapes,
     comment_escapes,
     string_escapes,
+    comment_end: None,
     quoted_re: BASE_QUOTED_RE.clone(),
     space_token,
     case_sensitive,
@@ -2262,6 +2295,86 @@ fn lst_take_tex(listing: &mut String, close: &str) -> Option<String> {
   Some(text)
 }
 
+/// How much of `rest`, the listing after a comment's or string's opening, the span takes up to its `close` and with it;
+/// `None`: it never closes.
+fn lst_span_len(rest: &str, close: &str) -> Option<usize> {
+  match close {
+    "__NEWLINE__" => Some(rest.find('\n').unwrap_or(rest.len())),
+    _ if close.is_empty() || close.starts_with("__") => None,
+    _ => Regex::new(close).ok()?.find(rest).map(|found| found.end()),
+  }
+}
+
+impl LstContext {
+  /// The escape that opens `at` characters into what is left of the listing.
+  fn escape_at(&self, at: usize) -> Option<&Escape> {
+    (self.escapes.iter())
+      .find(|escape| self.listing[at..].starts_with(&escape.open) && self.opens(escape, at))
+  }
+
+  /// Whether the `escape` whose opening string stands `at` opens it. In minted one without a close is code, printed: the
+  /// close stands before the next string or comment, and for one in a comment before its end (pygments/formatters/latex.py
+  /// `_find_safe_escape_tokens`, `_find_escape_tokens`, `format_unencoded`; 2507.09063's `a | grep x`, 1807.03757). Where
+  /// the language has control sequences (`texcs`), `\%` is one (pygments/lexers/markup.py `TexLexer`) and opens no comment.
+  fn opens(&self, escape: &Escape, at: usize) -> bool {
+    if !lst_get_boolean("lx@pygments") {
+      return true;
+    }
+    let text = &self.listing[at + escape.open.len()..];
+    let Some((start, end)) = escape_close(text, &escape.close) else {
+      return false;
+    };
+    if let Some(comment_end) = self.comment_end {
+      return text.len() - end >= comment_end;
+    }
+    let Some(delimiters) = &self.delim_re else {
+      return true;
+    };
+    let control_sequences = lookup_bool("LST@TEXCS");
+    let mut after_backslash = false;
+    !text[..start].char_indices().any(|(offset, ch)| {
+      let named = std::mem::take(&mut after_backslash);
+      after_backslash = control_sequences && ch == '\\' && !named;
+      if named {
+        return false;
+      }
+      let rest = &text[offset..];
+      delimiters.find(rest).is_some_and(|open| {
+        let rest = &rest[open.end()..];
+        let key = |key: &str| lookup_value(&s!("LST_DELIM@{}@{key}", open.as_str()));
+        let length = lst_span_len(
+          rest,
+          &key("close").map(|v| v.to_string()).unwrap_or_default(),
+        );
+        match key("kind") {
+          Some(kind) if kind.eq_text("comment") => length.is_some(),
+          // (a quote that does not close on its line, as in `it's`, opens no string)
+          Some(kind) if kind.eq_text("string") => {
+            length.is_some_and(|length| !rest[..length].contains('\n'))
+          },
+          _ => false,
+        }
+      })
+    })
+  }
+
+  /// How much of the word of `len` bytes at the start of what is left is the word's own: an escape's opening string is no
+  /// letter, its character being active (lstmisc.sty:310-314 `\lst@Escape`), so `p@\textbf{X}@` is `p` and an escape.
+  fn word_before_escape(&self, len: usize) -> usize {
+    (self.escapes.iter())
+      .flat_map(|escape| {
+        let end = (self.listing).floor_char_boundary(len + escape.open.len().saturating_sub(1));
+        self.listing[..end]
+          .match_indices(escape.open.as_str())
+          .map(|(at, _)| at)
+          .filter(|at| (1..len).contains(at) && self.opens(escape, *at))
+          .take(1)
+      })
+      .min()
+      .unwrap_or(len)
+  }
+}
+
 /// Perl: lstProcess_internal — the recursive descent parser.
 /// Order matches Perl, but for the escapes: end_re, escapes, literate, delimiters, identifiers, newline, formfeed, whitespace,
 /// quoted, default. Returns whether `end_re` closed the span (false: the listing ran out first).
@@ -2339,10 +2452,7 @@ fn lst_process_internal(
 
     // 2. An escape to TeX (`escapechar`, `escapeinside`, `mathescape`), before all that can print its opening string
     // (`escapes::set_escape`)
-    if let Some(escape) = (ctx.escapes.iter())
-      .find(|escape| ctx.listing.starts_with(&escape.open))
-      .cloned()
-    {
+    if let Some(escape) = ctx.escape_at(0).cloned() {
       ctx.listing.drain(..escape.open.len());
       ctx.colnum += escape.open.len() as i64;
       let printed_from = ctx.lsttokens.len();
@@ -2487,6 +2597,7 @@ fn lst_process_internal(
             // Recurse with appropriate delimiter set
             let saved_delim = ctx.delim_re.clone();
             let saved_escapes = ctx.escapes.clone();
+            let saved_comment_end = ctx.comment_end;
             let saved_id = ctx.id_re.clone();
             let saved_quoted = ctx.quoted_re.clone();
             let saved_space = ctx.space_token;
@@ -2505,7 +2616,11 @@ fn lst_process_internal(
               let nested_key = s!("LST_DELIM@{open}@nested");
               let is_nested = matches!(lookup_value(&nested_key), Some(Stored::Bool(true)));
               match lookup_value(&s!("LST_DELIM@{open}@kind")) {
-                Some(kind) if kind.eq_text("comment") => ctx.escapes = ctx.comment_escapes.clone(),
+                Some(kind) if kind.eq_text("comment") => {
+                  ctx.escapes = ctx.comment_escapes.clone();
+                  ctx.comment_end =
+                    lst_span_len(&ctx.listing, &close_re_str).map(|len| ctx.listing.len() - len);
+                },
                 Some(kind) if kind.eq_text("string") => ctx.escapes = ctx.string_escapes.clone(),
                 _ => {},
               }
@@ -2539,6 +2654,7 @@ fn lst_process_internal(
             closed = lst_process_internal(ctx, Some(&close_re), Some(&classname));
             ctx.delim_re = saved_delim;
             ctx.escapes = saved_escapes;
+            ctx.comment_end = saved_comment_end;
             ctx.id_re = saved_id;
             ctx.quoted_re = saved_quoted;
             ctx.space_token = saved_space;
@@ -2597,8 +2713,9 @@ fn lst_process_internal(
     {
       // eprintln!("DEBUG id_re matched: '{}' in '{}'", m.as_str(),
       // &ctx.listing[..ctx.listing.len().min(40)]);
-      let word = m.as_str().to_string();
-      ctx.listing = ctx.listing[m.end()..].to_string();
+      let length = ctx.word_before_escape(m.end());
+      let word = m.as_str()[..length].to_string();
+      ctx.listing = ctx.listing[length..].to_string();
       ctx.colnum += word.len() as i64;
       // `\lst@ifletter` is true after a word.
       ctx.m_blocked = true;
@@ -4693,8 +4810,10 @@ LoadDefinitions!({
 
   // TeX CS keywords
   DefMacro!("\\lst@@texcs [Number] Until:\\end", sub [args] {
-    assign_value("LST@TEXCS", Stored::Bool(true), None);
     let words = args[1].clone().owned_tokens();
+    // (none with an empty list: lstmisc.sty:747 `\ifx\@empty\lst@texcs`)
+    let any = words.as_ref().is_some_and(|words| !words.is_empty());
+    assign_value("LST@TEXCS", Stored::Bool(any), None);
     lst_set_class_words("texcss", &words, Some("\\"));
     Tokens!()
   });
@@ -4972,6 +5091,9 @@ LoadDefinitions!({
     let protected = args[0].eq_text("*");
     let toks = args[1].clone().owned_tokens().unwrap_or(Tokens!());
     let tokens: Vec<Token> = toks.unlist();
+    // The key replaces the earlier set, and an empty value clears it (listings.sty:1342-1344 `\def\lst@literate{#1}`);
+    // Perl adds to it (listings.sty.ltxml:1120, KNOWN_PERL_ERRORS 1788).
+    assign_value("LST_LITERATE_KEYS", Stored::Tokens(Tokens!()), None);
     let mut i = 0;
     while i < tokens.len() {
       // Skip whitespace

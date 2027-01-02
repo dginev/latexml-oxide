@@ -1,0 +1,33 @@
+% mechanism: `literate=` replaces the earlier set, an empty one clears it, and one in a listing's options ends with it
+%            (listings.sty:1342-1344 `\def\lst@literate{#1}`); Perl adds (listings.sty.ltxml:1120, KNOWN_PERL_ERRORS 1788).
+% witness: 2605.08604 (its minted listings), 16 census papers set the key twice
+% oracle:  pdflatex 0 `!`: "A a ARROW b", "B a ->b a LEQ b", "C a ->b a <= b", "D a ->b a LEQ b", "E a <= b a PLUS b"
+% engines: rust MAIN1827, MAIN080 and perl keep every pair: "B a ARROW b a LEQ b", "C a ARROW b a LEQ b", "E a LEQ b a PLUS b"
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     page `A a ARROW b`
+% row:     page `B a -> b a LEQ b`
+% row:     page `C a -> b a <= b`
+% row:     page `D a -> b a LEQ b`
+% row:     page `E a <= b a PLUS b`
+\documentclass{article}
+\usepackage{listings}
+\lstset{literate={->}{{ARROW}}1}
+\begin{document}
+\begin{lstlisting}
+A a -> b
+\end{lstlisting}
+\lstset{literate={<=}{{LEQ}}1}
+\begin{lstlisting}
+B a -> b a <= b
+\end{lstlisting}
+\begin{lstlisting}[literate={}]
+C a -> b a <= b
+\end{lstlisting}
+\begin{lstlisting}
+D a -> b a <= b
+\end{lstlisting}
+\begin{lstlisting}[literate=*{+}{{PLUS}}1]
+E a <= b a + b
+\end{lstlisting}
+\end{document}

@@ -1542,10 +1542,16 @@ LoadDefinitions!({
     let authors: Option<Tokens> = piece();
     let fullauthors: Option<Tokens> = piece();
     let key: Option<Tokens> = it.next().unwrap().into();
-    let fullauthors = fullauthors.map(|full| if full.is_empty() { full } else {
-      Tokens!(T_CS!("\\lx@NAT@fullauthors"), T_BEGIN!(), key.clone().unwrap_or_default(), T_END!(),
-        T_BEGIN!(), full, T_END!())
+    // TeX sets authors and year only at a citation (natbib.sty:822 writes them to the .aux): an entry no citation has printed
+    // so far gives them as data, its full authors always (OD 1335). 0804.0004, 0804.2951, 0909.0957, 1204.1264, astro-ph0609455
+    let cited = key.as_ref()
+      .is_some_and(|key| deferred_list_is_printed(&s!("b@{}", clean_bib_key(&key.to_string()))));
+    let data = |part: Option<Tokens>| part.map(|part| if part.is_empty() { part } else {
+      Tokens!(T_CS!("\\lx@NAT@data"), T_BEGIN!(), key.clone().unwrap_or_default(), T_END!(),
+        T_BEGIN!(), part, T_END!())
     });
+    let (year, authors) = if cited { (year, authors) } else { (data(year), data(authors)) };
+    let fullauthors = data(fullauthors);
 
     let style = cite_style();
     let open = cite_open();
@@ -1586,12 +1592,11 @@ LoadDefinitions!({
       vec![number, year, authors, fullauthors, refnum, key]))
   }, locked => true);
 
-  // The label's full-author part, which natbib typesets only in a starred or `longnamesfirst` citation (natbib.sty:390-394, :776
-  // `\NAT@all@names`):
-  // in a tag it is the entry's data, digested as a `.bib`'s field (gullet.rs `BIB_FIELD_DATA`, OD #1335), so
-  // `{M{\u}ller}` warns and keeps its text (synthetic repro package-bindings/natbib_full_authors_are_entry_data).
-  DefPrimitive!("\\lx@NAT@fullauthors Semiverbatim {}", sub[(key, full)] {
-    Ok(vec![digest_bib_field_data(&key.to_string(), full)?])
+  // A label part no citation has printed (the full authors: only a starred or `longnamesfirst` one does, natbib.sty:390-394,
+  // :776) is the entry's data, digested as a `.bib`'s field (gullet.rs `BIB_FIELD_DATA`, OD #1335): `{M{\u}ller}` warns and
+  // keeps its text (repros package-bindings/natbib_full_authors_are_entry_data, natbib_label_cut_uncited).
+  DefPrimitive!("\\lx@NAT@data Semiverbatim {}", sub[(key, part)] {
+    Ok(vec![digest_bib_field_data(&key.to_string(), part)?])
   });
 
   // NAT@@wrout — constructor to produce the ltx:tags
