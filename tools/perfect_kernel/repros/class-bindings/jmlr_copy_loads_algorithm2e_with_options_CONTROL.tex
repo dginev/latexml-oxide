@@ -1,0 +1,24 @@
+% witness: 2009.04292, 2309.06612, 2507.06764, 1402.1864 (jmlr.cls v1.13 to v1.21 write the load with its options)
+% oracle:  pdflatex 0 errors, "Algorithm 1: Cap", "for i = 1 to n do", "See Algorithm 1"
+% expect:  0 errors; algorithm2e is loaded, as the copy loads it
+% status:  CONTROL (GREEN on 0.8.0 and MAIN1844: a test for the text `\RequirePackage{algorithm2e}` loses it)
+% row:     errors 0
+% row:     has `<float class="ltx_algorithm"`
+% row:     has `<text font="bold">Input:</text>`
+% row:     has `<text font="bold upright">to</text>`
+\begin{filecontents}[overwrite]{jmlr.cls}
+\ProvidesClass{jmlr}
+\LoadClass{article}
+\RequirePackage{xkeyval}
+\RequirePackage{amsmath,natbib,graphicx}
+\RequirePackage[algo2e,ruled]{algorithm2e}
+\end{filecontents}
+\documentclass{jmlr}
+\begin{document}
+\begin{algorithm2e}
+\caption{Cap}\label{alg:a}
+\KwIn{$x$}
+\For{$i=1$ \KwTo $n$}{Do $i$\;}
+\end{algorithm2e}
+See \ref{alg:a}.
+\end{document}
