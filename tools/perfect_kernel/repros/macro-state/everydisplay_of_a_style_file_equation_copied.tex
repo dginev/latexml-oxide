@@ -1,0 +1,27 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 0 `!`: 0 0 0 1 1 0
+% engines: 0.8.0, MAIN1823: 1 1 1 1 1 1; EVERYDISPLAY: 1 1 1 0 0 1. The lock keeps our `\equation`, so a `\let` copy of the
+%          style's (fe, ff, fg, fs) and LaTeX's put back (fh, fi) are one command; the refused text stays `\equation`'s
+% expect:  the counts of pdflatex
+% status:  RED (EVERYDISPLAY)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{everydisplay_own_equation}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+{\begin{neweq}a\end{neweq}\s{fe}}
+
+{\neweq a\endneweq\s{ff}}
+
+{\let\lateeq\equation\let\endlateeq\endequation\begin{lateeq}a\end{lateeq}\s{fg}}
+
+{\let\equation\oldeq\let\endequation\endoldeq \begin{equation}a\end{equation}\s{fh}}
+
+{\let\equation\oldeq\let\endequation\endoldeq \equation a\endequation\s{fi}}
+
+{\let\stdeq\equation\let\endstdeq\endequation\def\equation{\small\stdeq}\def\endequation{\endstdeq}\begin{equation}a\end{equation}\s{fs}}
+
+\end{document}

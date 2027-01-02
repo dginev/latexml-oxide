@@ -618,6 +618,21 @@ LoadDefinitions!({
   );
   // amsmath's `{equation}` is its own (amsmath.sty:2913-2932), whatever a class's fleqn.clo made it (fleqn_sty.rs).
   DefMacro!("\\lx@equation@hook", "\\lx@mathdisplay@hook");
+  // So are its names, for `\everydisplay` too (`begin_code`; 1112.5446, 2301.02715, 2509.20212, cond-mat0401064,
+  // cond-mat0603063, cond-mat0612053). Not where TeX loads no amsmath: in the body (an unknown class's first `{align}`
+  // calls for it) or from the AMS-TeX pool, where the preload defines our environment too.
+  if lookup_bool("inPreamble") && do_expand(T_CS!("\\fmtname"))?.to_string() != "AmS-TeX" {
+    for (name, meaning) in [
+      ("\\equation", environment_start("equation")),
+      ("\\endequation", environment_end("equation")),
+      ("\\equation*", environment_start("equation*")),
+      ("\\endequation*", environment_end("equation*")),
+      ("\\lx@dropped@equation", T_CS!("\\relax")),
+      ("\\lx@dropped@equation*", T_CS!("\\relax")),
+    ] {
+      Let!(T_CS!(name), meaning, Scope::Global);
+    }
+  }
   // DIVERGENCE from Perl (#1091): amsmath.sty:2950-2951, so `\[ … \end{equation*}` and `\begin{equation*} … \]` pair
   // (witnesses math0306159, math0401181, math0508341). Guard `perfect_kernel_batchclustfix3::amsmath_display_brackets`.
   DefMacro!("\\[", "\\begin{equation*}", robust => true);
