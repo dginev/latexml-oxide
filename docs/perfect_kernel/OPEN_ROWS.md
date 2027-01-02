@@ -9,9 +9,9 @@ here is open unless its status says otherwise; when a row closes, delete it here
 - **AMS-TeX papers read through their own amams.sty: the errors left are our emulation's** (RUST-ONLY, opened 78i r2;
   Perl never reads the style, KPE #1051; `tex` converts math9906120 clean). Since 78i (OD #825) the Annals style is
   read raw and the papers have their content (the 78i bullet's word counts); what errs is our AMS-TeX
-  display emulation under the style's own machinery. math9906120 and math0409607: 0 Errors,
-  since AMS-TeX's `\multline` no longer runs the style's `\everydisplay{\lookforbreak}` (amams.sty:585-590) a second
-  time (EVERYDISPLAY) and the style's own `\align` runs (MOREERR).
+  display emulation under the style's own machinery. math9906120 and math0409607: 101 Errors
+  and a Fatal, none of them from the style's `\everydisplay{\lookforbreak}` (amams.sty:585-590), which `\multline` no longer
+  runs twice (EVERYDISPLAY); the rest goes with the AMS-TeX alignments of pull request 1827.
   math9806089: 9 (no longer Fatal) — from amams's `\split` (lines 3979, 4444) over amstex.tex internals the AmSTeX
   pool does not have (`\ifinany@`, `\next`, `\@end@split`, two stray `&`); boxedeps.tex's 4 went with its binding
   (BOXEDEPS). math0101270: 8 — `\scriptsize` undefined from our amsmath binding's

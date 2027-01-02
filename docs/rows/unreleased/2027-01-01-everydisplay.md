@@ -1,5 +1,10 @@
 ## Rows
 
+v0.8.2:
+
+  - BOXEDEVERYMATH — [math] `\boxed{x+y}` in text under a non-empty `\everymath` loses its box and its formula, without an Error or a
+    Warning (`\everymath{\displaystyle}`; 0.8.0 and Perl too): `\boxed@text` (amsmath_sty.rs) reads the list as its argument; 1
+
 LONG_TAIL:
 
   - EVERYDISPLAYHIDDEN — [digestion] `\everydisplay` still runs where the `$` of a paper's own `\equation` cannot be read off its
@@ -14,7 +19,8 @@ LONG_TAIL:
     none. No paper known; 1
   - EVERYDISPLAYOVERLOAD — [binding] `\usepackage[overload]{empheq}` before a style file with its own `\equation` and `\[` of one `$`:
     empheq overloads at `\begin{document}` (empheq.sty:962-1010), so TeX runs the list; our binding does it at the load, so the
-    style's code stands and the list is left out (new with EVERYDISPLAY). No paper known; 1
+    style's code stands and the list is left out (new with EVERYDISPLAY). The same with `\usepackage{autonum}` after amsmath and
+    such a style file (TeX 5 runs). No paper known; 1
   - EVERYMATHOWN — [digestion] TeX runs `\everymath` in an `{equation}` that opens one `$`, ours does not (before EVERYDISPLAY it ran
     `\everydisplay`). The cure needs TeX's order, `\everymath` before the code's `\displaystyle`. No paper known; 1
   - GETKEOUTPUT — [not worth doing] 8 `\@getke` Errors in the nine papers with `camera.sty`: its `\enddocument` runs a copy of
