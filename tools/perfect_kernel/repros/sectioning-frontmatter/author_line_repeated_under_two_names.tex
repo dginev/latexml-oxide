@@ -1,23 +1,32 @@
-% mechanism: a line of two pieces printed word for word under two names is no row of names, in boxes and with `\and`
+% mechanism: a line of two pieces, or of one with nothing under it, printed word for word under two names is no row of names, in
+%            boxes and with `\and`; a name over lines of its own is an author each time (two people named Wei Wang)
 % witness: 1603.09533
 % oracle:  pdflatex (TL 2025) 0 errors
-% engines: 0.8.0 and MAIN1826 "Electrical Engineering" and "Computer Science" authors
-% expect:  authors Ann Able | Bob Baker | Carl Cole | Dan Drake | Eve Eden, the last three with Univ Z
+% engines: 0.8.0 and MAIN1826 "Electrical Engineering" and "Computer Science" authors, and "Media Systems"; AUTHORBOXESr1 no Wei Wang, "Computer Science" twice
+% expect:  authors Ann Able | Bob Baker | Carl Cole | Dan Drake | Eve Eden, the last three with Univ Z | Fay Finn | Wei Wang |
+%          Wei Wang | Gus Gray | Hal Hill
 % status:  GREEN
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     count 5 `<creator `
+% row:     count 10 `<creator `
 % row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Electrical Engineering and Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">MIT</contact> </creator>`
 % row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Electrical Engineering and Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">MIT</contact> </creator>`
 % row:     has `<personname>Carl Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Z</contact> </creator>`
 % row:     has `<personname>Dan Drake</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Z</contact> </creator>`
 % row:     has `<personname>Eve Eden</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Z</contact> </creator>`
+% row:     has `<personname>Fay Finn</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ V</contact> </creator>`
+% row:     has `<personname>Wei Wang</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ U</contact> </creator>`
+% row:     has `<personname>Wei Wang</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Computer Science</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ W</contact> </creator>`
+% row:     has `<personname>Gus Gray</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ P</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Media Systems</contact> </creator>`
+% row:     has `<personname>Hal Hill</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Q</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Media Systems</contact> </creator>`
 \documentclass{article}
 \title{T}
 \author{\begin{tabular}[t]{c}Ann Able\\ Electrical Engineering and Computer Science\\ MIT\end{tabular}\quad
 \begin{tabular}[t]{c}Bob Baker\\ Electrical Engineering and Computer Science\\ MIT\end{tabular}
-\and Carl Cole\\ Dan Drake, Eve Eden\\ Univ Z}
+\and Carl Cole\\ Dan Drake, Eve Eden\\ Univ Z
+\and \textbf{Fay Finn}\\ Univ V\\ \textbf{Wei Wang}\\ Computer Science\\ Univ U\\ \textbf{Wei Wang}\\ Computer Science\\ Univ W
+\and Gus Gray\\ Univ P\\ \textit{Media Systems} \and Hal Hill\\ Univ Q\\ \textit{Media Systems}}
 \date{}
 \begin{document}
 \maketitle

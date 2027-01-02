@@ -287,14 +287,21 @@ impl Resolver {
     let mut schooled: Vec<usize> = Vec::new();
     let texts_once = std::cell::OnceCell::new();
     // (whether line `n` is printed word for word under another name too, in a column another name opens or under another line
-    // of its own: no names row, 1603.09533's "Media Informatics and Multimedia Systems"; read on first need)
+    // of its own: no names row, 1603.09533's "Media Informatics and Multimedia Systems"; a line of one piece only with nothing
+    // under either, for two people may share a name)
     let repeated = |n: usize| {
       let texts: &Vec<String> =
         texts_once.get_or_init(|| lines.iter().map(|l| events_text(&l.events)).collect());
       let first = |n: usize| lines.iter().position(|l| l.column == lines[n].column);
+      let under = |n: usize| {
+        (n + 1..lines.len()).any(|k| lines[k].column == lines[n].column && !texts[k].is_empty())
+      };
+      let piece = |e: &&&Event| e.kind == EventKind::Name && !is_name_qualifier(&e.text);
+      let one_piece = lines[n].events.iter().filter(piece).count() < 2;
       (0..lines.len()).any(|m| {
         m != n
           && texts[m] == texts[n]
+          && !(one_piece && (under(m) || under(n)))
           && match (first(m), first(n)) {
             (Some(a), Some(b)) if a != b => m != a && texts[a] != texts[b],
             (Some(a), _) => m != a && texts[m - 1] != texts[n - 1],
