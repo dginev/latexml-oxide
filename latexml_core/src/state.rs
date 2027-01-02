@@ -1318,7 +1318,9 @@ impl State {
     if !stands {
       return None;
     }
+    // (a later release's name is the package's, no addition of ours)
     let standing = self.fallback_meanings.get(&key).copied();
+    let standing = standing.filter(|standing| *standing != DefinitionOrigin::LaterName);
     if matches!(
       standing,
       Some(DefinitionOrigin::Plain | DefinitionOrigin::LatexDump)
@@ -1386,6 +1388,21 @@ impl State {
       if !frame.standings.is_empty() {
         outside = frame.standings.remove(&key).unwrap_or(outside);
       }
+    }
+  }
+
+  /// Change the standing of `key`'s present meaning, which stays: the group that holds the meaning puts back the standing
+  /// outside it at its end, whichever group is open now.
+  fn restand_in_place(&mut self, key: SymStr, standing: Standing) {
+    let outside = self.set_standing(key, standing);
+    let groups = self.undo.len().saturating_sub(1);
+    let holder = self
+      .undo
+      .iter_mut()
+      .take(groups)
+      .find(|frame| frame.meaning.contains_key(&key));
+    if let Some(frame) = holder {
+      frame.standings.entry(key).or_insert(outside);
     }
   }
 
@@ -5142,6 +5159,41 @@ pub fn claim_borrowed_meanings(names: &[&str]) {
       state.fallback_meanings.remove(&key);
     }
   }
+}
+
+/// Mark the names of `names` that have a meaning as taken later than the paper (`DefinitionOrigin::LaterName`): a later
+/// release of their package made them, so the paper's own definition takes them (`latex_constructs::later_name_taken`).
+/// The mark stands with the present meaning: any assignment ends it, and the end of the group that holds the meaning. A
+/// name free for another reason (a stub, a guess, a borrowing, plain TeX's) keeps that standing.
+pub fn mark_later_names(names: &[&str]) {
+  use crate::definition::origin::DefinitionOrigin;
+  let keys: Vec<SymStr> = names
+    .iter()
+    .map(|name| meaning_key(&crate::T_CS!(*name)))
+    .collect();
+  let mut state = state_mut!();
+  for key in keys {
+    let has_meaning = state
+      .meaning
+      .get(&key)
+      .and_then(|stack| stack.front())
+      .is_some_and(|meaning| !matches!(meaning, Stored::None));
+    let standing = state.fallback_meanings.get(&key).copied();
+    if has_meaning
+      && matches!(
+        standing,
+        None | Some(DefinitionOrigin::Binding | DefinitionOrigin::Pool)
+      )
+    {
+      state.journal_touch(TableName::Meaning, key);
+      state.restand_in_place(key, Some(DefinitionOrigin::LaterName));
+    }
+  }
+}
+
+/// Is `token`'s current meaning marked as taken later than the paper ([`mark_later_names`])?
+pub fn is_later_name(token: &Token) -> bool {
+  meaning_standing(token) == Some(crate::definition::origin::DefinitionOrigin::LaterName)
 }
 
 // SAFETY
@@ -10853,6 +10905,45 @@ mod assignment_journal_tests {
     assert!(journal.rollback(), "the frames it began with are open");
     assert!(is_fallback_meaning(&guess), "the rollback puts it back");
     assert!(!is_fallback_meaning(&fresh) && lookup_meaning(&fresh).is_none());
+  }
+
+  /// The mark of a later release's name stands with the meaning it is put on: it ends with the group that holds that
+  /// meaning, not with the one open when it is put, and any assignment or a rollback ends it. A name of no meaning gets
+  /// none, and a borrowed one keeps its own standing.
+  #[test]
+  fn a_later_name_is_marked_as_long_as_its_meaning() {
+    use crate::definition::origin::{DefinitionOrigin, with_origin};
+    let [outer, inner, unbound, borrowed] =
+      ["outer", "inner", "unbound", "borrowed"].map(|name| T_CS!(s!("\\later_name_{name}")));
+    let assign = |cs: &Token| let_i(cs, &T_LETTER!("x"), None);
+    let mark = |cs: &Token| cs.with_str(|name| mark_later_names(&[name]));
+    with_origin(DefinitionOrigin::Borrowed, || assign(&borrowed));
+    push_frame();
+    assign(&outer);
+    push_frame();
+    assign(&inner);
+    [outer, inner, unbound, borrowed].iter().for_each(mark);
+    assert!(is_later_name(&outer) && is_later_name(&inner));
+    assert!(!is_later_name(&unbound) && is_fallback_meaning(&borrowed));
+    assert!(pop_frame().is_ok());
+    assert!(is_later_name(&outer), "its group is open");
+    assert!(
+      !is_later_name(&inner),
+      "ended with the group of its meaning"
+    );
+    push_frame();
+    assign(&outer);
+    assert!(!is_later_name(&outer), "the group's own");
+    assert!(pop_frame().is_ok());
+    assert!(is_later_name(&outer), "the marked meaning again");
+    assert!(pop_frame().is_ok());
+    assert!(!is_later_name(&outer), "ended with its group");
+    assign(&outer);
+    let journal = begin_assignment_journal().expect("no journal open");
+    mark(&outer);
+    assert!(is_later_name(&outer));
+    assert!(journal.rollback(), "the frames it began with are open");
+    assert!(!is_later_name(&outer), "the rollback ends it");
   }
 
   /// A rollback puts back a global and a local assignment made since the journal began; a kept journal keeps them.

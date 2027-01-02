@@ -78,7 +78,10 @@ pub(super) const NAME: &str = r#"\ExplSyntaxOn
 /// `\tothe` and `\raiseto` keep their content, siunitx's other names are its `\ERROR` (siunitx.sty:8771).
 pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \clist_map_inline:Nn \c_lxs_new_names_clist
-  { \cs_if_exist:cT { lxs_document_ #1 : } { \exp_args:Ncc \DeclareCommandCopy {#1} { lxs_document_ #1 : } } }
+  {
+    \cs_if_exist:cTF { lxs_document_ #1 : }
+      { \exp_args:Ncc \DeclareCommandCopy {#1} { lxs_document_ #1 : } } { \use:c { lx@six@later@name } {#1} }
+  }
 \keys_define:nn { siunitx }
   {
     output-product .meta:n = { product-symbol = {#1} } ,
@@ -432,11 +435,90 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
       }
     \lxs_parse_finalise:
   }
+% a power under `\per` is negated by l3fp (siunitx.sty:7076), which reads numbers alone; one of letters (`\kelvin\tothe{n}`) takes
+% version 2's minus sign, or loses its own (siunitx-v2.sty:4972-4988; 2203.04626, 2203.04701). `\__siunitx_unit_parse_power:nnN`
+% puts this in for the rest of the unit, read in a group (siunitx.sty:6770)
+\tl_new:N \l_lxs_power_tl
+\tl_new:N \l_lxs_power_key_tl
+\int_new:N \l_lxs_depth_int
+\bool_new:N \l_lxs_first_bool
+\bool_new:N \l_lxs_sum_bool
+\cs_new_eq:NN \lxs_parse_finalise:n \__siunitx_unit_parse_finalise:n
+\cs_new_protected:Npn \lxs_finalise_written_power:n #1
+  {
+    \tl_set:Nx \l__siunitx_unit_tmp_tl { per- #1 }
+    \prop_if_in:NVT \l__siunitx_unit_parsed_prop \l__siunitx_unit_tmp_tl
+      {
+        \tl_set:Nx \l_lxs_power_key_tl { power- #1 }
+        \prop_get:NVNT \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
+          {
+            \tl_if_single:NT \l_lxs_power_tl
+              {
+                \exp_args:NV \tl_if_head_is_group:nT \l_lxs_power_tl
+                  { \tl_set:Nx \l_lxs_power_tl { \exp_after:wN \exp_not:n \l_lxs_power_tl } }
+              }
+            \lxs_if_calculates:NF \l_lxs_power_tl { \lxs_negate_power: }
+          }
+      }
+    \lxs_parse_finalise:n {#1}
+  }
+\cs_new_protected:Npn \lxs_negate_power:
+  {
+    \prop_remove:NV \l__siunitx_unit_parsed_prop \l__siunitx_unit_tmp_tl
+    \lxs_find_sum:
+    \bool_if:NF \l_lxs_sum_bool
+      {
+        \exp_args:NV \tl_if_head_eq_charcode:nNTF \l_lxs_power_tl -
+          { \tl_set:Nx \l_lxs_power_tl { \tl_tail:N \l_lxs_power_tl } }
+          { \exp_args:NV \tl_if_head_eq_charcode:nNTF \l_lxs_n_tl - { \bool_set_true:N \l_lxs_sum_bool } { \tl_put_left:Nn \l_lxs_power_tl { - } } }
+      }
+    \bool_if:NT \l_lxs_sum_bool { \tl_put_left:Nn \l_lxs_power_tl { - ( } \tl_put_right:Nn \l_lxs_power_tl { ) } }
+    \prop_put:NVV \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
+  }
+% whether the power, as `\lxs_if_calculates:N` expanded it, has a sign after its first token, outside braces and brackets; it then
+% gets brackets, −(n−1). These are ours: version 2 cuts the power at its minus sign
+\cs_new_protected:Npn \lxs_find_sum:
+  {
+    \bool_set_false:N \l_lxs_sum_bool
+    \bool_set_true:N \l_lxs_first_bool
+    \int_zero:N \l_lxs_depth_int
+    \tl_map_inline:Nn \l_lxs_n_tl
+      {
+        \str_case:nn {##1}
+          {
+            { ( } { \int_incr:N \l_lxs_depth_int } { [ } { \int_incr:N \l_lxs_depth_int }
+            { ) } { \int_decr:N \l_lxs_depth_int } { ] } { \int_decr:N \l_lxs_depth_int }
+            { + } { \lxs_found_sign: } { - } { \lxs_found_sign: } { \pm } { \lxs_found_sign: } { \mp } { \lxs_found_sign: }
+          }
+        \bool_set_false:N \l_lxs_first_bool
+      }
+  }
+\cs_new_protected:Npn \lxs_found_sign:
+  { \bool_lazy_or:nnF { \l_lxs_first_bool } { \int_compare_p:nNn \l_lxs_depth_int > 0 } { \bool_set_true:N \l_lxs_sum_bool } }
+% whether #1 is digits, signs and count registers, its macros expanded; a unit's name is not (`\tothe{\pm 1}`): it loops in an `\edef`
+\prg_new_protected_conditional:Npnn \lxs_if_calculates:N #1 { F }
+  {
+    \group_begin:
+      \seq_map_inline:Nn \l_siunitx_unit_symbolic_seq { \cs_set_eq:NN ##1 \scan_stop: }
+      \use:c { protected@edef } \l_lxs_n_tl {#1}
+    \exp_args:NNNV \group_end: \tl_set:Nn \l_lxs_n_tl \l_lxs_n_tl
+    \bool_set:Nn \l_lxs_reads_bool { ! \tl_if_blank_p:V \l_lxs_n_tl }
+    \tl_map_inline:Nn \l_lxs_n_tl
+      {
+        \str_if_in:nnF { 0123456789.+-*/() } {##1}
+          {
+            \bool_lazy_and:nnF { \tl_if_single_token_p:n {##1} } { \token_if_int_register_p:N ##1 }
+              { \tl_map_break:n { \bool_set_false:N \l_lxs_reads_bool } }
+          }
+      }
+    \bool_if:NTF \l_lxs_reads_bool { \prg_return_true: } { \prg_return_false: }
+  }
 % a power written after a prefix and before its unit is that unit's (`\milli\squared\metre` is mm²); before any unit or
 % prefix it is dropped (`\squared\metre`; siunitx.sty:7005 `part-before-unit`)
 \cs_new_eq:NN \lxs_parse_power:nnN \__siunitx_unit_parse_power:nnN
 \cs_set_protected:Npn \__siunitx_unit_parse_power:nnN #1#2#3
   {
+    \str_case:nnF {#2} { { 2 } { } { 3 } { } } { \cs_set_eq:NN \__siunitx_unit_parse_finalise:n \lxs_finalise_written_power:n }
     \bool_lazy_or:nnTF {#3} { \int_compare_p:nNn { \l__siunitx_unit_position_int } > { 0 } }
       { \lxs_parse_power:nnN {#1} {#2} #3 }
       {

@@ -1,0 +1,19 @@
+% mechanism: as ar5iv_supplied_url_names_are_the_papers, for the other declarators: `{path}` as an environment was refused and url.sty's
+%   `\path` read on to a later `o`; `\NewDocumentCommand` and `\newlength` in groups, each finding the supplied `\path` free again
+% witness: none seen; beside 1709.05884
+% oracle:  pdflatex 0 `!`: "[one] two, R three, N(x) four, 0.0pt five."
+% engines: rust MAIN1849: 0 Errors, 1 Warning, the text lost; 0.8.0: 1 Error
+% status:  GREEN (LATERNAMES, HREFRENEW; OD 1650)
+% preload: ar5iv.sty
+% requires: amsmath.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[one] two, R three, N(x) four, `
+% row:     has ` five.</p>`
+\documentclass{article}
+\usepackage{amsmath}
+\begin{document}
+{\newenvironment{path}{[}{]}\begin{path}one\end{path}} two,
+{\DeclareRobustCommand{\path}{R}\path} three, {\NewDocumentCommand{\path}{m}{N(#1)}\path{x}} four,
+{\newlength\path\path=2pt\the\path} five.
+\end{document}

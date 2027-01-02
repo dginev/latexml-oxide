@@ -148,6 +148,11 @@ LoadDefinitions!({
     let href = undefined("\\href");
     let url = undefined("\\url");
     if href || url {
+      // (what this supplies and a paper may define in its body, `\url` aside)
+      let free: Vec<&str> = ["\\href", "\\path", "\\urlstyle", "\\urldef", "\\Url"]
+        .into_iter()
+        .filter(|name| undefined(name))
+        .collect();
       if !IsDefined!(&T_CS!("\\UrlFont")) {
         DefMacro!("\\UrlFont", "\\lx@fontencoding{ASCII}\\ttfamily");
       }
@@ -174,6 +179,9 @@ LoadDefinitions!({
       if supplied {
         AssignValue!(url_sty::SUPPLIED_BY_PRELOAD => true, Scope::Global);
       }
+      // Where arXiv dropped hyperref they were free, so the paper's own `\newcommand{\path}{P}` takes them (1111.0711,
+      // 1709.05884), but `\href` only as a symbol without arguments (1910.03865): `additions::KEPT` keeps the link.
+      mark_later_names(&free);
     }
   });
   at_begin_document(Tokens!(T_CS!("\\lx@arxiv@provide@hyper@urls")))?;

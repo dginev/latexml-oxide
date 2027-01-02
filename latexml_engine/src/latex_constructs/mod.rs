@@ -227,7 +227,15 @@ fn is_plain_definition_source(locator: Locator) -> bool {
 ///   * `plain_origin` — Rust-only flag. True when an addition yields. Callers use it to bypass any
 ///     `<cs>:locked` guard installed on it (Rust-specific lock mechanism not present in Perl).
 ///     False when the CS was undefined (no lock to bypass).
+///
+/// A name a later release of its package took is free here too ([`later_name_taken`]), its lock with it.
 pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
+  or_later_name(cs, is_definable_latex_to_provide(cs)?)
+}
+
+/// [`is_definable_latex`] for `\providecommand`, which keeps a later release's name, as LaTeX does: the paper asks for
+/// the command where there is none (2511.04022 `\providecommand{\qty}[2]{\SI{#1}{#2}}`).
+pub fn is_definable_latex_to_provide(cs: &Token) -> Result<(bool, bool)> {
   definable_latex(cs, is_definable(cs))
 }
 
@@ -237,7 +245,36 @@ pub fn is_definable_latex(cs: &Token) -> Result<(bool, bool)> {
 /// as Perl's, refuses both (row NEWENVREFUSEDEND). The admits below stay: an autoload trigger does not block it
 /// (1907.04260), nor does a plain-defined name (`\cases`; Perl and LaTeX refuse it: row NEWENVPLAIN).
 pub fn is_definable_latex_without_compatibility(cs: &Token) -> Result<(bool, bool)> {
-  definable_latex(cs, is_definable_without_compatibility(cs))
+  or_later_name(
+    cs,
+    definable_latex(cs, is_definable_without_compatibility(cs))?,
+  )
+}
+
+fn or_later_name(cs: &Token, verdict: (bool, bool)) -> Result<(bool, bool)> {
+  let taken = !verdict.0 && !is_kept(cs) && later_name_taken(cs);
+  Ok(if taken { (true, true) } else { verdict })
+}
+
+/// Does the definition made now, the document's or that of a file the paper ships, take `cs`, a name a later release of its
+/// package took (`state::mark_later_names`)? LaTeX refuses it ("already defined"); this is LaTeXML's own mechanism, since
+/// arXiv built the paper when the name was free (1404.6546, 1503.08326; OXIDIZED_DESIGN_DIVERGENCES #1650).
+pub fn later_name_taken(cs: &Token) -> bool {
+  use definition::origin::DefinitionOrigin;
+  let taken = is_later_name(cs)
+    && match definition::origin::current_origin() {
+      DefinitionOrigin::Document => true,
+      DefinitionOrigin::File => reading_author_file(),
+      _ => false,
+    };
+  if taken {
+    let message = s!(
+      "{} is the paper's: ours comes from a later release of its package, or from the ar5iv preload",
+      cs.stringify()
+    );
+    Info!("later_name", cs, message);
+  }
+  taken
 }
 
 fn definable_latex(cs: &Token, definable: bool) -> Result<(bool, bool)> {

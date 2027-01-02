@@ -33,7 +33,7 @@ use latexml_core::{
 
 use crate::{
   frontmatter_stores::skip_optional_arguments,
-  latex_constructs::{begin_environment_by_macro, end_environment_by_macro},
+  latex_constructs::{begin_environment_by_macro, end_environment_by_macro, later_name_taken},
   prelude::*,
 };
 
@@ -1838,6 +1838,7 @@ LoadDefinitions!({
   // free to the New and Provide declarators, as to `\newcommand` and `\newenvironment`: 2509.10728's own
   // `\NewDocumentEnvironment{nomenclature}` over elsarticle v1.21's `{nomenclature}` (elsarticle_cls.rs) kept the guess
   // and lost the paper's entry layout; a `\NewDocumentCommand{\shorttitle}` kept the stub silently.
+  // A name a later release of its package took is free to the New declarators alone (`later_name_taken`).
   fn free_name(name: &Tokens, kept: fn(&Token) -> bool, free: fn(&Token) -> bool) {
     let name = name.to_string();
     let name = name.trim().trim_start_matches('\\').to_string();
@@ -1855,7 +1856,12 @@ LoadDefinitions!({
     }
   }
   DefPrimitive!("\\lx@cmd@free{}", sub[(name)] { free_name(&name, is_kept, addition_yields); });
-  DefPrimitive!("\\lx@copy@free{}", sub[(name)] { free_name(&name, |_| false, free_to_copy); });
+  DefPrimitive!("\\lx@cmd@free@new{}", sub[(name)] {
+    free_name(&name, is_kept, |cs| later_name_taken(cs) || addition_yields(cs));
+  });
+  DefPrimitive!("\\lx@copy@free{}", sub[(name)] {
+    free_name(&name, |_| false, |cs| later_name_taken(cs) || free_to_copy(cs));
+  });
   // The size half of `\selectfont`'s font choice (latex.ltx:12576-12578,
   // `\curr@fontshape/\f@size`), run from `\set@fontsize`'s `\size@update`
   // (sect13.rs; OXIDIZED_DESIGN_DIVERGENCES #288): the current font takes
@@ -1958,7 +1964,7 @@ LoadDefinitions!({
       {
         \str_case:nnT { #2 }
           {
-            { \NewDocumentCommand } { } { \NewExpandableDocumentCommand } { }
+            { \NewDocumentCommand } { \lx@cmd@free@new {#1} } { \NewExpandableDocumentCommand } { \lx@cmd@free@new {#1} }
             { \ProvideDocumentCommand } { } { \ProvideExpandableDocumentCommand } { }
           }
           { \lx@cmd@free {#1} }
@@ -1994,7 +2000,7 @@ LoadDefinitions!({
   {
     \cs_gset_protected:Npn \lx@cmd@new@env #1
       {
-        \lx@cmd@free {#1}
+        \lx@cmd@free@new {#1}
         \cs_if_exist:cTF {#1}
           {
             \lx@if@pooldefined {#1} { }

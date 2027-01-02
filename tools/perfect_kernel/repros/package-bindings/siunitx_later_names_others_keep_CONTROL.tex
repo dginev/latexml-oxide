@@ -1,0 +1,27 @@
+% mechanism: what does not take the nine names of siunitx 3: a declarator that provides, a second definition after
+%   `\renewcommand`; and units' `\unit`, there before siunitx, and physics' `\qty`, defined after it, are no names siunitx took
+% witness: 2511.04022 (`\providecommand{\qty}[2]{\SI{#1}{#2}}`), 1610.06392 (units), 2305.09755 (physics)
+% oracle:  pdflatex "Command \unit already defined" and the same for `\qty`, `\complexnum`; the text as here
+% engines: rust MAIN1849 and 0.8.0: 0 Errors, the same text (a control)
+% status:  GREEN (control of LATERNAMES)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer units.sty physics.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `text="x"`
+% row:     has `text="2 * 3"`
+% row:     has `text="range@(1 * meter, 2 * meter)"`
+% row:     has `tex="C_{i}"`
+\documentclass{article}
+\usepackage{units}
+\usepackage{siunitx}
+\usepackage{physics}
+\newcommand\unit{U}
+\newcommand\qty{Q}
+\providecommand\numproduct[1]{P(#1)}
+\ProvideDocumentCommand\qtyrange{mmm}{R(#1,#2,#3)}
+\renewcommand\complexnum{C}
+\newcommand\complexnum{D}
+\begin{document}
+\unit[3]{m}, $\qty(x)$, \numproduct{2 x 3}, \qtyrange{1}{2}{\metre}, $\complexnum_i$.
+\end{document}

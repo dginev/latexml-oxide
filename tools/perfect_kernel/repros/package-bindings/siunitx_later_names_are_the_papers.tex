@@ -1,0 +1,48 @@
+% mechanism: siunitx 3 defines nine names siunitx 2 left free (`\qty`, `\unit`, `\qtylist`, ...); a paper of version 2's years
+%   defines one after the package, by any declarator that asks whether the name is free, and its definition holds;
+%   the mechanism is LaTeXML's own, not a rule of LaTeX, which refuses the name today: arXiv built the paper when it was free
+% witness: 1404.6546, 1503.08326, 1405.6467, 1903.07435, 1706.01857
+% oracle:  pdflatex with `\usepackage{siunitx}[=v2]` 0 `!`, the same text; with siunitx 3 "Command \qty already defined" and a Fatal
+% engines: rust MAIN1849: 35 Errors; 0.8.0: 12
+% status:  GREEN (LATERNAMES; OD 1650)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer amsmath.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[a] <Math mode="inline" tex="Q_{i}"`
+% row:     has `[b] U(m)`
+% row:     has `[c] U(d,m) U(e,m)`
+% row:     has `text="0 * m"`
+% row:     has `[e] NDC(d,m)`
+% row:     has `[f] NEC(m)`
+% row:     has `p:x`
+% row:     has `[h] DURxEND`
+% row:     has `boxed`
+% row:     has `[j] ID`
+% row:     has `[k] <Math mode="inline" tex="3\text{\,}\mathrm{m}"`
+% row:     has `text="qtylist@(x)"`
+% row:     has `>bold</text>`
+% row:     has `[m] <Math mode="inline" tex="R_{j}"`
+% row:     has `text="range@(1 * second, 2 * second)"`
+% row:     page `[a] Qi [b] U(m) [c] U(d,m) U(e,m)`
+\documentclass{article}
+\usepackage{amsmath,siunitx}
+\DeclareMathOperator{\qtylist}{ql}
+\NewCommandCopy\qtyrange\textbf
+\newcommand\T[1]{\par[#1] }
+\begin{document}
+\T{a} {\newcommand\qty{Q}$\qty_i$}
+\T{b} {\newcommand*{\unit}[1]{U(#1)}\unit{m}}
+\T{c} {\newcommand{\unit}[2][d]{U(#1,#2)}\unit{m} \unit[e]{m}}
+\T{d} {\newcommand{\unit[1]}{\,\mathrm{#1}}$\unit{m}$}
+\T{e} {\NewDocumentCommand\unit{O{d} m}{NDC(#1,#2)}\unit{m}}
+\T{f} {\NewExpandableDocumentCommand\unit{m}{NEC(#1)}\unit{m}}
+\T{g} {\NewDocumentEnvironment{qtyproduct}{m}{<#1:}{>}\begin{qtyproduct}{p}x\end{qtyproduct}}
+\T{h} {\newenvironment{numproduct}{DUR}{END}\begin{numproduct}x\end{numproduct}}
+\T{i} {\newsavebox\complexnum\sbox\complexnum{boxed}\usebox\complexnum}
+\T{j} {\makeatletter\@ifdefinable\unit{\def\unit{ID}}\unit}
+\T{k} {\newcommand\qty{\SI}\newcommand\unit{\si}\qty{3}{\metre} \unit{\metre}}
+\T{l} $\qtylist x$ \qtyrange{bold}
+\T{m} \newcommand\qty{R}$\qty_j$ \newcommand\unit{u}\unit
+\T{n} \SI{3}{\kilo\metre}, \si{\metre}, \num{1e3}, \SIlist{1;2}{\second}, \SIrange{1}{2}{\second}, \ang{3}
+\end{document}

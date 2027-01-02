@@ -253,6 +253,9 @@ LoadDefinitions!({
       raw_tex(code)?;
     }
   }
+  // A name of `\c_lxs_new_names_clist`, which version 2 left free, for a paper that defines it after the package
+  // (1503.08326, 1405.6467; `input::INPUT`).
+  DefPrimitive!("\\lx@six@later@name{}", sub[(name)] { mark_later_names(&[&s!("\\{name}")]); });
   for hook in HOOKS {
     raw_tex(hook)?;
   }

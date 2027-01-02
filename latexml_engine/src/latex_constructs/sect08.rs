@@ -134,7 +134,10 @@ pub(crate) fn load() -> Result<()> {
     // (or the environment its binding lets it keep: `state::copy_provides_environment_yields`)
     // (or a signature-routed class's own mark: `state::SignatureRoutedRead`)
     // (or a `\@maketitle` LaTeX does not have under the class: `title_page_reading::no_title_block_here`)
+    // (`\href` of no argument is a symbol, not the link command without its address that `KEPT` keeps ours from: 1910.03865)
+    let symbol = !definable && nargs == 0 && opt.is_none() && is_kept(&cs_token) && later_name_taken(&cs_token);
     let definable = definable
+      || symbol
       || title_page_reading::no_title_block_here(&cs_token)
       || copy_provides_text_default_yields(&cs_token)
       || copy_provides_environment_yields(&cs_token)
@@ -179,7 +182,7 @@ pub(crate) fn load() -> Result<()> {
     // guard so latex.ltx can layer over plain. RAII guard ensures the
     // lock state is restored even if `DefMacro!` errors. No-op when
     // the CS was previously undefined.
-    let _unlock = plain_origin.then(
+    let _unlock = (plain_origin || symbol).then(
       || local_state_unlocked_guard(true));
     def_macro(cs_token, macro_args, body, Some(declared_options(star, protected, nargs > 0)))?;
   });
@@ -263,7 +266,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\provide@command ProvidedToken [Number][]{}",
   sub[(cs, nargs, opt, body)] {
     let (star, protected) = end_declarator_read(opt.is_some())?;
-    // Use `is_definable_latex` (honors the `:autoload` flag) rather than the bare
+    // Use `is_definable_latex_to_provide` (honors the `:autoload` flag) rather than the bare
     // `IsDefinable!`, for the same reason as `\newcommand`/`\newenvironment`: an
     // autoload TRIGGER (e.g. `\align`→amsmath from `def_autoload`) appears defined
     // but is genuinely undefined in Perl (its `DefAutoload` lives in OmniBus, not
@@ -280,7 +283,7 @@ pub(crate) fn load() -> Result<()> {
       Some(name) => !is_defined_token(&name),
       None if character_names_a_command(&cs) => false,
       None => {
-        is_definable_latex(&cs)?.0
+        is_definable_latex_to_provide(&cs)?.0
           || title_page_reading::no_title_block_here(&cs)
           || copy_provides_environment_yields(&cs)
           || signature_routed_mark_yields(&cs)

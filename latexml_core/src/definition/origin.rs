@@ -46,6 +46,10 @@ pub enum DefinitionOrigin {
   /// `Fallback` does, and to every raw file's own definition too — TeX Live's or the author's (cc.cls's ccproof.sty:56
   /// `\newenvironment{proof}` after theorem.sty; 1507.02955).
   Borrowed,
+  /// Only a standing (`state::mark_later_names`), never the origin of a definition: a name a later release of a package
+  /// took, or our preload supplies. LaTeX refuses it to `\newcommand`; arXiv built the paper when it was free, so it yields
+  /// to the paper's. LaTeXML's own mechanism, not a rule of LaTeX (1404.6546; OXIDIZED_DESIGN_DIVERGENCES #1650).
+  LaterName,
   /// A raw format file read as definitions (latex.ltx, plain.tex, expl3-code.tex).
   Format,
   /// A raw `.sty`/`.cls`/`.def`/`.tex` the document loaded as definitions.

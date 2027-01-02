@@ -1,0 +1,19 @@
+% mechanism: a name the paper defined before `\usepackage{siunitx}[=v2]` is the paper's: the binding of version 2 gave six of
+%   version 3's names to its own commands whatever they meant (`\qty` and `\unit` alone were asked for)
+% witness: none seen; beside 1404.6546's order
+% oracle:  pdflatex 0 `!`: "R_i, P(x)"
+% engines: rust MAIN1849 and 0.8.0: 3 Errors
+% status:  GREEN (LATERNAMES)
+% preload: ar5iv.sty
+% requires: siunitx.sty siunitx-v2.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="R_{i}"`
+% row:     has `, P(x).`
+\documentclass{article}
+\newcommand\qtyrange{R}
+\newcommand\numproduct[1]{P(#1)}
+\usepackage{siunitx}[=v2]
+\begin{document}
+$\qtyrange_i$, \numproduct{x}.
+\end{document}
