@@ -1,0 +1,20 @@
+% A `{titlepage}` with the title and the names alone, then a `\maketitle` that prints the addresses and a note too.
+% mechanism: cover_order.rs `settle_covers_beside_the_title`: the cover stood for the title block, which the HTML then leaves
+%   out (LaTeXML-structure-xhtml.xsl `f:titlepage-stands`), asking for the title and the names only (OD #1225)
+% witness: 2506.09270, 2605.26012 (rlj.sty)
+% oracle:  pdflatex 0 errors: page 1 the cover; page 2 the title, "Ann Able*", "Univ A, Somewhere", "Bob Baker", "Univ B,
+%          Elsewhere", the note "Equal contribution"
+% engines: rust MAIN1834, 0.8.0 and Perl = the HTML has neither address nor note, 0 Errors
+% expect:  the cover classed `ltx_titlepage_before`, the title block after it
+% status:  RED (MAIN1834) -> GREEN (SINGLES20)
+% preload: ar5iv.sty
+% row:     has `<titlepage class="ltx_titlepage_before"`
+% row:     page `My Title Ann Able, Bob Baker My Title Ann Able**thanks: Equal contribution Affiliation: Univ A, Somewhere Bob Baker Affiliation: Univ B, Elsewhere Text.`
+\documentclass{article}
+\begin{document}
+\begin{titlepage}\begin{center}My Title\par Ann Able, Bob Baker\end{center}\end{titlepage}
+\title{My Title}
+\author{Ann Able\thanks{Equal contribution} \\ Univ A, Somewhere \and Bob Baker \\ Univ B, Elsewhere}
+\maketitle
+Text.
+\end{document}

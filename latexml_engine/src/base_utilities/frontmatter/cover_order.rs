@@ -101,7 +101,9 @@ pub(in crate::base_utilities) fn title_standing_titlepage(document: &mut Documen
 
 /// Where a `\maketitle` printed the title block too, a cover lacking the title's or an author's name's words stands
 /// for no title, so the HTML shows both as pdflatex does (OD #1225; 2306.06021, 2010.09227). A cover printing them all
-/// still stands (hep-th9608143, 1202.4064), a class's `\author` print among them (OD #629, 1006.5322).
+/// still stands (1202.4064), a class's `\author` print among them (OD #629, 1006.5322). One that lacks an author's
+/// contact or note (`lacks_annotation`) does not: nothing else shows it (2506.09270, 2605.26012, the e-mail of
+/// hep-ph9410254, the funding note of hep-th9608143, whose names and addresses the page then has twice, as its PDF).
 pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   if !lookup_bool("lx_frontmatter_here_digested") {
     return Ok(());
@@ -126,6 +128,16 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   ) {
     fields.push(words_of(document, &name));
   }
+  let mut annotations = Vec::new();
+  for node in document.findnodes(
+    "/ltx:document/ltx:creator[@role='author']//*[self::ltx:contact or self::ltx:note]",
+    None,
+  ) {
+    let mut text = String::new();
+    let inner = document.findnodes(".//ltx:note | .//ltx:contact", Some(&node));
+    text_outside(&node, &inner, &mut text);
+    annotations.push(text);
+  }
   // (a cover with ink, as the stylesheet's `f:titlepage-stands` reads it)
   let covers = document.findnodes(
     &s!(
@@ -140,9 +152,15 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
     let mut text = String::new();
     text_outside(&cover, &[], &mut text);
     let printed: HashSet<String> = net_content_words(&text).into_iter().collect();
+    // (the addresses read twice: two in neighbouring elements stand apart, one set in pieces is whole)
+    let mut addresses = addresses_of(&text_as_set(&cover, false));
+    addresses.extend(addresses_of(&text_as_set(&cover, true)));
     if fields
       .iter()
       .all(|words| words.iter().all(|w| printed.contains(w)))
+      && !annotations
+        .iter()
+        .any(|annotation| lacks_annotation(&printed, &addresses, annotation))
     {
       continue;
     }
@@ -154,6 +172,51 @@ pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
     document.add_class(&mut cover, class)?;
   }
   Ok(())
+}
+
+/// Whether a cover with the words `printed` and the e-mail `addresses` does not print `annotation`, an author's contact
+/// or note: more than half of its words are not there (a cover may spell "Univ." out), or an address in it is not.
+fn lacks_annotation(printed: &HashSet<String>, addresses: &[String], annotation: &str) -> bool {
+  let words = net_content_words(annotation);
+  let absent = words.iter().filter(|word| !printed.contains(*word)).count();
+  2 * absent > words.len()
+    || addresses_of(annotation)
+      .iter()
+      .any(|address| !addresses.contains(address))
+}
+
+/// The e-mail addresses `text` prints, `{ann,bob}@x.org` one each, in lower case.
+fn addresses_of(text: &str) -> Vec<String> {
+  let addresses = resolver::addresses_in(text);
+  addresses.iter().map(|a| a.to_lowercase()).collect()
+}
+
+/// The text of `node` with a space on either side of each element in it; where `joined`, none at an inline one, so that an
+/// address set in pieces is read whole (`{\tt ann}@uio.no`, `ann$@$uio.no`), but at a raised mark before it.
+fn text_as_set(node: &Node, joined: bool) -> String {
+  fn walk(node: &Node, joined: bool, out: &mut String) {
+    for child in node.get_child_nodes() {
+      if child.get_type() != Some(NodeType::ElementNode) {
+        out.push_str(&child.get_content());
+        continue;
+      }
+      let name = child.get_name();
+      // (a formula's own parts, an address in one or a part of it; a raised mark is `ltx:sup` only once it is parsed)
+      let inline = joined
+        && (model::is_node_in_schema_class("Inline", &child)
+          || name == "verbatim"
+          || name.starts_with("XM"))
+        && name != "sup"
+        && child.get_attribute("role").as_deref() != Some("FLOATSUPERSCRIPT");
+      let space = if inline { "" } else { " " };
+      out.push_str(space);
+      walk(&child, joined, out);
+      out.push_str(space);
+    }
+  }
+  let mut text = String::new();
+  walk(node, joined, &mut text);
+  text
 }
 
 /// A frontmatter element set after `\maketitle` placed the frontmatter (`frontmatter_push`): queued after

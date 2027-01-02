@@ -1,0 +1,63 @@
+% mechanism: latexml_package longtable_sty.rs `hidden_captions`: longtable prints an `\endhead` beside an `\endfirsthead`, and an
+%   `\endfoot` beside an `\endlastfoot`, on its later pages only (longtable.sty:487-517). A table whose only caption stood
+%   there showed none. It now shows the group's, where longtable writes it a List of Tables line (OD #1187).
+% witness: 1304.7938 (its only caption in an `\endfoot`)
+% oracle:  pdflatex 0 errors, three pages a table: "Table 1: Head after" on pages 2-3, "Table 2: Head before" 2-3, "Table 3:
+%          Foot before" 1-2, "Table 4: Space listed" 2-3, "Table 5: Both, foot" 1-2 and "Both, head" 2-3, "Table 6: Same
+%          text" on all; a `\listoftables` names each
+% engines: rust MAIN1834 = no caption on any; 0.8.0 and Perl keep one a table (the last before the head or foot)
+% expect:  a head's caption above the rows, a foot's below, one text in both above only; 0 errors
+% status:  RED (MAIN1834) -> GREEN (SINGLES20)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <caption><tag close=": ">Table 1</tag>Head after</caption> <toccaption><tag close=" ">1</tag>Head after</toccaption> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Table 2</tag> </tags> <caption><tag close=": ">Table 2</tag>Head before</caption> <toccaption><tag close=" ">2</tag>Short</toccaption> <tabular`
+% row:     has `<table inlist="lot" labels="LABEL:t" xml:id="S0.T3"> <tags> <tag>Table 3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">Table 3</tag> </tags> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T4"> <tags> <tag>Table 4</tag> <tag role="refnum">4</tag> <tag role="typerefnum">Table 4</tag> </tags> <caption><tag close=": ">Table 4</tag>Space listed</caption> <toccaption><tag close=" ">4</tag> </toccaption> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T5"> <tags> <tag>Table 5</tag> <tag role="refnum">5</tag> <tag role="typerefnum">Table 5</tag> </tags> <caption><tag close=": ">Table 5</tag>Both, head</caption> <toccaption><tag close=" ">5</tag>Both, head</toccaption> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T6"> <tags> <tag>Table 6</tag> <tag role="refnum">6</tag> <tag role="typerefnum">Table 6</tag> </tags> <caption><tag close=": ">Table 6</tag>Same text</caption> <toccaption><tag close=" ">6</tag>Same text</toccaption> <tabular`
+% row:     has `</tabular> <caption><tag close=": ">Table 3</tag>Foot before</caption> <toccaption><tag close=" ">3</tag>Foot before</toccaption> </table>`
+% row:     has `</tabular> <caption><tag close=": ">Table 5</tag>Both, foot</caption> <toccaption><tag close=" ">5</tag>Both, foot</toccaption> </table>`
+% row:     count 7 `<caption>`
+% row:     count 7 `<toccaption>`
+% row:     page `See Table 3.`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{l}
+A\\ \endfirsthead
+\caption{Head after}\\ B\\ \endhead
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+\caption[Short]{Head before}\\ B\\ \endhead
+A\\ \endfirsthead
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endhead
+\caption{Foot before\label{t}}\\ \endfoot
+Z\\ \endlastfoot
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endfirsthead
+\caption[ ]{Space listed}\\ B\\ \endhead
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endfirsthead
+\caption{Both, head}\\ B\\ \endhead
+\caption{Both, foot}\\ \endfoot
+Z\\ \endlastfoot
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endfirsthead
+\caption{Same text}\\ B\\ \endhead
+\caption{Same text}\\ \endfoot
+Z\\ \endlastfoot
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+See Table~\ref{t}.
+\end{document}

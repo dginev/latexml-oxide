@@ -1,7 +1,8 @@
 % A hand-set `{titlepage}` printing the title and both authors' names (in full, where `\author` gives initials), then
 % `\maketitle`: the cover prints the whole title block, so it keeps standing for the title, no second copy in the HTML
 % (the control of `cover_order.rs` `settle_covers_beside_the_title`; no-regression guard the COVER brief asks for).
-% witness: hep-th9608143 (hep-th9608143.tex:49-109)
+% witness: 1202.4064; the shape is hep-th9608143's (hep-th9608143.tex:49-109), whose own cover lacks a funding note and no
+%          longer stands (OD #1225)
 % oracle:  pdflatex 0 errors: page 1 "BONN-TH/96-09", "The standard model in the on-shell scheme", "Elisabeth Kraus",
 %          "Klaus Sibold"; page 2 "The Standard Model in the On-Shell Scheme", "E. Kraus", "K. Sibold", the date
 % engines: rust MAINDEC04 = 0 errors, `<titlepage xml:id="id1">` standing; Perl the same

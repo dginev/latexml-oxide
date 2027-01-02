@@ -1,0 +1,22 @@
+% mechanism: aas_support_sty.rs `\affil` was a macro calling `\affiliation`, which Scientific Word's macros empty where
+%   `\@ifundefined` finds none (OD #1571); aasms4.sty:131 has no `\affiliation`, and the classes that do `\let` it
+%   (aastex701.cls:13186, emulateapj.cls:460).
+% witness: astro-ph0003117 (ms.tex:411)
+% oracle:  pdflatex (the paper's aasms4.sty) 0 errors: both affiliations and the e-mail under their names
+% engines: rust MAIN1834 = no affiliation, 0 Errors; 0.8.0 and Perl have them
+% expect:  each author with the address
+% status:  RED (MAIN1834) -> GREEN (SINGLES20)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Department of Astronomy, College Park</contact> <contact name="Email: " role="email">able@umd.edu</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact name="Affiliation: " role="affiliation">Department of Physics, Alabama</contact> </creator>`
+\documentstyle[12pt,aasms4]{article}
+\makeatletter\@ifundefined{affiliation}{\def\affiliation#1{}}{}\makeatother
+\begin{document}
+\title{A Title}
+\author{Ann Able}
+\affil{Department of Astronomy, College Park \\ able@umd.edu}
+\author{Bob Baker}
+\affil{Department of Physics, Alabama}
+Text.
+\end{document}
