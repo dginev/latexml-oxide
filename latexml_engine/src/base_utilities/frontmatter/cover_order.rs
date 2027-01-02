@@ -102,7 +102,7 @@ pub(in crate::base_utilities) fn title_standing_titlepage(document: &mut Documen
 /// Where a `\maketitle` printed the title block too, a cover lacking the title's or an author's name's words stands
 /// for no title, so the HTML shows both as pdflatex does (OD #1225; 2306.06021, 2010.09227). A cover printing them all
 /// still stands (1202.4064), a class's `\author` print among them (OD #629, 1006.5322). One that lacks an author's
-/// contact or note ([`lacks_annotation`]) does not: nothing else shows it (2506.09270, 2605.26012, the e-mail of
+/// contact or note (`lacks_annotation`) does not: nothing else shows it (2506.09270, 2605.26012, the e-mail of
 /// hep-ph9410254, the funding note of hep-th9608143, whose names and addresses the page then has twice, as its PDF).
 pub fn settle_covers_beside_the_title(document: &mut Document) -> Result<()> {
   if !lookup_bool("lx_frontmatter_here_digested") {
