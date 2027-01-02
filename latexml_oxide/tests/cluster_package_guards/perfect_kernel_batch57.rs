@@ -1654,7 +1654,7 @@ fn tabularray_table_placement() {
     (
       "table",
       "S0.T7",
-      r##"<table inlist="lot" xml:id="S0.T7"><tags><tag>Table 7</tag><tag role="refnum">7</tag><tag role="typerefnum">Table 7</tag></tags><tabular><tr><td align="left"><inline-logical-block class="ltx_tblr_box"><table inlist="lot" xml:id="S0.T8"><tags><tag>Table 8</tag><tag role="refnum">8</tag><tag role="typerefnum">Table 8</tag></tags><toccaption><tag close=" ">8</tag>In longtable</toccaption><caption><tag close=": ">Table 8</tag>In longtable</caption><tabular vattach="middle"><tr><td align="left">M</td><td align="left">N</td></tr></tabular></table></inline-logical-block></td></tr></tabular></table>"##,
+      r##"<table xml:id="S0.T7"><tags><tag>Table 7</tag><tag role="refnum">7</tag><tag role="typerefnum">Table 7</tag></tags><tabular><tr><td align="left"><inline-logical-block class="ltx_tblr_box"><table inlist="lot" xml:id="S0.T8"><tags><tag>Table 8</tag><tag role="refnum">8</tag><tag role="typerefnum">Table 8</tag></tags><toccaption><tag close=" ">8</tag>In longtable</toccaption><caption><tag close=": ">Table 8</tag>In longtable</caption><tabular vattach="middle"><tr><td align="left">M</td><td align="left">N</td></tr></tabular></table></inline-logical-block></td></tr></tabular></table>"##,
     ),
     (
       "para",
@@ -2112,7 +2112,7 @@ fn captionless_float_takes_the_inner_number() {
     (
       "table",
       "S1.T1",
-      r##"<table inlist="lot" placement="h" xml:id="S1.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular><tr><td align="center">a</td><td align="center">b</td></tr></tabular></table>"##,
+      r##"<table placement="h" xml:id="S1.T1"><tags><tag>Table 1</tag><tag role="refnum">1</tag><tag role="typerefnum">Table 1</tag></tags><tabular><tr><td align="center">a</td><td align="center">b</td></tr></tabular></table>"##,
     ),
     (
       "table",

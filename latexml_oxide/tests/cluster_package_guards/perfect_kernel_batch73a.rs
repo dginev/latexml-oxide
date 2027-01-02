@@ -704,7 +704,7 @@ fn longrotatetable_caption_without_a_tabular() {
     &xml,
     "table",
     &[r#"xml:id="S0.T1""#],
-    "<table inlist=\"lot\" xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"autoref\">Table\u{a0}1<text xml:id=\"S0.T1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><tabular xml:id=\"S0.T1.2\"><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">C</td><td align=\"center\" xml:id=\"S0.T1.2.1.2\">D</td></tr></tabular><caption>Longtable caption.</caption></table>",
+    "<table xml:id=\"S0.T1\"><tags><tag>Table 1</tag><tag role=\"autoref\">Table\u{a0}1<text xml:id=\"S0.T1.1\"/></tag><tag role=\"refnum\">1</tag><tag role=\"typerefnum\">Table 1</tag></tags><tabular xml:id=\"S0.T1.2\"><tr xml:id=\"S0.T1.2.1\"><td align=\"center\" xml:id=\"S0.T1.2.1.1\">C</td><td align=\"center\" xml:id=\"S0.T1.2.1.2\">D</td></tr></tabular><caption>Longtable caption.</caption></table>",
   );
   assert_element(
     &xml,
