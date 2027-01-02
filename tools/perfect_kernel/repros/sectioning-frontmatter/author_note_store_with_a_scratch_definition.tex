@@ -1,0 +1,24 @@
+% The store's macro defines a local \tmpa that the next call sets again before it reads it: no reason to run it twice.
+% oracle:  pdflatex 0 errors, marks ∗ † ‡, each address once
+% engines: MAIN080, MAIN1826 marks § ¶ ‖, and three more notes outside the authors
+% status:  RED (MAIN1826) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `footnotetext`
+% row:     has `<creator role="author"> <personname>A. Able</personname> <note mark="*" role="footnote" xml:id="footnote1"><tags> <tag>*</tag> <tag role="refnum">*</tag> <tag role="typerefnum">footnote *</tag> </tags>Zebraword0 University</note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>B. Baker</personname> <note mark="†" role="footnote" xml:id="footnote2"><tags> <tag>†</tag> <tag role="refnum">†</tag> <tag role="typerefnum">footnote †</tag> </tags>Zebraword1 University</note> </creator>`
+% row:     has `<creator before=" " role="author"> <personname>C. Cole</personname> <note mark="‡" role="footnote" xml:id="footnote3"><tags> <tag>‡</tag> <tag role="refnum">‡</tag> <tag role="typerefnum">footnote ‡</tag> </tags>Zebraword2 University</note> </creator>`
+\documentclass{article}
+\makeatletter
+\def\adress#1{\footnotemark\edef\tmpa{\the\c@footnote}%
+  \expandafter\g@addto@macro\expandafter\@adress\expandafter{\expandafter\footnotetext\expandafter[\tmpa]{#1}}}
+\def\@adress{}
+\def\maketitle{\begingroup\def\thefootnote{\fnsymbol{footnote}}\@maketitle\@adress\endgroup}
+\makeatother
+\begin{document}
+\title{T}
+\author{A. Able\adress{Zebraword0 University}, B. Baker\adress{Zebraword1 University}, C. Cole\adress{Zebraword2 University}}
+\maketitle
+Body.
+\end{document}

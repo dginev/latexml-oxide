@@ -19384,7 +19384,12 @@ it whole as one `\lx@add@author` (Base_Utility.pool.ltxml:687-693), else `SplitT
   runs in a box no one uses at its place among the block's steps (`emit.rs printing_kept`, `\lx@title@mark@step`), as
   TeX runs it there: iucrjournals.cls's `\IUCrAufn` stores the note `\maketitle` prints after the title (2609.21618,
   2511.12314, 2509.01370). A call whose print the emitter writes is not run again: a note it writes and steps
-  (2509.04225's `\footremember` after a `\footrecall`), an item holding the call (`printing_apart`'s `written`).
+  (2509.04225's `\footremember` after a `\footrecall`), an item holding the call (`printing_apart`'s `written`). Nor are
+  the definitions of the blocks a flush writes replayed ahead of the names where their calls all run in place, each once, in
+  a name's tokens or by a mark's step (`calls_in_place`: pro12.cls's `\adress`, a `\footnotemark` and an `\xdef`, 1111.4919,
+  1710.04997, 1711.08053, 1802.01778). One that can't — written nowhere or twice, a definition of `\thefootnote`, or a local
+  one a later part of its cell may read — has them all replayed: alone it would pass the calls before it (1901.08787). Silent
+  local ones before the first that prints or defines globally run ahead as ever.
 - *Declines* (written as Perl writes it, each with one Warning, once per block over the flushes): a name's words lost
   (`emit.rs:3558 written_whole`); a footnote counter moved (`:3577 counter_moved`); a declaration reading past its piece
   (`:3903 declaration_reads_past`, `:3944 printing_read_later`), or a global call printing apart that cannot be cut whole

@@ -1,0 +1,35 @@
+% `\itemize{…}` typed as a command opens no group: under enumitem it closed the list of its name that stood open, the outer
+%   one where the proof around it had closed its own, or none, an Error. Without enumitem the kernel's lists: row BARELISTCLOSE.
+% witness: 1609.02104; synthetic (ek5 of HOSTILE_SINGLES1516)
+% oracle:  pdflatex 0 `!`; "two" is the outer list's second item, "After" follows the list
+% engines: rust MAIN1827 6 errors, "two" and "After one." in an item outside the list; 0.8.0 right
+% expect:  0 errors; "two" in the list that holds "one"
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>more</p> </para> </item> <item xml:id="S0.I1.i2">`
+% row:     has `<p>two</p> </para> </item> </itemize> <p>After one.</p>`
+% row:     has `</itemize> <p>After two.</p>`
+% row:     has `</itemize> <p>After three.</p>`
+% row:     has `</itemize> <p>After four.</p>`
+% row:     has `</itemize> <p>After five.</p>`
+\documentclass{article}
+\usepackage{enumitem}
+\newlist{steps}{itemize}{2}
+\setlist[steps]{label=--}
+\newenvironment{pf}{\trivlist\item[Proof.]}{\endtrivlist}
+\begin{document}
+\begin{itemize}
+\item one \begin{pf}\itemize{\item in.}\end{pf} more
+\item two
+\end{itemize}
+After one.
+\begin{pf}\enumerate{\item Case I.}\end{pf}
+After two.
+\begin{pf}\description{\item[a] Case II.}\end{pf}
+After three.
+\begin{pf}\steps{\item Case III.}\end{pf}
+After four.
+\begin{pf}\itemize{\item Case IV. \itemize{\item deep.}}\end{pf}
+After five.
+\end{document}
