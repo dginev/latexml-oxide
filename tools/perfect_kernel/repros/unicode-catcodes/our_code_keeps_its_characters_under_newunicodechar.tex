@@ -1,0 +1,19 @@
+% mechanism: as our_code_keeps_its_characters_under_8bit_encodings, for a character above U+00FF (`′`) the document declares.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "7′, 1°2′3″, 3 février 2020. Own PP and EE."
+% engines: rust MAIN1837 0 E: "7PP", "3 fEEvrier 2020"
+% expect:  0 errors; the text of the PDF
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: newunicodechar.sty siunitx.sty+layer french.ldf
+% row:     errors 0
+% row:     has `>′</XMText>`
+% row:     page `7′, 1°2′3″, 3 février 2020. Own PP and EE.`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{newunicodechar}
+\newunicodechar{′}{PP}\newunicodechar{é}{EE}
+\usepackage{siunitx}
+\usepackage[french]{babel}
+\begin{document}
+\SI[unit-font-command=\textup]{7}{\arcminute}, \ang{1;2;3}, {\day=3 \year=2020 \month=2 \today}. Own ′ and é.
+\end{document}

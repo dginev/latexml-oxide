@@ -1,0 +1,14 @@
+% mechanism: our numprint prints its product sign as the character × in a formula too (`numprint_sty.rs`), a token of no
+%   role and an invisible times before it; numprint.sty:1228's sign there is an operator. A western `inputenc` hid it: the
+%   character ran `\texttimes`, an operator, until our code's characters were read as themselves.
+% witness: synthetic
+% oracle:  pdflatex 0 `!`: "x5 × 10³"
+% engines: rust MAIN1837: under latin1 `role="MULOP">×`, without inputenc `role="UNKNOWN">×`; RAWTEXBYTES: UNKNOWN in both
+% expect:  `role="MULOP">×` in both; 0 errors
+% status:  RED (RAWTEXBYTES), row NUMPRINTMATHSIGN
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\usepackage{numprint}\npproductsign{\times}
+\begin{document}
+$x\numprint{5e3}$
+\end{document}

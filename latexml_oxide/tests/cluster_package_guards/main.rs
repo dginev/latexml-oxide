@@ -1435,3 +1435,4 @@ mod regress_2605_clusters;
 mod class_census;
 mod perfect_kernel_batchfigrows;
 mod perfect_kernel_batchplainatbegin;
+mod perfect_kernel_batchrawtexbytes;

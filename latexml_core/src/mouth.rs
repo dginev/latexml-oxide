@@ -109,6 +109,8 @@ enum OwnCatcodes {
   /// Of each character, the State's catcode as the mouth was made, and the one it reads it with while that stands
   /// ([`Mouth::excerpt`]).
   Held(Vec<(char, Catcode, Catcode)>),
+  /// See [`Mouth::with_own_characters`].
+  Characters,
 }
 
 #[derive(Debug)]
@@ -772,6 +774,14 @@ impl Mouth {
     self
   }
 
+  /// Read each character from U+0080 up as itself, a letter where the State says LETTER, else OTHER: TeX code of our own
+  /// (`stomach::raw_tex`) means the character, never the document encoding's byte of that number (2307.04899: siunitx's `°`
+  /// under koi8-r; OXIDIZED_DESIGN_DIVERGENCES #1649).
+  pub fn with_own_characters(mut self) -> Self {
+    self.own_catcodes = OwnCatcodes::Characters;
+    self
+  }
+
   /// A mouth over `text`, cut out of lines that go on after it and that a package read under `catcodes` (a listings escape,
   /// OXIDIZED_DESIGN_DIVERGENCES #1320), which hold until the text assigns different ones. Assigned around the mouth, their
   /// undoing could land in a group the text left open, and the rest of the document keep them (2303.07142).
@@ -1395,7 +1405,8 @@ impl Mouth {
   /// The catcode this mouth reads `ch` with: the State's, except that a
   /// [`Self::with_bib_data_literals`] mouth reads each of [`BIB_DATA_LITERALS`]
   /// as OTHER when — and only when — it carries a TeX meaning (any catcode but
-  /// LETTER or OTHER), and an [`Self::excerpt`] holds its own until the text assigns a different one.
+  /// LETTER or OTHER), an [`Self::excerpt`] holds its own until the text assigns a different one, and a
+  /// [`Self::with_own_characters`] mouth reads no character from U+0080 up with a TeX meaning.
   fn catcode_of(&self, ch: char) -> Catcode {
     let cc = lookup_catcode(ch).unwrap_or(Catcode::OTHER);
     match &self.own_catcodes {
@@ -1411,6 +1422,8 @@ impl Mouth {
         .iter()
         .find(|&&(c, standing, _)| c == ch && standing == cc)
         .map_or(cc, |&(.., own)| own),
+      OwnCatcodes::Characters if ch.is_ascii() || cc == Catcode::LETTER => cc,
+      OwnCatcodes::Characters => Catcode::OTHER,
     }
   }
 
