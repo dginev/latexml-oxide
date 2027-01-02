@@ -1,0 +1,32 @@
+% mechanism: an escape opens right after a letter: its character is active, so the word ends there and is told as a word
+%            (lstmisc.sty:310-314 `\lst@Escape`, `\lst@XPrintToken`), `@`, `_` and `$` being letters to listings otherwise.
+%            `\lstinline` has no `escapeinside` (lstmisc.sty:341).
+% witness: 2310.00205 (`@` after a name: 15 Errors)
+% oracle:  pdflatex 0 `!`: "A1 pXq = r_1;", "A2 x2Y;" with its label, "D1 \fooX \sectionY{t}", "E1 ifX else", "K1 pX p pip" with
+%          p red, "Inline I1 p@q. Ref 2."
+% engines: rust MAIN1827 and MAIN080 take `p@` for the word and the closing `@` for an opening one: 2 Errors, "p@\textbf{X}q = r_1;A2…"
+% status:  RED (MAIN1827) -> GREEN (SINGLES19)
+% preload: ar5iv.sty
+% row:     page `1A1 pXq = r_1; 2A2 x2Y;`
+% row:     page `D1 \fooX \sectionY{t}`
+% row:     page `E1 ifX else`
+% row:     page `K1 pX p pip Inline I1 p@q. Ref 2.`
+% row:     count 4 `<text class="ltx_lst_keyword" color="#FF0000" xml:id="lstnumberx5.`
+\documentclass{article}
+\usepackage{listings,xcolor}
+\begin{document}
+\begin{lstlisting}[language=C,numbers=left,escapeinside=@@]
+A1 p@\textbf{X}@q = r_1;
+A2 @\label{l}@x2@\textbf{Y}@;
+\end{lstlisting}
+\begin{lstlisting}[language={[LaTeX]TeX},escapeinside=@@]
+D1 \foo@\textbf{X}@ \section@\textbf{Y}@{t}
+\end{lstlisting}
+\begin{lstlisting}[language=C,alsoletter={|},escapeinside=||]
+E1 if|\textbf{X}| else
+\end{lstlisting}
+\begin{lstlisting}[language=C,keywords={p},keywordstyle=\color{red},escapeinside=@@]
+K1 p@\textbf{X}@ p p@\textit{i}@p
+\end{lstlisting}
+Inline \lstinline[escapeinside=@@]|I1 p@q|. Ref \ref{l}.
+\end{document}

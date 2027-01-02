@@ -7,8 +7,8 @@
 %          "For the given job:", `[-1]`, "After onetwo.Next." one paragraph (`\lx@lst@escape`'s local
 %          `\endlinechar=-1` restored inside the group the `"` opened, the group's unwind brought -1 back);
 %          perl = no leak (listings.sty.ltxml:1399 tokenizes the string)
-% expect:  the second listing keeps both lines; `[13]`; "After one two." and "Next." two paragraphs. The csquotes
-%          group errors stay until minted escapes see `\@verbatimquotes` (row MINTEDESCVERBQUOTES)
+% expect:  the second listing keeps both lines; `[13]`; "After one two." and "Next." two paragraphs. The `"`
+%          opens no group since SINGLES19 (`\@verbatimquotes` in minted's listings): 0 errors, the quote as written
 % status:  RED (MAIN1368) -> GREEN (LSTESCAPELEAK: the line ends are the escape's mouth's own, mouth.rs
 %          `Mouth::excerpt` now)
 \documentclass{article}
