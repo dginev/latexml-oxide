@@ -6,19 +6,15 @@ use latexml::util::test::{assert_element, check_requirements, convert_bytes_file
 
 use super::perfect_kernel_batch46::{error_count, warning_count};
 
-/// "Докладчик" and "Привет" in KOI8-R.
+/// "Докладчик", "Привет" and "Лемма" in KOI8-R.
 const SPEAKER_KOI8R: &[u8] = b"\xe4\xcf\xcb\xcc\xc1\xc4\xde\xc9\xcb";
 const HELLO_KOI8R: &[u8] = b"\xf0\xd2\xc9\xd7\xc5\xd4";
+const LEMMA_KOI8R: &[u8] = b"\xec\xc5\xcd\xcd\xc1";
 
-/// The XML of `document` with `text` between `before` and `after` in `file` beside it, 0 Errors and 0 Warnings.
-fn converted(document: &str, file: &str, before: &str, text: &[u8], after: &str) -> String {
-  let copy = [before.as_bytes(), text, after.as_bytes()].concat();
-  let (log, xml, ()) = convert_bytes_files_then(
-    document.as_bytes(),
-    &[(file, &copy)],
-    Some("ar5iv.sty"),
-    |_, _| (),
-  );
+/// The XML of `document` with `files` beside it, 0 Errors and 0 Warnings.
+fn converted(document: &str, files: &[(&str, &[u8])]) -> String {
+  let (log, xml, ()) =
+    convert_bytes_files_then(document.as_bytes(), files, Some("ar5iv.sty"), |_, _| ());
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   xml
 }
@@ -47,7 +43,8 @@ Hello.
 }
 \renewcommand{\maketitle}{\begin{center}\@title\par\printAuthors\end{center}}
 ";
-  let xml = converted(&document, "pos.sty", before, speaker, after);
+  let copy = [before.as_bytes(), speaker, after.as_bytes()].concat();
+  let xml = converted(&document, &[("pos.sty", &copy)]);
   assert_element(
     &xml,
     "contact",
@@ -74,7 +71,8 @@ Notice: \csname Notice@String\endcsname
 \DeclareOption{accepted}{\renewcommand{\Notice@String}{\ICML@appearing}}
 \ProcessOptions\relax
 ";
-  let xml = converted(&document, "icml2024.sty", before, place, after);
+  let copy = [before.as_bytes(), place, after.as_bytes()].concat();
+  let xml = converted(&document, &[("icml2024.sty", &copy)]);
   assert_element(
     &xml,
     "p",
@@ -104,4 +102,43 @@ fn a_koi8r_copys_bytes_are_the_documents() {
 \usepackage[koi8-r]{inputenc}";
   speaker_note(koi8r, SPEAKER_KOI8R, "Докладчик");
   icml_notice(koi8r, HELLO_KOI8R, "Привет");
+}
+
+/// A Springer class's theorem names are its copy's (`theorems::define_theorem_set`), here read after the paper's own
+/// class has loaded the encoding; pdflatex "Лемма 1 Tx". Green on 4174f4c73, red on 56b340bc5: "ìÅÍÍÁ 1".
+#[test]
+fn a_koi8r_class_copys_theorem_names_are_the_documents() {
+  if !check_requirements(&["t2aenc.def"]) {
+    return;
+  }
+  let copy = [
+    br"\ProvidesClass{svmult}[2007/08/10 v5.4]
+\LoadClass{article}
+\def\@thmcounterend{.}
+\def\spnewtheorem#1#2#3#4{\newtheorem{#1}{#2}}
+\spnewtheorem{theorem}{Theorem}{\bfseries}{\itshape}
+\spnewtheorem{lemma}{"
+      .as_slice(),
+    LEMMA_KOI8R,
+    br"}{\bfseries}{\itshape}
+\endinput
+",
+  ]
+  .concat();
+  let own_class = br"\ProvidesClass{mycls}
+\RequirePackage[T2A]{fontenc}\RequirePackage[koi8-r]{inputenc}
+\LoadClass{svmult}
+";
+  let document = r"\documentclass{mycls}
+\begin{document}
+\begin{lemma}Tx\end{lemma}
+\end{document}
+";
+  let xml = converted(document, &[("svmult.cls", &copy), ("mycls.cls", own_class)]);
+  assert_element(
+    &xml,
+    "title",
+    &["class=\"ltx_runin\""],
+    "<title class=\"ltx_runin\" font=\"bold\"><tag>Лемма 1</tag>.</title>",
+  );
 }

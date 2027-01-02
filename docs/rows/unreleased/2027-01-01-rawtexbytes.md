@@ -1,12 +1,5 @@
 ## Rows
 
-v0.8.1:
-
-  - NUMPRINTMATHSIGN — [binding] numprint's product sign in a formula is the character × without a role, an invisible times
-    before it (`numprint_sty.rs:247`, `:248`, `:254`): `$\numprint{5e3}$` has `role="UNKNOWN">×`. A western 8-bit `inputenc` hid it
-    until RAWTEXBYTES. Cure: `\ifmmode\times\else ×\fi` there, as the signs of `:242-244`. RED
-    `package-bindings/numprint_product_sign_in_a_formula.tex`; none of 31 numprint papers changed; take with NUMPRINTCDOT; 1
-
 v0.8.2:
 
   - LINEUTF8FALLBACK — [engine] one byte that is no UTF-8 makes `Mouth::decode_bytes` (`mouth.rs`) read its whole line as Latin-1:
@@ -16,9 +9,13 @@ v0.8.2:
 
 ## Notes
 
-- COPYNAMEBYTES, a second shape: a paper's own class that reads `[koi8-r]{inputenc}` before `\LoadClass{svmult}`, with a KOI8-R
-  svmult.cls beside it, prints its theorem name "ìÅÍÍÁ" (pdflatex, and ours before RAWTEXBYTES, "Лемма"). Synthetic. Cure:
-  `raw_tex_quoting_file` (`shipped_class.rs`) in `sv_support_sty/theorems.rs:143` and the other class bindings that quote a copy.
+- COPYNAMEBYTES: the theorem names of a KOI8-R svmult.cls or llncs.cls read after the paper's own class has loaded `[koi8-r]{inputenc}`
+  are right ("Лемма", `define_theorem_set` of `sv_support_sty/theorems.rs`). Other bindings quote a copy's words through `raw_tex`, so an
+  8-bit word there prints its Latin-1 characters after an earlier `inputenc`; cure `raw_tex_quoting_file` (`shipped_class.rs`), no
+  paper known: `compositio_cls.rs:64`, `:69` (headings), `lipics_cls.rs:375` (headings), `svmult_cls.rs:125` (`\@thmcounterend`),
+  `sn_jnl_cls.rs:276` (`\theenumii`), `wileynjd_cls.rs:798` (theorem styles), `mn2e_cls.rs:86` (journal abbreviations).
+- `$\npproductsign{\times}\numprint{5e3}$`: numprint's setter in a formula prints its argument and sets nothing (Perl's
+  numprint.sty.ltxml:87-92 alike); pdflatex sets it. Synthetic.
 - A `{filecontents}` pos.sty with an accent under kotex prints "Pr貥ntateur", 0.8.0 alike: the virtual file does not say whether
   its characters are bytes (KOI8-R needs the document's catcodes). Synthetic.
 - `\catcode176=9 \usepackage{siunitx}`: 6 Errors from siunitx's own code, the printed text right; 0.8.0 none. Synthetic.
@@ -29,3 +26,5 @@ v0.8.2:
 
 - RAWTEXBYTES — guards `unicode-catcodes/our_code_keeps_its_characters_*`, `package-bindings/ecrc_copyright_sign_after_koi8r`,
   `perfect_kernel_batchrawtexbytes`; OD 1649.
+- NUMPRINTCDOT — guard `package-bindings/numprint_default_product_sign`; the sign in a formula
+  `package-bindings/numprint_product_sign_in_a_formula`.

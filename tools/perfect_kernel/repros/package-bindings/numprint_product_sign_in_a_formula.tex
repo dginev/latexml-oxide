@@ -1,14 +1,34 @@
-% mechanism: our numprint prints its product sign as the character × in a formula too (`numprint_sty.rs`), a token of no
-%   role and an invisible times before it; numprint.sty:1228's sign there is an operator. A western `inputenc` hid it: the
-%   character ran `\texttimes`, an operator, until our code's characters were read as themselves.
+% mechanism: our numprint printed its product sign as a character in a formula too (`numprint_sty.rs`), a token of no role
+%   and an invisible times before it; numprint.sty:66 writes `{}\times{}`. In text it stays the character, as in Perl.
 % witness: synthetic
-% oracle:  pdflatex 0 `!`: "x5 × 10³"
-% engines: rust MAIN1837: under latin1 `role="MULOP">×`, without inputenc `role="UNKNOWN">×`; RAWTEXBYTES: UNKNOWN in both
-% expect:  `role="MULOP">×` in both; 0 errors
-% status:  RED (RAWTEXBYTES), row NUMPRINTMATHSIGN
+% oracle:  pdflatex 0 `!`: each name, then "5 · 10³" (default), "5 × 10³", "5 · 10³" six times, in the same places
+% engines: rust MAIN1837 and Perl: `role="UNKNOWN">×</XMTok>` in formulas and `n` columns; MAIN1837 "×" for the default "·" too
+% expect:  `role="MULOP"` in the formula, the superscript and the `n` column, the character in text, `\text` and the `N` column
+% status:  RED (MAIN1837) -> GREEN (RAWTEXBYTES)
+% requires: numprint.sty t2aenc.def
+% row:     errors 0
+% row:     lacks `role="UNKNOWN">×`
+% row:     lacks `role="UNKNOWN">⋅`
+% row:     count 6 `<XMTok meaning="times" role="MULOP">×</XMTok>`
+% row:     count 3 `<XMTok fontsize="70%" meaning="times" role="MULOP">×</XMTok>`
+% row:     count 12 `<XMTok name="cdot" role="MULOP">⋅</XMTok>`
+% row:     count 6 `<XMTok fontsize="70%" name="cdot" role="MULOP">⋅</XMTok>`
+% row:     count 3 `<text class="ltx_number">5×10<sup>3</sup></text>`
+% row:     count 3 `<XMText class="ltx_number">5×10<sup>3</sup></XMText>`
+% row:     count 3 `width="0.0pt"/>×10<sup>3</sup></text>`
+% row:     count 6 `<text class="ltx_number">5⋅10<sup>3</sup></text>`
+% row:     count 6 `<XMText class="ltx_number">5⋅10<sup>3</sup></XMText>`
+% row:     count 6 `width="0.0pt"/>⋅10<sup>3</sup></text>`
 \documentclass{article}
-\usepackage[latin1]{inputenc}
-\usepackage{numprint}\npproductsign{\times}
+\usepackage[T2A,T1]{fontenc}
+\usepackage[koi8-r,latin1,utf8]{inputenc}
+\usepackage{amsmath,array,numprint}
+\newcommand\signs[1]{\inputencoding{#1}#1: $x\numprint{5e3}$, \numprint{5e3}, $y\text{\numprint{5e3}}$,
+  $x^{\numprint{5e3}}$, \begin{tabular}{n{1}{0}}5e3\end{tabular}, \begin{tabular}{N{1}{0}}5e3\end{tabular}.\par}
 \begin{document}
-$x\numprint{5e3}$
+\signs{utf8}\signs{latin1}\signs{koi8-r}
+\npproductsign{\times}
+\signs{utf8}\signs{latin1}\signs{koi8-r}
+\npproductsign{\cdot}
+\signs{utf8}\signs{latin1}\signs{koi8-r}
 \end{document}
