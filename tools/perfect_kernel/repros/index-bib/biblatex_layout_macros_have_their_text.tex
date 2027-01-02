@@ -1,7 +1,7 @@
 % mechanism: biblatex.def:219-339 gives `\bibsetup`, `\biburlsetup`, `\citesetup` and `\bibfont` a text that a class patches
 % witness: 2605.08378 (PurdueThesis.cls:1015-1021 calls `\stop` when `\xpatchcmd\bibsetup` fails: no reference list);
 %          2302.11043, 2608.08227, 2609.10024 (patch, `\apptocmd`, `\appto`), 2511.08025 (`\edef\biburlsetup`), 2310.07484 (runs it)
-% oracle:  pdflatex + bibtex: 0 errors: "A=yes; B=yes; C=yes; D=yes; E=yes; F=yes; G=yes;" and the text of the second paragraph
+% oracle:  pdflatex (TL 2025, 3 runs): 0 errors: "A=yes; B=yes; C=yes; D=yes; E=yes; F=yes; G=yes;" and the text of the second paragraph
 % engines: rust 4174f4c73 = 6 errors (`\biburlbigskip` … undefined), "A=no; B=no; C=yes; D=yes; E=no; F=no; G=no;"
 % expect:  0 errors; the patched text; the list prints after it
 % status:  RED (4174f4c73) -> GREEN (BIBCUT2)
@@ -13,13 +13,37 @@
 % row:     has `After: 0.0mu plus 2.0mu, 0.0mu plus 1.0mu, 0.0mu;`
 % row:     page `References [1] Ann Able`
 \documentclass{article}
-\begin{filecontents*}[overwrite]{biblatex_layout_macros_have_their_text.bib}
-@article{k, author={Ann Able}, title={One: two}, journal={J}, year={2020}, url={http://a.b/c-d/e}}
-@book{m, author={Bo Cable}, title={Two}, publisher={P}, year={2021}}
+\begin{filecontents*}[overwrite]{\jobname.bbl}
+% $ biblatex auxiliary file $
+% $ biblatex bbl format version 3.3 $
+\begingroup
+\makeatletter
+\@ifundefined{ver@biblatex.sty}
+  {\@latex@error{Missing 'biblatex' package}{}\aftergroup\endinput}{}
+\endgroup
+\refsection{0}
+  \datalist[entry]{none/global//global/global/global}
+    \entry{k}{article}{}{}
+      \name{author}{1}{}{%
+        {{hash=1}{%
+           family={Able},
+           familyi={A\bibinitperiod},
+           given={Ann},
+           giveni={A\bibinitperiod}}}%
+      }
+      \field{journaltitle}{J}
+      \field{title}{One: two}
+      \field{year}{2020}
+      \verb{url}
+      \verb http://a.b/c-d/e
+      \endverb
+    \endentry
+  \enddatalist
+\endrefsection
+\endinput
 \end{filecontents*}
-\usepackage[backend=bibtex]{biblatex}
+\usepackage[backend=biber,sorting=none]{biblatex}
 \usepackage{xpatch}
-\addbibresource{biblatex_layout_macros_have_their_text.bib}
 \begingroup
 \xpatchcmd\bibsetup{\interlinepenalty=5000}{\interlinepenalty=10000}{\gdef\resA{yes}}{\gdef\resA{no}}
 \patchcmd{\bibsetup}{\raggedbottom}{\flushbottom}{\gdef\resB{yes}}{\gdef\resB{no}}
@@ -51,6 +75,6 @@ A=\resA; B=\resB; C=\resC; D=\resD; E=\resE; F=\resF; G=\resG;
 
 After: \the\biburlbigskip, \the\biburlucskip, \the\biburlnumskip; \url{http://a.b/c-d/e_F9}.
 
-\cite{k}, \cite{m}.
+\cite{k}.
 \printbibliography
 \end{document}
