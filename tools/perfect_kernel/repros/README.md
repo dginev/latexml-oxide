@@ -57,9 +57,9 @@ run the repro with `repros.sh`. The files: `captions-floats/caption3_v18h/captio
 
 A green repro whose guard is one conversion checked by diagnostic counts and XML fragments carries the guard itself,
 as `% row:` lines in its header (DG ruling D-35c), instead of a Rust test; `cluster_package_guards/guard_rows.rs` runs
-every row of a concern directory listed in its `concerns!` (one test per directory) and fails once with every failing
-row and its failed expectations. A structured oracle (whole elements compared by a helper, several conversions, other
-outputs) stays a Rust guard.
+every row of a concern directory listed in its `concerns!` (one test per directory, or per part `p1`, `p2`, … of a
+large one) and fails once with every failing row and its failed expectations. A structured oracle (whole elements
+compared by a helper, several conversions, other outputs) stays a Rust guard.
 
 ```latex
 % preload: ar5iv.sty                                  <- the conversion's preload, as repros.sh reads it
