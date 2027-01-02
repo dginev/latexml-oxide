@@ -1,0 +1,39 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: nucl-ex9808007, cond-mat9806177 (`\Table`, `\Figure`), astro-ph9708092
+% oracle:  pdflatex on the style itself: Tables 1, 2, 3 and 5 with "Note of the table.", Figures 1 to 8 and 10
+% engines: rust MAIN1830 18 errors
+% expect:  0 errors; each caption in its own float, the option after it dropped, the numbers of the PDF
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 4 `<table `
+% row:     count 9 `<figure `
+% row:     has `Table 5</tag>Cap five`
+% row:     has `Figure 10</tag>`
+% row:     has `Note of the table.`
+% row:     lacks `[h]`
+% row:     lacks `[t]`
+\documentstyle[12pt]{ioplppt}
+\begin{document}
+Start.
+\Table{Cap one}[h]
+\br A&B\\ \mr 1&\-2\\ \br
+\endtab
+\widetable{Cap two}
+\br A&B\\ \br
+\endwidetable
+\fulltable{Cap three}[t]
+\br A&B\\ \br
+\tabnotes
+\noindent Note of the table.
+\endtabnotes
+\Figure{Fcap one}[h]
+\sidecap{3cm}{2pc}{Fcap two}[h]
+\side{3cm}{Fcap three}{Fcap four}
+\varside{3cm}{4cm}{Fcap five}{Fcap six}
+\ptwofigures{3cm}{Fcap seven}{4cm}{Fcap eight}
+\figblank\tabblank
+\Figure{Fcap ten}
+\Table{Cap five}C&D\\ \endTable
+End.
+\end{document}

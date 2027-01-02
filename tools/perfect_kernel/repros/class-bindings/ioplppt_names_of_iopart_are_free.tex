@@ -1,0 +1,24 @@
+% mechanism: ioplppt.sty, the LaTeX 2.09 style of IOP Publishing, had no binding, so each of its commands was undefined.
+% witness: constructed (names of iopart.cls that the older ioplppt.sty does not have)
+% oracle:  pdflatex on the style itself 0 `!`: "(mail a); (to b); (keys c); D; (fast d); (bs e); (gs); (ctm); (oc); (jpa); (mails f); (mt g);"
+% expect:  0 errors; the paper's own definitions
+% status:  control (the binding shares iopart's)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `(mail a); (to b); (keys c); D; (fast d); (bs e); (gs); (ctm); (oc); (jpa); (mails f); (mt g);`
+\documentstyle[12pt]{ioplppt}
+\newcommand{\ead}[1]{(mail #1)}
+\newcommand{\submitto}[1]{(to #1)}
+\newcommand{\keywords}[1]{(keys #1)}
+\newcommand{\rmd}{D}
+\newcommand{\ftc}[1]{(fast #1)}
+\newcommand{\boldsymbol}[1]{(bs #1)}
+\newcommand{\gtrsim}{(gs)}
+\newcommand{\CTM}{(ctm)}
+\newcommand{\opencircle}{(oc)}
+\newcommand{\jpa}{(jpa)}
+\newcommand{\eads}[1]{(mails #1)}
+\newcommand{\mailto}[1]{(mt #1)}
+\begin{document}
+\ead{a}; \submitto{b}; \keywords{c}; \rmd; \ftc{d}; \boldsymbol{e}; \gtrsim; \CTM; \opencircle; \jpa; \eads{f}; \mailto{g};
+\end{document}

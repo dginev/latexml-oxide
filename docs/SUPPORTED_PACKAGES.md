@@ -31,7 +31,7 @@ still loaded. A class with no binding is read raw under `INCLUDE_CLASSES` (the s
 `localrawclasses`; off under `norawclasses`), else it falls back to OmniBus. A compiled binding is never displaced by
 raw mode.
 
-## Classes (242)
+## Classes (243)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -155,6 +155,7 @@ raw mode.
 | `interact` | `.cls` | contributed | Stub for interact.cls (Taylor & Francis interact class). |
 | `Interspeech` | `.cls` | contributed |  |
 | `iopart` | `.cls` | ported |  |
+| `ioplppt` | `.cls` | beyond Perl |  |
 | `iucr` | `.cls` | contributed, raw + overrides |  |
 | `jcm` | `.cls` | contributed |  |
 | `jfm` | `.cls` | contributed | Stub for jfm.cls (Journal of Fluid Mechanics). |
