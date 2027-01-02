@@ -27,6 +27,10 @@ v0.8.2:
     it is routed to the binding (found on MAIN1822). Second cause, same class: options passed to the copy ahead
     (`\PassOptionsToClass{aps,rmp}{<copy>}`) do not reach the binding (content.rs `original_options`). The census's
     renamed copies (0806.1840, 0808.2590, 1503.07953) give neither; 2
+  - REVTEXPAGEOPTIONS — [REVTeX] the page's widths come from the document's options (`given_class_options`,
+    `last_class_option` in `revtex4_cls.rs`, `revtex4_1_cls.rs`) also where a class built on REVTeX passes none:
+    `\columnwidth` is 246pt (`twocolumn`) or 468pt (`preprint`), pdflatex's 510pt. A picture sized by it is too
+    small. Cure: `selected_options`, as the journal now. No paper read; 1
 
 ## Notes
 
