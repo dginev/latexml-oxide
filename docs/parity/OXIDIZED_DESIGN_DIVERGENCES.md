@@ -12864,7 +12864,7 @@ MetaPost sets text as `(S) cmmi10 9.96265 fshow` and holds the font only under `
 `finclude.pro`), pdfTeX sets it by `\font` (`supp-pdf.mkii:903`). Ghostscript stops at `/undefined in cmmi10` or puts Courier.
 Ours (`latexml_post/src/postscript_fonts.rs`) draws a copy that binds, before its `%%Page:`, each TeX name whose font the figure
 does not hold to its `pdftex.map` entry, or else to the font of that name that Ghostscript has. A font that cannot be had (a
-virtual one, 0905.3137) draws nothing, with one `Warning:imageprocessing:missing_font` a figure, and the picture is not cached.
+virtual one, 0905.3137) draws nothing, with one `Warning:imageprocessing:missing_font` a picture, which is not cached.
 Witnesses gr-qc0001079, math0102124, cs0005010 (`:=0`), 1212.6641, 1506.05620, 1903.06016 (encoded), 0706.1004, 0912.5413
 (`:=1`), 1002.1097, 1012.3999 (`:=2`); guards `postscript_fonts::tests`, `a_picture_that_lacks_a_font_is_warned_of_each_time`,
 `ghostscript_is_asked_once_for_each_font`, repros `graphics-post/metapost_labels_*.tex`.
