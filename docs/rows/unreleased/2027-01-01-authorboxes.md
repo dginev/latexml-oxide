@@ -12,6 +12,9 @@ v0.8.1:
 
 v0.8.2:
 
+  - AUTHBOXDEPT — [frontmatter] below boxes side by side that hold a school each, a department without an institution word over its
+    university is read as a further author: `[Ann Able\\Univ X][Bob Baker\\Univ Y]` and then `Machine Learning \\ University of Z`
+    (as before AUTHORBOXES; "Department of Physics" is right). No paper seen among 551 with boxes of authors; 2
   - AUTHSOLEADDRESS — [frontmatter] an address no name spells, under the only author of an `\and` column or a box, goes to no one: the
     candidates of an address line are all creators of the block so far, where FIDELITY_CHARTER section 4 says "the group's only
     author". `\author{Ann Able\\Univ A \and Bob Baker\\Univ B\\q2@b.edu}`: `q2@b.edu` on a nameless creator; 2
