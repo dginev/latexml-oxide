@@ -1,34 +1,49 @@
-% witness: 2508.10585 (Figure 1, `\adjustbox{valign=c}{\begin{minipage}…\caption…}`: 8 errors)
-% mechanism: adjustbox.sty:999-1004 centres `valign=c` by `$\vcenter{\hbox{…}}$`; read as a formula, a caption in it was
-%   refused. In text the box is raised to the same place; in a formula it stays the package's own.
-% oracle:  pdflatex 0 errors: Figure 1's image above its caption, Figure 2's below; the boxes A-D in the line, centred; a=1, b=2
-% engines: rust MAIN1822 = 2 errors, D's words and A's image below the line; 0.8.0 = 0 errors
-% expect:  0 errors, both captions in their figures, no <Math> but E's
-% status:  RED (MAIN1822) -> GREEN (SINGLES18)
-% requires: adjustbox.sty
+% witness: 2508.10585 (Figure 1, `\adjustbox{center,valign=c}{\begin{minipage}…\caption…}`: 8 errors), 2404.03434 (Figure 2)
+% mechanism: adjustbox.sty:999-1004 centres `valign=c` by `$\vcenter{\hbox{…}}$`; a caption can't leave our formula for its
+%   float, so its box is a `\parbox`. All else, a sub-float with its caption too, keeps the formula, whose box an image needs.
+% oracle:  pdflatex 0 errors: Figures 1, 2 and a starred one caption their minipages; Figure 3's images stand beside the arrow,
+%   4's in a row, 5's (a) beside the arrow, 6's in its cell; a=1, b=2
+% engines: rust MAIN1826 = 4 errors (Figures 1 and 2); 0.8.0 = 2 errors
+% expect:  0 errors; every caption in its figure; every image its stated share of the line
+% status:  RED (MAIN1826) -> GREEN (SINGLES18)
+% requires: adjustbox.sty subcaption.sty
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     count 1 `<Math `
-% row:     count 2 `<caption>`
-% row:     has `<caption><tag close=": ">Figure 2</tag>First words.</caption> <graphics `
-% row:     has `A <text class="ltx_markedasmath" yoffset="-4.6pt" xml:id="p1.1.1"><graphics `
-% row:     has `D <text yoffset="-1.0pt" xml:id="p1.1.4">words</text> after.`
-% row:     has `See a=<ref labelref="LABEL:a"/>; b=<ref labelref="LABEL:b"/>;`
+% row:     count 2 `<Math `
+% row:     count 8 `<caption>`
+% row:     has `graphic="small_100x50.png" options="width=103.50105pt,keepaspectratio=true" panelwidth="0.3"`
+% row:     has `graphic="small_100x50.png" options="width=172.5pt,keepaspectratio=true" panelwidth="0.5"`
+% row:     count 2 `<inline-block class="ltx_figure_panel ltx_markedasmath" panelwidth="0.45" vattach="bottom"`
+% row:     page `Figure 1: One.`
+% row:     page `See a=1; b=2;`
 \documentclass{article}
 \usepackage{graphicx}
+\usepackage{subcaption}
 \usepackage{adjustbox}
+\newcommand\pic[1]{\includegraphics[width=#1\linewidth]{small_100x50.png}}
 \begin{document}
 \begin{figure}
-\adjustbox{center,valign=c}{\begin{minipage}{5cm}\includegraphics[width=3cm]{small_100x50.png}\caption{Cap words.}\label{a}\end{minipage}}
+\adjustbox{center,valign=c}{\begin{minipage}{.5\linewidth}\pic{.5}\caption{One.}\label{a}\end{minipage}}
 \end{figure}
 \begin{figure}
-\adjustbox{valign=c,center}{\begin{minipage}{5cm}\caption{First words.}\label{b}\includegraphics[width=3cm]{small_100x50.png}\end{minipage}}
+\begin{adjustbox}{valign=c}\fbox{\begin{minipage}[b]{.5\linewidth}\pic{.5}\caption{Two.}\label{b}\end{minipage}}\end{adjustbox}
 \end{figure}
-A \adjustbox{valign=c}{\includegraphics[width=1cm]{small_100x50.png}} after.
-B {\Large\adjustbox{valign=c}{\includegraphics[width=1cm]{small_100x50.png}}} after.
-C \adjustbox{valign=c}{\begin{tabular}{c}one\\two\end{tabular}} after.
-D \begin{adjustbox}{valign=c,max width=4cm}words\end{adjustbox} after.
-E $x=\adjustbox{valign=c}{\includegraphics[width=1cm]{small_100x50.png}}$ after.
+\begin{figure}
+\adjustbox{valign=c,center}{\begin{minipage}{.5\linewidth}\pic{.5}\caption*{Three.}\end{minipage}}
+\end{figure}
+\clearpage
+\begin{figure}
+\adjustbox{valign=c}{\pic{.3}} $\to$ \adjustbox{valign=c}{\pic{.5}}\caption{Four.}
+\end{figure}
+\begin{figure}
+\adjustbox{valign=c}{\pic{.45}} \adjustbox{valign=c}{\pic{.45}}\caption{Five.}
+\end{figure}
+\begin{figure}
+\adjustbox{valign=c}{\begin{subfigure}{.4\linewidth}\pic{.5}\caption{Left}\end{subfigure}} $\to$ x\caption{Six.}
+\end{figure}
+\begin{figure}
+\begin{tabular}{cc}\adjustbox{valign=c}{\pic{.3}}&y\end{tabular}\caption{Seven.}
+\end{figure}
 See a=\ref{a}; b=\ref{b};
 \end{document}
