@@ -1,0 +1,26 @@
+% mechanism: a paper's definition of a name siunitx 3 took later ends with its group, siunitx's command is back and yields again;
+%   a second `\newcommand` is refused, as is one after `\renewcommand`; a `\let` copy made before keeps siunitx's
+% witness: 1503.08326 (the definition in the body)
+% oracle:  pdflatex with siunitx 2, whose `\unit` and `\qty` do not exist, errs where this page prints siunitx's (4 cells)
+% engines: rust MAIN1849: 10 Errors; 0.8.0: 4
+% status:  GREEN (LATERNAMES; OD 1650)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>IN <Math mode="inline" tex="\mathrm{m}"`
+% row:     has `AB <Math mode="inline" tex="\mathrm{s}"`
+% row:     has `tex="Q_{i}"`
+% row:     has `text="3 * meter"`
+% row:     has `tex="Q_{j}"`
+% row:     lacks `tex="R_{j}"`
+% row:     has `C E.</p>`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+{\newcommand\unit{IN}\unit} \unit{\metre};
+{{\newcommand\unit{A}\unit}\newcommand\unit{B}\unit} \unit{\second};
+\let\oldqty\qty \newcommand\qty{Q}$\qty_i$ \oldqty{3}{\metre};
+\newcommand\qty{R}$\qty_j$;
+{\renewcommand\unit{C}\newcommand\unit{D}\unit} \newcommand\unit{E}\unit.
+\end{document}

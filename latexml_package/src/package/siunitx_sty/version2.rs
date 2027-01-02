@@ -3413,6 +3413,34 @@ const USER_COMMANDS: &[&str] = &[
   "SendSettingsToPgf",
 ];
 
+/// Version 3's commands under version 2's reading, which covers them: `\qtyproduct{5 x 100 x 2}{\metre}` is the product
+/// Perl's number grammar builds (siunitx.sty.ltxml:288-289, :625-627), `\complexnum{1+2i}` its complex number (:251).
+/// v3's `\qty` has no pre-unit (siunitx.sty:9163); `\SI` reads one, a harmless superset. 2406.20067, 2407.03167.
+const NEWER_NAMES: [(&str, &str); 8] = [
+  ("\\unit", "\\si"),
+  ("\\qty", "\\SI"),
+  ("\\qtylist", "\\SIlist"),
+  ("\\qtyrange", "\\SIrange"),
+  ("\\numproduct", "\\num"),
+  ("\\qtyproduct", "\\SI"),
+  ("\\complexnum", "\\num"),
+  ("\\complexqty", "\\SI"),
+];
+
+/// Give each of [`NEWER_NAMES`] that is free its command. One that is taken stays: units' `\unit[value]{unit}`
+/// (1610.06392; 2406.02765, 2406.18417 have siunitx alone), physics' `\qty[…]` (2305.09755), the paper's own. The names
+/// given are marked as later than the paper: version 2 has none of them.
+fn name_newer_commands() {
+  let free: Vec<(&str, &str)> = NEWER_NAMES
+    .into_iter()
+    .filter(|(name, _)| !is_defined(name))
+    .collect();
+  for (name, old) in &free {
+    let_i(&T_CS!(*name), &T_CS!(*old), None);
+  }
+  mark_later_names(&free.iter().map(|(name, _)| *name).collect::<Vec<_>>());
+}
+
 /// Perl siunitx.sty.ltxml L112-115: the options given to siunitx (`opt@siunitx.sty`:
 /// `\usepackage[alsoload=synchem, …]{siunitx}`) digested as `\sisetup{…}`, by the command `sisetup`.
 #[rustfmt::skip]
@@ -3477,6 +3505,12 @@ pub(super) fn complete_machinery() -> Result<()> {
         &T_CS!(&format!("\\lx@six@own@{name}")),
         Some(Scope::Global),
       );
+      if let Some((later, _)) = NEWER_NAMES
+        .iter()
+        .find(|(later, _)| public.with_str(|name| name == *later))
+      {
+        mark_later_names(&[later]);
+      }
     }
   }
   declare_columns(v2_release)?;
@@ -4146,24 +4180,6 @@ LoadDefinitions!({
     Ok(funits)
   });
 
-  // siunitx v3 \unit[options]{units} — equivalent to v2 \si — but ONLY when
-  // `\unit` isn't already defined. The older `units` package also defines
-  // `\unit` (the `\unit[value]{unit}` syntax), and when both packages are
-  // loaded Perl keeps units' `\unit` (siunitx.sty.ltxml never redefines it).
-  // Unconditionally `\let`-ing `\unit` to `\si` clobbered units' command, so
-  // `\unit[1.8$\times$10$^{17}$]{s$^{-1}$}` (units syntax) had its optional
-  // `[…]` mis-scanned by `\si` → the inner `$…$` never entered math → `^`
-  // "can only appear in math mode" (witness 1610.06392, units+siunitx). The
-  // `\@ifundefined` guard preserves siunitx-only `\unit` (witnesses 2406.02765,
-  // 2406.18417: `\unit` is undefined there, so it is defined here) while
-  // deferring to units' `\unit` when that package is present — matching Perl,
-  // and order-independent (if siunitx loads first, units' later DefMacro wins).
-  RawTeX!(r"\@ifundefined{unit}{\let\unit\si}{}");
-
-  // siunitx v3 \qty[options]{number}{units} — equivalent to v2 \SI.
-  // Witness 2406.20067, 2407.03167. Defined below by Let to \SI after
-  // \SI's own DefMacro registration.
-
   // \SI[options]{number}[pre-unit]{units}: siunitx.sty:9535 `O{} m o m` prints the pre-unit
   // before the quantity (`\SI{10}[\$]{\per\kilo\gram}` is "$10 kg⁻¹"); Perl's (L1150) reads no
   // pre-unit, so its `[…]` was printed as text (KPE #375).
@@ -4255,39 +4271,7 @@ LoadDefinitions!({
     })
   });
 
-  // siunitx v3 \qty[options]{number}{units} — v3 spelling of v2 \SI.
-  // Witness 2406.20067, 2407.03167.
-  //
-  // Only define `\qty` if not already defined. The physics package's
-  // `\qty` ([opt]{expr} that wraps expr in delimiters) commonly
-  // pre-occupies the name in papers that load both `physics` and
-  // `siunitx`. siunitx-after-physics with unconditional Let blindly
-  // shadows the physics shape, which causes papers writing
-  // `\qty[ 1 + ... ] \rho` to mis-parse as
-  // `\SI[opt-list]{value-only}` and fire siunitx number-parse errors.
-  // Witness 2305.09755.
-  // v3's `\qty` is `O{} m m` (siunitx.sty:9163), no pre-unit: as `\SI` it also reads an optional
-  // after the number, a harmless superset (as `\qtyproduct`, `\complexqty` below).
-  RawTeX!("\\@ifundefined{qty}{\\let\\qty\\SI}{}");
-  Let!("\\qtylist", "\\SIlist");
-  Let!("\\qtyrange", "\\SIrange");
-
-  // siunitx v3 renamed some v2 spellings and added commands whose behaviour the
-  // v2 number grammar already covers, so they are aliases rather than new code:
-  //
-  // * `\numproduct{5 x 100 x 2}` / `\qtyproduct{...}{unit}` — a *product*
-  //   (`5 × 100 × 2`, siunitx manual §"product-mode"), which `six_parse_number`
-  //   already builds from `input-product` into an `operator => 'product'` node
-  //   (Perl L288-289) and formats through the MULOP/times op (Perl L625-627).
-  //   `\qtyproduct` previously aliased `\SIlist`, which rendered a product as a
-  //   comma-and-"and" *list* — wrong output, not just wrong semantics.
-  // * `\complexnum{1+2i}` / `\complexqty{1+2i}{unit}` — Cartesian `a+bi`/`a+ib`
-  //   or polar `r:θ`, "otherwise identical to the standard \num/\qty command"
-  //   (manual §3.5). `six_match_complexnumber` (Perl L251) already parses these.
-  Let!("\\numproduct", "\\num");
-  Let!("\\qtyproduct", "\\SI");
-  Let!("\\complexnum", "\\num");
-  Let!("\\complexqty", "\\SI");
+  name_newer_commands();
 
   //======================================================================
   // Table column types S and s — Perl: DefColumnType('S Optional', ...) and

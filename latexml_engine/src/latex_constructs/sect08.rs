@@ -263,7 +263,7 @@ pub(crate) fn load() -> Result<()> {
   DefPrimitive!("\\provide@command ProvidedToken [Number][]{}",
   sub[(cs, nargs, opt, body)] {
     let (star, protected) = end_declarator_read(opt.is_some())?;
-    // Use `is_definable_latex` (honors the `:autoload` flag) rather than the bare
+    // Use `is_definable_latex_to_provide` (honors the `:autoload` flag) rather than the bare
     // `IsDefinable!`, for the same reason as `\newcommand`/`\newenvironment`: an
     // autoload TRIGGER (e.g. `\align`→amsmath from `def_autoload`) appears defined
     // but is genuinely undefined in Perl (its `DefAutoload` lives in OmniBus, not
@@ -280,7 +280,7 @@ pub(crate) fn load() -> Result<()> {
       Some(name) => !is_defined_token(&name),
       None if character_names_a_command(&cs) => false,
       None => {
-        is_definable_latex(&cs)?.0
+        is_definable_latex_to_provide(&cs)?.0
           || title_page_reading::no_title_block_here(&cs)
           || copy_provides_environment_yields(&cs)
           || signature_routed_mark_yields(&cs)

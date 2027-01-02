@@ -1,0 +1,22 @@
+% mechanism: a name siunitx 3 took later is the paper's in the frame that defines it, and the next frame defines it again
+% witness: none seen; beside 1404.6546
+% oracle:  pdflatex with siunitx 2 (`[=v2]`) 0 `!`: "Q_i" and "R_j u_k"
+% engines: rust MAIN1849 and 0.8.0: 4 Errors
+% status:  GREEN (LATERNAMES; OD 1650)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer beamer.cls
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="Q_{i}"`
+% row:     has `tex="R_{j}"`
+% row:     has `tex="u_{k}"`
+\documentclass{beamer}
+\usepackage{siunitx}
+\begin{document}
+\begin{frame}
+\newcommand\qty{Q}$\qty_i$
+\end{frame}
+\begin{frame}
+\newcommand\qty{R}$\qty_j$ \only<1>{\newcommand\unit{u}$\unit_k$}
+\end{frame}
+\end{document}

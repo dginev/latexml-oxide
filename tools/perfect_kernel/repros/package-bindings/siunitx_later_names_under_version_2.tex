@@ -1,0 +1,37 @@
+% mechanism: as siunitx_later_names_are_the_papers, with the release of version 2 asked for: the binding of version 2 gives
+%   version 3's names to its own commands, and they yield alike
+% witness: 1404.6546 (siunitx 2's years)
+% oracle:  pdflatex 0 `!`, the same text
+% engines: rust MAIN1849: 23 Errors; 0.8.0: 12
+% status:  GREEN (LATERNAMES; OD 1650)
+% preload: ar5iv.sty
+% requires: siunitx.sty siunitx-v2.sty amsmath.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `[a] <Math mode="inline" tex="Q_{i}"`
+% row:     has `[c] U(d,m) U(e,m)`
+% row:     has `[e] NDC(d,m)`
+% row:     has `[h] DURxEND`
+% row:     has `text="qtylist@(x)"`
+% row:     has `text="range@(1 * second, 2 * second)"`
+\documentclass{article}
+\usepackage{amsmath}\usepackage{siunitx}[=v2]
+\DeclareMathOperator{\qtylist}{ql}
+\NewCommandCopy\qtyrange\textbf
+\newcommand\T[1]{\par[#1] }
+\begin{document}
+\T{a} {\newcommand\qty{Q}$\qty_i$}
+\T{b} {\newcommand*{\unit}[1]{U(#1)}\unit{m}}
+\T{c} {\newcommand{\unit}[2][d]{U(#1,#2)}\unit{m} \unit[e]{m}}
+\T{d} {\newcommand{\unit[1]}{\,\mathrm{#1}}$\unit{m}$}
+\T{e} {\NewDocumentCommand\unit{O{d} m}{NDC(#1,#2)}\unit{m}}
+\T{f} {\NewExpandableDocumentCommand\unit{m}{NEC(#1)}\unit{m}}
+\T{g} {\NewDocumentEnvironment{qtyproduct}{m}{<#1:}{>}\begin{qtyproduct}{p}x\end{qtyproduct}}
+\T{h} {\newenvironment{numproduct}{DUR}{END}\begin{numproduct}x\end{numproduct}}
+\T{i} {\newsavebox\complexnum\sbox\complexnum{boxed}\usebox\complexnum}
+\T{j} {\makeatletter\@ifdefinable\unit{\def\unit{ID}}\unit}
+\T{k} {\newcommand\qty{\SI}\newcommand\unit{\si}\qty{3}{\metre} \unit{\metre}}
+\T{l} $\qtylist x$ \qtyrange{bold}
+\T{m} \newcommand\qty{R}$\qty_j$ \newcommand\unit{u}\unit
+\T{n} \SI{3}{\kilo\metre}, \si{\metre}, \num{1e3}, \SIlist{1;2}{\second}, \SIrange{1}{2}{\second}, \ang{3}
+\end{document}

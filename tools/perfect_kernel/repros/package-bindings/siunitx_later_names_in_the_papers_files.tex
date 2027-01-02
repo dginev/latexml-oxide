@@ -1,0 +1,23 @@
+% mechanism: the names siunitx 3 took later yield to the class and the style beside the paper and to `\AtBeginDocument`, and a
+%   second request for siunitx does not take them back (the files: siunitx_later_names.cls, siunitx_later_names.sty)
+% witness: 1404.6546 (the definition in a file of its own)
+% oracle:  pdflatex with siunitx 2 (`[=v2]` in the class) 0 `!`, the same text
+% engines: rust MAIN1849: 6 Errors; 0.8.0: 7
+% status:  GREEN (LATERNAMES; OD 1650)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `tex="Q_{i}"`
+% row:     has `, U(m), `
+% row:     has `tex="R_{j}"`
+% row:     has `, P(x), `
+% row:     has `tex="C_{k}"`
+% row:     has `text="3 * meter"`
+\documentclass{siunitx_later_names}
+\usepackage{siunitx}
+\usepackage{siunitx_later_names}
+\AtBeginDocument{\newcommand\complexnum{C}}
+\begin{document}
+$\qty_i$, \unit{m}, $\qtyrange_j$, \numproduct{x}, $\complexnum_k$, \SI{3}{\metre}.
+\end{document}

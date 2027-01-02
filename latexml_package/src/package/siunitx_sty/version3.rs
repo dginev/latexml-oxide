@@ -338,7 +338,29 @@ LoadDefinitions!({
   AssignValue!("siunitx.sty_keyval_setter" => "\\sisetup", Scope::Global);
   // (`\ExplSyntaxOff` leaves `~` a space here, version2.rs)
   assign_catcode('~', Catcode::ACTIVE, Some(Scope::Global));
+  // The names version 2 left free, for a paper that defines them after the package (1503.08326, 1405.6467); those it
+  // defined before are its own already (`input::INPUT`).
+  let made: Vec<String> = NEW_NAMES
+    .iter()
+    .filter(|name| !has_meaning(&T_CS!(s!("\\lxs_document_{name}:"))))
+    .map(|name| s!("\\{name}"))
+    .collect();
+  mark_later_names(&made.iter().map(String::as_str).collect::<Vec<_>>());
 });
+
+/// The commands siunitx 3 has and siunitx 2 left free (siunitx.sty:9163-9700; `\duration` since 3.5): `input::OPTIONS` has
+/// the same list.
+pub(super) const NEW_NAMES: [&str; 9] = [
+  "qty",
+  "unit",
+  "qtylist",
+  "qtyproduct",
+  "qtyrange",
+  "numproduct",
+  "complexnum",
+  "complexqty",
+  "duration",
+];
 
 /// siunitx's commands that begin with `\mode_leave_vertical:` (siunitx.sty:9692-10262).
 const USER_COMMANDS: [&str; 16] = [
