@@ -1953,11 +1953,7 @@ pub(crate) fn load() -> Result<()> {
     DefMacro!(front, sub[_args] {
       let locale = read_optional(None)?.unwrap_or_default();
       let text = read_arg(ExpansionLevel::Off)?;
-      // With keys (`lang`, `locale`, `words`, latex.ltx:22344-22366), LaTeX's own command, which the format's dump holds:
-      // it knows a language's rules (Turkish `\.I`, Greek without accents) and the case of all words.
-      let kernel = T_CS!(s!("{front}   "));
-      let by_keys = !locale.to_string().trim().is_empty() && has_meaning(&kernel);
-      let mut out = vec![if by_keys { kernel } else { T_CS!(robust) }, T_OTHER!("[")];
+      let mut out = vec![T_CS!(robust), T_OTHER!("[")];
       out.extend(locale.unlist());
       out.extend([T_OTHER!("]"), T_BEGIN!()]);
       out.extend(text.unlist());
