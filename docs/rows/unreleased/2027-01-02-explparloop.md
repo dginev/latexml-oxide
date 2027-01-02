@@ -7,8 +7,8 @@ v0.8.2:
     (`tex_macro.rs`, `gullet::scan_stops_at_futurelet_peek`) and `one_step_in_a_scan` has an answer only for a `\newcommand` option, so
     expl3 reads it again for ever. pdflatex errs there 5 to 7 times. Plan: one step of a peeking closure gives a private
     `\protected` copy that still peeks (beside `private_copy`, `native.rs`), each of `\nocite`, `\pushQED`, `\popQED` acting once;
-    controls `ifnextchar_scans::*`, 2405.08971, 2608.04607. The case commands with keys are safe already
-    (`\lx@text@keep@peeks`, `sect13.rs`), which the cure replaces. No paper known; 2
+    controls `ifnextchar_scans::*`, 2405.08971, 2608.04607. Or: run `\lx@text@keep@peeks` (`sect13.rs`), which keeps such a command
+    whole for a case command with keys alone, for every expl3 text function. No paper known; 2
   - TEXPARCOPY — [kernel] `\tex_par:D`, `\para_raw_end:` and `\RawParEnd` share `\par`'s meaning here: `\ifx\tex_par:D\par` is true (TeX:
     false), `\ifx\par\para_end:` false (TeX: true), and a `\let` copy of the three is read as the macro. Cure: a constructor of its
     own for the primitive in `latex_constructs/mod.rs`. No paper known; 1

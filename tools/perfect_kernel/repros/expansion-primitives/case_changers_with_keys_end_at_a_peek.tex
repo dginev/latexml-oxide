@@ -1,8 +1,8 @@
-% A command that peeks (`\item`, `\marginpar`, `\nocite`, a document's `\@ifnextchar`, `\@ifstar`, `\@testopt`) in a case command with keys: it
-%   stays unexpanded in the `\exp:w` scan of expl3's text functions, which read it for ever; they keep it whole, and it peeks when it runs.
+% A command that peeks (`\item`, `\marginpar`, `\nocite`, a document's `\@ifnextchar`, `\@ifstar`, `\@testopt`, amsthm's `\qedhere`) in a case command with
+%   keys: it stays unexpanded in the `\exp:w` scan of expl3's text functions, which read it for ever; they keep it whole, and it peeks when it runs.
 % witness: synthetic (EXPLPARLOOP, CASELOCALEKEY); no paper seen
 % oracle:  none: pdflatex errs (a stale `\@let@token`) and stops with no page
-% engines: rust MAIN1836 the same page (the keys were read and left aside); with LaTeX's own command and no table no page
+% engines: rust MAIN1836 the same page (the keys were read and left aside); with LaTeX's own command alone no page
 % expect:  0 errors
 % status:  GREEN, no-regression
 % row:     errors 0
@@ -12,7 +12,9 @@
 % row:     has `<bibref bibrefs="k1" show="nothing"/>`
 % row:     has `<p>c A ()B, A (Q) B, A ()</p>`
 % row:     has `<p>d A 2B, A 1 B, A 2</p>`
+% row:     has `<p>f A B END</p>`
 \documentclass{article}
+\usepackage{amsthm}
 \makeatletter
 \def\foo{\@ifnextchar[{\foo@i}{\foo@i[]}}\def\foo@i[#1]{(#1)}
 \def\bars{\@ifstar{1}{2}}
@@ -29,5 +31,7 @@ c \MakeUppercase[locale=en]{a \foo b}, \MakeUppercase[locale=en]{a \foo[q] b}, \
 d \MakeUppercase[locale=en]{a \bars b}, \MakeUppercase[locale=en]{a \bars* b}, \MakeUppercase[locale=en]{a \bars}
 
 e \MakeUppercase[locale=en]{a \baz b}, \MakeUppercase[locale=en]{a \baz[q] b}
+
+f \MakeUppercase[locale=en]{a \qedhere b} END
 \begin{thebibliography}{9}\bibitem{k1} Ref.\end{thebibliography}
 \end{document}

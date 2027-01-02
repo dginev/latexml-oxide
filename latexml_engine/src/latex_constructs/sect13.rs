@@ -1984,30 +1984,39 @@ pub(crate) fn load() -> Result<()> {
       Ok(Tokens::new(out))
     });
   }
-  // A command that peeks stays unexpanded in the `\exp:w` scan of expl3's text functions
-  // (`gullet::scan_stops_at_futurelet_peek`), which then never end: with keys they keep each whole, by the table they
-  // keep the accents with (expl3-code.tex:36353, :36401). pdflatex expands them on a stale `\@let@token` and errs.
-  DefMacro!("\\lx@text@keep@i DefToken {}", "\\unexpanded{#1{#2}}");
-  DefMacro!("\\lx@text@keep@key DefToken {}", "\\NoCaseChange{#1{#2}}"); // (a key is not cased, as `\cite`'s)
-  DefMacro!(
-    "\\lx@text@keep@ii DefToken {}{}",
-    "\\unexpanded{#1{#2}{#3}}"
-  );
-  DefMacro!(
-    "\\lx@text@keep@iii DefToken DefToken {}{}",
-    "\\unexpanded{#1#2{#3}{#4}}"
-  );
+  // With keys, a command that peeks is kept whole with its arguments and peeks when it runs: unexpanded in the `\exp:w`
+  // scan (`gullet::scan_stops_at_futurelet_peek`), expl3's text functions read it for ever (expl3-code.tex:36353).
+  // pdflatex expands it on a stale `\@let@token` and errs.
+  DefMacro!("\\lx@text@expand@cs DefToken", sub[(cs)] {
+    // (a `\newcommand` option has its one step, which expl3 knows: `\@protected@testopt`)
+    let peeks = lookup_expandable(&cs, None)?.filter(|defn| {
+      defn.peeks_by_futurelet() && !defn.is_protected() && defn.one_step_in_a_scan().is_none()
+    });
+    let Some(defn) = peeks else {
+      return Ok(Tokens!(T_CS!("\\lx@text@expand@orig"), cs));
+    };
+    // (a key is not cased, as `\cite`'s is not)
+    let keep = if x_equals(&cs, &T_CS!("\\nocite")) { "\\NoCaseChange" } else { "\\unexpanded" };
+    let mut whole = vec![T_CS!("\\__text_expand_loop:w"), T_CS!(keep), T_BEGIN!(), cs];
+    if let Some(params) = defn.get_parameters() {
+      let mut args = Vec::new();
+      for arg in params.read_arguments(None)? {
+        args.push(Some(arg.revert()?));
+      }
+      whole.extend(params.revert_arguments(args)?);
+    }
+    whole.push(T_END!());
+    Ok(Tokens::new(whole))
+  });
   DefPrimitive!("\\lx@text@keep@peeks", {
-    for (peek, keep) in [
-      ("\\@ifnextchar", "\\lx@text@keep@iii"),
-      ("\\kernel@ifnextchar", "\\lx@text@keep@iii"),
-      ("\\@ifstar", "\\lx@text@keep@ii"),
-      ("\\@testopt", "\\lx@text@keep@ii"),
-      ("\\@star@or@long", "\\lx@text@keep@i"),
-      ("\\nocite", "\\lx@text@keep@key"),
-    ] {
-      let kept = Tokens!(T_CS!(keep), T_CS!(peek));
-      DefMacro!(T_CS!(s!("\\l__text_expand_{peek}_tl")), None, kept);
+    let (expand, orig) = (
+      T_CS!("\\__text_expand_cs_expand:N"),
+      T_CS!("\\lx@text@expand@orig"),
+    );
+    let ours = T_CS!("\\lx@text@expand@cs");
+    if has_meaning(&expand) && !x_equals(&expand, &ours) {
+      Let!(orig, expand);
+      Let!(expand, ours);
     }
   });
   TeX!(r"\protected\long\def\lx@case@with@keys#1[#2]#3{{\lx@text@keep@peeks#1[#2]{#3}}}");
