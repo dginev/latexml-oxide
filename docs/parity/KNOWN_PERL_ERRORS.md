@@ -2958,13 +2958,18 @@ On a collaboration paper that label is the whole entry. Witness arXiv 2607.21432
 (A&A, Simons Observatory): a **5104-character** citation label, and 9 of its 19
 entries over 120 characters. Reported by a reader as
 [arXiv/html_feedback#6797](https://github.com/arXiv/html_feedback/issues/6797).
-Applies whenever the bibliography is built from a `.bib` (we do not interpret
-`.bst`), which is the default `BIB_CONFIG` order `['bib','bbl']`.
+Applies whenever the bibliography is built from a `.bib`, which is the default
+`BIB_CONFIG` order `['bib','bbl']`.
 
-**Rust behaviour.** The label is the short form — `Abitbol et al. (2025)`,
+**Rust behaviour.** The label, where the list has no `.bst` that gives one, is the short form — `Abitbol et al. (2025)`,
 `Jones and Brown (2019)`, `Berg (2018)` — and the first block is **kept**, so the
 full author list still appears in the entry body. Nothing is lost; the label
 becomes usable. Max label on the witness: 5104 → **48** characters.
+The block's year is left out only where the label shown says it: where a `.bst` runs,
+its label takes the place of ours, and "(3)", "Twin [a]" or a `[super]` number say none
+(2512.00205, 2602.11060). An entry without an author starts with its `key` where the
+style's own run prints it there (plainnat.bst:702; 2609.13555), which Perl shows in its label
+only. Guards `lists_follow_their_style_*` (`bst_*_year*.tex`, `bst_key_heads_the_entry.tex`).
 
 **Why — pdflatex is the ground truth for the shape.** Running the witness's own
 `aa.bst` through BibTeX emits
@@ -3350,10 +3355,13 @@ cluster_regressions/bib_alpha_style.{tex,bib}`, entries `wide1`/`wide2`), under
 intent (a disambiguated body year) is what author-year styles like
 `apalike.bst` print, but the styles that actually reach this branch do not want
 it: `alpha.bst` prints the bare `1999` in the entry body, exactly as Perl
-already does. And Rust's author-year branch drops the first block's year
-outright (OXIDIZED_DESIGN #71), so "fixing" the sigil would change output *only*
-for the alpha and numeric styles — precisely where it would be wrong. Rust
-therefore matches Perl's behaviour, with the reason recorded at the seam
+already does. Rust's author-year branch leaves the first block's year out only
+where the label shown says it (entry 61), and the letter stands in that label.
+Where the label is a number or a letter alone, the block prints the bare year:
+as `alpha.bst` and the plain styles do, while `plainnat.bst` and `apalike.bst`
+print "2011a". The letter is the style's to add, so "fixing" the sigil would be
+wrong for the first and right only for the second. Rust therefore
+matches Perl's behaviour, with the reason recorded at the seam
 (`make_bibliography.rs`, `Formatter::Year`) and pinned by
 `06_cluster_bibliography::cluster_bib_alpha_style_labels`.
 

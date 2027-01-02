@@ -1,0 +1,26 @@
+% natbib with plainnat: label and entry together say the year once. "m (2016)" says it, "Twin (a)" and "WMO2021" do not.
+% shape of: 2606.13898, 2605.08750, 2512.03760 (the year twice), 2609.13555 (a key as head)
+% list: m a k t u w
+% cites: See Keyed, m (2016), Able (2012), Twin (a), Twin (b), WMO2021. End.
+% oracle: pdflatex + bibtex (twice), 0 `!`
+% expected: each entry has its year once, in the label or after the authors (`item`: tags and text of the entry)
+% html: item 1 `Second toolSecond tool.`
+% html: item 2 `Ann AbleThird words.`
+% html: item 3 `Keyed(3)kFirst toolKeyed (2018)First tool.`
+% html: item 4 `Twin (a)tFourthTwin (2011)Fourth.`
+% html: item 6 `WMO2021 (2021)Sixth.`
+% status: GREEN since BIBYEAR; red on MAIN1814: "m (2016) (2016) Second tool.", and entries k, t, u, w without their year
+\begin{filecontents*}[overwrite]{bst_label_with_the_year_says_it_once.bib}
+@misc{k, key={Keyed}, title={First tool}, year={2018}}
+@misc{m, title={Second tool}, year={2016}}
+@article{a, author={Ann Able}, title={Third words}, journal={J}, year={2012}}
+@misc{t, key={Twin}, title={Fourth}, year={2011}}
+@misc{u, key={Twin}, title={Fifth}, year={2011}}
+@misc{w, key={WMO2021}, title={Sixth}, year={2021}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage[round]{natbib}
+\begin{document}
+See \citet{k}, \citet{m}, \citet{a}, \citet{t}, \citet{u}, \citet{w}. End.
+\bibliographystyle{plainnat}\bibliography{bst_label_with_the_year_says_it_once}
+\end{document}
