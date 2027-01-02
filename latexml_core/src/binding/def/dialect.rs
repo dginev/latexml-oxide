@@ -1751,7 +1751,7 @@ pub fn hook_slot_has_code(cs: &Token) -> bool {
 }
 
 /// `f` of a macro's body, borrowed (`None` when the body is a closure); `None` for anything else.
-fn with_macro_body<R>(cs: &Token, f: impl FnOnce(Option<&[Token]>) -> R) -> Option<R> {
+pub(crate) fn with_macro_body<R>(cs: &Token, f: impl FnOnce(Option<&[Token]>) -> R) -> Option<R> {
   with_meaning(cs, |meaning| match meaning {
     Some(Stored::Expandable(code)) => Some(match code.get_expansion() {
       Some(ExpansionBody::Tokens(body)) => f(Some(body.unlist_ref())),
