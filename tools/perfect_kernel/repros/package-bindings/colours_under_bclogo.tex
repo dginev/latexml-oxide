@@ -1,0 +1,18 @@
+% mechanism: as colorbox_model_under_pagecolor: bclogo.sty:34-35, without its tikz option, gives `\pagecolor` one argument too
+% witness: 2112.02405
+% oracle:  pdflatex 0 `!`; each box and cell its colour
+% engines: rust MAIN1837: 3 errors, black, "HTML]63BE7Ba"
+% expect:  0 errors; the warning is mdframed's stub
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+% requires: bclogo.sty
+% row:     warnings 1
+% row:     has `<p><text backgroundcolor="#63BE7B">a</text> <text backgroundcolor="#FFFF00">b</text> <text backgroundcolor="#FF0000">c</text></p>`
+% row:     has `<tr> <td align="center" backgroundcolor="#CCCCCC"><text backgroundcolor="#CCCCCC">d</text></td> <td align="center" backgroundcolor="#FF0000"><text backgroundcolor="#FF0000">e</text></td> </tr>`
+\documentclass{article}
+\usepackage{xcolor,colortbl}
+\usepackage{bclogo}
+\begin{document}
+\colorbox[HTML]{63BE7B}{a} \colorbox{yellow}{b} {\pagecolor{red}c}
+
+\begin{tabular}{>{\columncolor[gray]{.8}}c c}d & \cellcolor[rgb]{1,0,0}e\\\end{tabular}
+\end{document}

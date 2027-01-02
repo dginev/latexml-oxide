@@ -1,0 +1,18 @@
+% mechanism: as adjustbox_bgcolor_in_beamer_keeps_coloured_words, for a paper's own `\color`: of one argument, or a copy of
+%   xcolor.sty:762-763, whose `\@declaredcolor` was our `\color` again, without end.
+% oracle:  pdflatex 0 `!`: b and d red on yellow, e white on black, f red, y and u red
+% engines: rust MAIN080 and MAIN1844: the copy is a Fatal; with the first group alone 2 errors
+% expect:  0 errors; the same as with xcolor's `\color`
+% status:  RED (MAIN1844) -> GREEN (COLORBRACKET)
+% requires: adjustbox.sty
+% row:     has `<p>A <text backgroundcolor="#FFFF00">a <text color="#FF0000">b</text></text> <text backgroundcolor="#000000" color="#FFFFFF">e</text> <Math mode="inline" tex="x{\color[rgb]{1,0,0}y}"`
+% row:     has `<p>B <text backgroundcolor="#FFFF00">c <text color="#FF0000">d</text></text> <text color="#FF0000">f</text> <Math mode="inline" tex="x{\color[rgb]{1,0,0}u}"`
+\documentclass{article}
+\usepackage{xcolor,adjustbox}
+\begin{document}
+{\let\oldcolor\color\renewcommand\color[1]{\oldcolor{#1}}%
+A \adjustbox{bgcolor=yellow}{a \textcolor{red}{b}} \adjustbox{bgcolor=black,fgcolor=white}{e} $x{\color{red}y}$}
+
+{\makeatletter\def\color{\@ifnextchar[\@undeclaredcolor\@declaredcolor}\makeatother
+B \adjustbox{bgcolor=yellow}{c {\color[rgb]{1,0,0}d}} \textcolor{red}{f} $x{\color{red}u}$}
+\end{document}
