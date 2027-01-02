@@ -25817,11 +25817,14 @@ and `\caption[lot]{c}` write one, `\caption[]{c}` and `\caption*{c}` none). `\en
 `\lx@longtable@grab` (`latexml_package` `longtable_sty.rs`) takes every caption standing, in order: a shown group's
 rows and captions replace its part's, so a later group of the same kind replaces an earlier one (an empty
 `\endlastfoot` clears a "Cont next page" `\endfoot`'s); only `\endfirsthead` hides `\endhead`, only `\endlastfoot`
-hides `\endfoot`, and such a hidden group drops them (a "(continued)" head, KNOWN_PERL_ERRORS #1333; after a
-captionless `\endfirsthead` too, whose empty box page 1 prints, longtable.sty:239). `\@@longtable`'s
+hides `\endfoot`, and such a hidden group drops them (a "(continued)" head, KNOWN_PERL_ERRORS #1333), with one
+exception: when the table shows no caption at all, the last `\endhead`'s goes above it and the last `\endfoot`'s below
+(one text in both above only) where longtable lists it, not `\caption*`, `\caption[]` or an AASTeX `\tablecaption`
+(`hidden_captions`, 1304.7938): pdflatex prints it on the later pages (:487-517 `\LT@output`), and it is nowhere else. So
+a one-page table shows one its PDF lacks, and an unlisted one of later pages alone is not shown. `\@@longtable`'s
 after_digest sets the head's captions, then the body's nearer its top (OD #1268), before the tabular, every
 other body caption after it, in source order, then the foot's captions; each is an `<ltx:caption>`, with an
-`<ltx:toccaption>` unless starred (a `\caption[]{c}` still makes one, row R LTEMPTYOPT). A caption that no group
+`<ltx:toccaption>` where longtable writes the line (`\lx@longtable@caption@nostar`; Perl makes one for `\caption[]{c}` too). A caption that no group
 took before the next `\caption` came is set aside in `LONGTABLE_BODY_CAPTIONS` (`\lx@longtable@caption@`), not
 overwritten.
 **Perl behavior**: `LookupValue('LONGTABLE_HEAD_CAPTIONS') || LookupValue('LONGTABLE_CAPTIONS')`
@@ -25835,7 +25838,9 @@ is kept, and of a group's captions only its last, 0 warnings. Perl keeps the fir
 captions; a caption cannot sit in a tabular row, so it goes to the tabular's nearer edge (OD #1268). The HTML List
 of Tables still lists the table once (its first `toccaption`).
 **Guards** guard rows of `alignment-bindings/longtable_body_caption_after_a_head_caption.tex`,
-`alignment-bindings/longtable_body_captions_each_kept.tex` and `alignment-bindings/longtable_group_captions_all_kept.tex`
+`alignment-bindings/longtable_body_captions_each_kept.tex`, `alignment-bindings/longtable_group_captions_all_kept.tex`,
+`alignment-bindings/longtable_only_caption_in_a_hidden_group.tex`, its controls `longtable_replaced_or_unlisted_caption_stays_away_CONTROL.tex`
+and `longtable_hidden_tablecaption_stays_away_CONTROL.tex`, and `alignment-bindings/longtable_empty_list_entry_is_not_listed.tex`
 (`guard_rows::alignment_bindings`).
 **Upstream**: Rust-only.
 

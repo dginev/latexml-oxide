@@ -119,10 +119,15 @@ LoadDefinitions!({
         _ => Vec::new(),
       };
       head.extend(body.drain(..body.len().min(2 * lead)));
-      let foot = match lookup_value("LONGTABLE_FOOT_CAPTIONS") {
+      let mut foot = match lookup_value("LONGTABLE_FOOT_CAPTIONS") {
         Some(Stored::VecDigested(captions)) => captions,
         _ => Vec::new(),
       };
+      if ![&head, &body, &foot].into_iter().any(|captions| show_a_caption(captions)) {
+        let (hidden_head, hidden_foot) = hidden_captions();
+        head.extend(hidden_head);
+        foot.extend(hidden_foot);
+      }
       for (part, pairs) in [("headcaptions", head), ("bodycaptions", body), ("footcaptions", foot)] {
         let mut boxes = Vec::new();
         for pair in pairs.as_chunks::<2>().0 {
@@ -204,6 +209,12 @@ LoadDefinitions!({
         // a later `\endhead`/`\endfoot` replaces the earlier (OD #1187; Perl keeps the first) unless `\endfirsthead`/
         // `\endlastfoot` set it (longtable.sty:520-557, :554, :239). None pass on (KNOWN_PERL_ERRORS #1333).
         let group_captions = take_standing_captions();
+        // (the last `\endhead`'s and `\endfoot`'s listed captions, for a table that shows none: `hidden_captions`)
+        let tablecaption = matches!(remove_value("LONGTABLE_TABLECAPTION"), Some(Stored::Bool(true)));
+        if let "HEAD" | "FOOT" = name.as_str() {
+          let listed = if tablecaption { Vec::new() } else { listed_captions(&group_captions) };
+          assign_value(&s!("LONGTABLE_{name}_LISTED"), Stored::VecDigested(listed), Some(Scope::Global));
+        }
         let shown = |part: &str, hider: &str| !matches!(lookup_value(part), Some(Stored::String(by)) if by == pin(hider));
         let group = match name.as_str() {
           "FIRSTHEAD" => Some(("LONGTABLE_HEAD", "LONGTABLE_HEAD_CAPTIONS", true)),
@@ -275,8 +286,25 @@ LoadDefinitions!({
   // fonts, as its `\LT@makecaption` makes every longtable caption (caption.sty:1167; `\lx@format@scaption@@`).
   DefMacro!("\\lx@longtable@caption",
     r"\@ifstar\lx@longtable@scaption\lx@longtable@caption@nostar");
-  DefMacro!("\\lx@longtable@caption@nostar[]{}",
-    r"\lx@longtable@caption@text{#1}{#2}\lx@longtable@caption@row");
+  // pdflatex prints nothing of a `\tablecaption` (deluxetable_sty.rs, emulateapj_cls.rs) in a longtable, so a hidden
+  // group that holds one stays hidden (OD #1187).
+  DefMacro!("\\lx@longtable@tablecaption", sub[_args] {
+    assign_value("LONGTABLE_TABLECAPTION", true, Some(Scope::Global));
+    Ok(Tokens!(T_CS!("\\lx@longtable@saved@tablecaption")))
+  });
+  // An empty list entry, `\caption[]{text}`'s, writes no List of Tables line; `\caption{text}`'s is its text, and a
+  // space is one (longtable.sty:464-469, :474 `\@xdblarg`).
+  DefMacro!("\\lx@longtable@caption@nostar[]{}", sub[(short, caption)] {
+    let mut call = if short.as_ref().unwrap_or(&caption).is_empty() {
+      Invocation!(T_CS!("\\lx@longtable@caption@unlisted"), vec![Some(caption)])
+    } else {
+      Invocation!(T_CS!("\\lx@longtable@caption@text"), vec![Some(short.unwrap_or_default()), Some(caption)])
+    }.unlist();
+    call.push(T_CS!("\\lx@longtable@caption@row"));
+    Ok(Tokens::new(call))
+  });
+  DefMacro!("\\lx@longtable@caption@unlisted{}",
+    r"\lx@longtable@caption@{}{\begingroup\lx@longtable@format\lx@format@caption@@{table}{#1}\endgroup}");
   DefMacro!("\\lx@longtable@scaption{}",
     r"\lx@longtable@caption@{}{\lx@format@scaption@@{table}{#1}}\lx@longtable@caption@row");
   // longtable.sty:475-483 `\LT@makecaption` sets "Table 1: text" itself (`#1{#2: }#3`), whatever the class's
@@ -473,6 +501,16 @@ fn longtable_bindings(template: Template) -> Result<()> {
       None,
     );
   }
+  let tablecaption = T_CS!("\\tablecaption");
+  let wrapped = T_CS!("\\lx@longtable@tablecaption");
+  if lookup_definition(&tablecaption)?.is_some() && !x_equals(&tablecaption, &wrapped) {
+    let_i(
+      &T_CS!("\\lx@longtable@saved@tablecaption"),
+      &tablecaption,
+      None,
+    );
+    let_i(&tablecaption, &wrapped, None);
+  }
   let_i(&T_CS!("\\kill"), &T_CS!("\\lx@longtable@kill"), None);
 
   assign_value("LONGTABLE_LABEL", Stored::None, Some(Scope::Global));
@@ -482,6 +520,9 @@ fn longtable_bindings(template: Template) -> Result<()> {
   assign_value("LONGTABLE_CAPTION_ROWS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_HEAD_CAPTIONS", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_FOOT_CAPTIONS", Stored::None, Some(Scope::Global));
+  assign_value("LONGTABLE_HEAD_LISTED", Stored::None, Some(Scope::Global));
+  assign_value("LONGTABLE_FOOT_LISTED", Stored::None, Some(Scope::Global));
+  assign_value("LONGTABLE_TABLECAPTION", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_HEAD", Stored::None, Some(Scope::Global));
   assign_value("LONGTABLE_FOOT", Stored::None, Some(Scope::Global));
 
@@ -507,6 +548,48 @@ fn set_captions(whatsit: &mut Whatsit, captions: &[Digested]) {
       }
     }
   }
+}
+
+/// Whether any of the `[toccaption, caption]` pairs shows a caption.
+fn show_a_caption(captions: &[Digested]) -> bool {
+  let pairs = captions.as_chunks::<2>().0;
+  pairs
+    .iter()
+    .any(|[_, caption]| !caption.to_string().is_empty())
+}
+
+/// The pairs longtable writes a List of Tables line for: not `\caption*`'s, nor `\caption[]`'s (longtable.sty:464-474).
+fn listed_captions(captions: &[Digested]) -> Vec<Digested> {
+  let pairs = captions.as_chunks::<2>().0;
+  let listed = pairs
+    .iter()
+    .filter(|[toccaption, _]| !toccaption.to_string().is_empty());
+  listed.flatten().cloned().collect()
+}
+
+/// What the head and the foot show of a table whose every caption stands in a hidden `\endhead` or `\endfoot`, printed
+/// on its later pages alone (longtable.sty:487-517 `\LT@output`): their listed captions, a text in both above the table
+/// only (1304.7938; OD #1187).
+fn hidden_captions() -> (Vec<Digested>, Vec<Digested>) {
+  let listed = |key| match lookup_value(key) {
+    Some(Stored::VecDigested(captions)) => captions,
+    _ => Vec::new(),
+  };
+  let head = listed("LONGTABLE_HEAD_LISTED");
+  let texts: Vec<String> = head
+    .iter()
+    .skip(1)
+    .step_by(2)
+    .map(ToString::to_string)
+    .collect();
+  let foot = listed("LONGTABLE_FOOT_LISTED");
+  let foot = foot
+    .as_chunks::<2>()
+    .0
+    .iter()
+    .filter(|[_, caption]| !texts.contains(&caption.to_string()));
+  let foot = foot.flatten().cloned().collect();
+  (head, foot)
 }
 
 /// Every caption standing, oldest first, as `[toccaption, caption]` pairs; both slots and their row counts are emptied.

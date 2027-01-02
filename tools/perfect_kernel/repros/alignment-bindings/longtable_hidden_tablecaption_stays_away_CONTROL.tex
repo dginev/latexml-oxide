@@ -1,0 +1,37 @@
+% The control of longtable_only_caption_in_a_hidden_group for AASTeX's `\tablecaption`, a deluxetable's store
+% (emulateapj.cls:1294), of which pdflatex prints nothing in a longtable.
+% mechanism: longtable_sty.rs `\lx@longtable@tablecaption`; the third table's own `\caption` comes back all the same
+% witness: synthetic (R23 `tcap_emulateapj__*`)
+% oracle:  pdflatex 0 errors: no caption on tables 1 and 2, "TABLE 3 Next table" on its pages 2 and 3
+% engines: rust MAIN1834 = none on any
+% expect:  one caption, table 3's
+% status:  RED (MAIN1834: table 3) -> GREEN (SINGLES20)
+% requires: emulateapj.cls
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="autoref">Table 1<text xml:id="S0.T1.1"/></tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="autoref">Table 2<text xml:id="S0.T2.1"/></tag> <tag role="refnum">2</tag> <tag role="typerefnum">Table 2</tag> </tags> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T3"> <tags> <tag>Table 3</tag> <tag role="autoref">Table 3<text xml:id="S0.T3.1"/></tag> <tag role="refnum">3</tag> <tag role="typerefnum">Table 3</tag> </tags> <caption><tag>Table 3</tag>Next table</caption> <toccaption><tag close=" ">3</tag>Next table</toccaption> <tabular`
+% row:     count 1 `<caption>`
+% row:     count 1 `<toccaption>`
+\documentclass{emulateapj}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{l}
+A\\ \endfirsthead
+\tablecaption{Head}\\ B\\ \endhead
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endhead
+\tablecaption{Foot}\\ \endfoot
+Z\\ \endlastfoot
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endfirsthead
+\caption{Next table}\\ B\\ \endhead
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\end{document}

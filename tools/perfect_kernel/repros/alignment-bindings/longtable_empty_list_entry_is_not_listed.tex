@@ -1,0 +1,38 @@
+% mechanism: longtable_sty.rs `\lx@longtable@caption@nostar`: an empty optional argument (`[]`, `[{}]`) writes no List of Tables
+%   line, a space or none at all does (longtable.sty:464-469; `\@xdblarg`, :474); both came as an empty `#1`.
+% witness: synthetic
+% oracle:  pdflatex 0 errors: four captions; with `\listoftables` the .lot has " " (3) and "Its text" (4) alone
+% engines: rust MAIN1834 = a toccaption "First head", "Body"; Perl the same (longtable.sty.ltxml:129)
+% expect:  no toccaption on tables 1 and 2
+% status:  RED (MAIN1834) -> GREEN (SINGLES20)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<table inlist="lot" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <caption><tag close=": ">Table 1</tag>First head</caption> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Table 2</tag> </tags> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T3"> <tags> <tag>Table 3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">Table 3</tag> </tags> <caption><tag close=": ">Table 3</tag>A space</caption> <toccaption><tag close=" ">3</tag> </toccaption> <tabular`
+% row:     has `<table inlist="lot" xml:id="S0.T4"> <tags> <tag>Table 4</tag> <tag role="refnum">4</tag> <tag role="typerefnum">Table 4</tag> </tags> <caption><tag close=": ">Table 4</tag>Its text</caption> <toccaption><tag close=" ">4</tag>Its text</toccaption> <tabular`
+% row:     has `</tabular> <caption><tag close=": ">Table 2</tag>Body</caption> </table>`
+% row:     count 4 `<caption>`
+% row:     count 2 `<toccaption>`
+\documentclass{article}
+\usepackage{longtable}
+\begin{document}
+\begin{longtable}{l}
+\caption[]{First head}\\ A\\ \endfirsthead
+B\\ \endhead
+1\\ \newpage 2\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endhead
+1\\
+\caption[{}]{Body}\\
+\end{longtable}
+\begin{longtable}{l}
+\caption[ ]{A space}\\ A\\ \endhead
+1\\
+\end{longtable}
+\begin{longtable}{l}
+\caption{Its text}\\ A\\ \endhead
+1\\
+\end{longtable}
+\end{document}
