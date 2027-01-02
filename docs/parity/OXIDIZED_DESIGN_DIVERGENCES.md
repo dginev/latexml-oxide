@@ -10246,7 +10246,8 @@ author's contact, never part of the name and never a creator.
 - *Boxes side by side* (`lines.rs box_columns`): boxes that stack lines of their own (a `tabular`, `minipage`, `\parbox`,
   `\makecell`, `\vtop`, told by their cells and line breaks, never by name) with no ink between them, each opening with a name,
   are one author each, the columns `\and` makes of them (latex.ltx:17219-17222), when no names above own them: below a line or a
-  row of names alone they are the names' places, unless an address in them spells their own first line. A line below them belongs
+  row of names alone they are the names' places, unless an address in them spells their own first line, and so is a box of neither
+  address nor school below, or in every row beside, names with their addresses alone. A line below them belongs
   to all of them, unless it starts a further author: a name over a school where the boxes hold theirs, or over an address that
   spells it. R12 by rows: a row whose every box holds a school is answered, and the line is that of the rows after the last such
   row, everyone's where there is none. Perl writes the block as one creator (Base_Utility.pool.ltxml:691-693). 2608.07323,
