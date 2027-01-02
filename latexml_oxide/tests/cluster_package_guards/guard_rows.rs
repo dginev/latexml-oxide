@@ -417,7 +417,9 @@ fn a_formula_without_an_end_ends_by_the_conversions_limit() {
   let row = parse_row(&text).expect("a row").expect("well formed");
   let failed = failures(&text, &row, &[], 1);
   assert!(
-    failed.contains(&"Fatal lines: expected 0, found 1".to_string()),
+    failed
+      .iter()
+      .any(|miss| miss == "Fatal lines: expected 0, found 1"),
     "{failed:#?}"
   );
   let shown = failed.concat();
