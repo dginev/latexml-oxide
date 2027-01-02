@@ -45,6 +45,27 @@ LoadDefinitions!({
     }
   });
 
+  // adjustbox.sty:999-1004 centres `valign=c` on the math axis by `$\vcenter{\hbox{…}}$` (tex.web §736). In text the box is
+  // raised to there, as `valign=M` is (:993), and is no formula: a caption in it stays the float's (2508.10585).
+  // `\check@mathfonts` is the `$`'s: `\textfont2` is the size's.
+  RawTeX!(r"\let\lx@save@adjbox@valign@c\adjbox@valign@c
+\def\adjbox@valign@c{\ifmmode\expandafter\lx@save@adjbox@valign@c\else\expandafter\lx@adjbox@valign@c\fi}
+\def\lx@adjbox@valign@c{\@collectbox{\leavevmode\hbox{\check@mathfonts
+  \raise\dimexpr.5\dp\collectedbox-.5\ht\collectedbox+\fontdimen22\textfont2\relax\copy\collectedbox}\lx@adjbox@inline@images}}");
+  // An image in it keeps the class the formula gave its box: the stylesheets set one in a plain box on a line of its own.
+  DefConstructor!("\\lx@adjbox@inline@images", "", sizer => "0", alias => "",
+  after_construct => sub[document, _whatsit] {
+    if let Some(mut node) = document.get_node().get_last_child()
+      && document::get_node_qname(&node) == pin!("ltx:text")
+      && node
+        .get_child_elements()
+        .iter()
+        .any(|child| document::get_node_qname(child) == pin!("ltx:graphics"))
+    {
+      document.add_class(&mut node, "ltx_markedasmath")?;
+    }
+  });
+
   // Redefined so the frame contains \BOXCONTENT, rather than (attempted) \hskip overlap
   // \adjbox@@frame{setframecolor}{fboxrule}{fboxsep}{???}
   DefMacro!("\\adjbox@@frame{}{}{}{}",

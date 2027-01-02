@@ -1,0 +1,34 @@
+% witness: 2508.10585 (Figure 1, `\adjustbox{valign=c}{\begin{minipage}…\caption…}`: 8 errors)
+% mechanism: adjustbox.sty:999-1004 centres `valign=c` by `$\vcenter{\hbox{…}}$`; read as a formula, a caption in it was
+%   refused. In text the box is raised to the same place; in a formula it stays the package's own.
+% oracle:  pdflatex 0 errors: Figure 1's image above its caption, Figure 2's below; the boxes A-D in the line, centred; a=1, b=2
+% engines: rust MAIN1822 = 2 errors, D's words and A's image below the line; 0.8.0 = 0 errors
+% expect:  0 errors, both captions in their figures, no <Math> but E's
+% status:  RED (MAIN1822) -> GREEN (SINGLES18)
+% requires: adjustbox.sty
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<Math `
+% row:     count 2 `<caption>`
+% row:     has `<caption><tag close=": ">Figure 2</tag>First words.</caption> <graphics `
+% row:     has `A <text class="ltx_markedasmath" yoffset="-4.6pt" xml:id="p1.1.1"><graphics `
+% row:     has `D <text yoffset="-1.0pt" xml:id="p1.1.4">words</text> after.`
+% row:     has `See a=<ref labelref="LABEL:a"/>; b=<ref labelref="LABEL:b"/>;`
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{adjustbox}
+\begin{document}
+\begin{figure}
+\adjustbox{center,valign=c}{\begin{minipage}{5cm}\includegraphics[width=3cm]{small_100x50.png}\caption{Cap words.}\label{a}\end{minipage}}
+\end{figure}
+\begin{figure}
+\adjustbox{valign=c,center}{\begin{minipage}{5cm}\caption{First words.}\label{b}\includegraphics[width=3cm]{small_100x50.png}\end{minipage}}
+\end{figure}
+A \adjustbox{valign=c}{\includegraphics[width=1cm]{small_100x50.png}} after.
+B {\Large\adjustbox{valign=c}{\includegraphics[width=1cm]{small_100x50.png}}} after.
+C \adjustbox{valign=c}{\begin{tabular}{c}one\\two\end{tabular}} after.
+D \begin{adjustbox}{valign=c,max width=4cm}words\end{adjustbox} after.
+E $x=\adjustbox{valign=c}{\includegraphics[width=1cm]{small_100x50.png}}$ after.
+See a=\ref{a}; b=\ref{b};
+\end{document}
