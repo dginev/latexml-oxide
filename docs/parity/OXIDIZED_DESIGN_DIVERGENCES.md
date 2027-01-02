@@ -12520,7 +12520,7 @@ multicolumn_pcol_pmatrix_keeps_its_rows, multicolumn_pcol_prefix_with_arguments_
 ### 562. A repeat load of hyperref takes its new options through `\hypersetup`; a package that requires its requirer back ends the cycle with an Info (Perl: the options are dropped; Perl marks the package loaded first)
 
 A class binding may load a package its real class does not: revtex4_support (revtex4_support.sty.ltxml:23),
-elsarticle (elsarticle.cls.ltxml:52), PoS, jmlr and sagej load hyperref. The author's later
+elsarticle (elsarticle.cls.ltxml:52), jmlr and sagej load hyperref. The author's later
 `\usepackage[colorlinks]{hyperref}` is then a repeat load, which LaTeX would refuse with "Option clash" — but in real
 LaTeX it is the first hyperref load, and colorlinks loads color (hyperref.sty:4532-4537). Perl drops the options
 (KNOWN_PERL_ERRORS #628), so `\textcolor`, `\color` and `\definecolor` are undefined (about 860 run-340 first errors).
@@ -12528,8 +12528,9 @@ LaTeX it is the first hyperref load, and colorlinks loads color (hyperref.sty:45
 **Rust** (batch 65r, `binding/content.rs` `apply_new_options_on_reload`): a binding may name its key-value setter in
 `<file>_keyval_setter`; the options a repeat load has that the first did not are digested as `<setter>{options}`, with
 an Info ("Applying options … from a repeat load"). hyperref names `\hypersetup`, whose `colorlinks` loads color. The
-"Option clash" Info stays. Witnesses 2609.24844, 2609.13110, 1711.02465, 1904.06989 (PoS). Guard
-`perfect_kernel_batch65r::hyperref_colorlinks_after_class_preload`.
+"Option clash" Info stays. Witnesses 2609.24844, 2609.13110, 1711.02465. Guard
+`perfect_kernel_batch65r::hyperref_colorlinks_after_class_preload`. JHEP, JHEP2, JHEP3 and PoS only lend hyperref's names
+(`jhep_cls.rs` `borrow_hyperref`), and the author's load is their first (1904.06989, PoS).
 
 A binding-load re-entrance — a package required while it is itself being loaded — was a Warning. LaTeX ends such a
 cycle silently: `\ProvidesPackage` defines `\ver@<file>` before the body runs, and Perl marks `<request>_loaded` before
