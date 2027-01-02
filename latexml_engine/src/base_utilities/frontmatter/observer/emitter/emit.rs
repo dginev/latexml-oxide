@@ -14,7 +14,10 @@ use std::{
 };
 
 use latexml_core::{
-  definition::origin::DefinitionOrigin, document::tag::RawFrontmatter, token::TOKEN_ENDCSNAME,
+  definition::{expandable::Expandable, origin::DefinitionOrigin},
+  document::tag::RawFrontmatter,
+  state::current_meanings_where,
+  token::TOKEN_ENDCSNAME,
 };
 use rustc_hash::FxHashSet;
 
@@ -3788,6 +3791,12 @@ fn calls_in_place(
       })
       .collect();
     let block_tokens = block.read_tokens().unlist_ref();
+    let readers = OnceCell::new();
+    let readers = || {
+      readers
+        .get_or_init(|| may_read_any(block_tokens))
+        .as_slice()
+    };
     let held = |tokens: &[Token], call: &[Token]| {
       tokens
         .windows(call.len().max(1))
@@ -3824,7 +3833,7 @@ fn calls_in_place(
       if !acts && stay.is_empty() {
         continue;
       }
-      if !written_once(cut) || !runs_in_place(block, event, call.1) {
+      if !written_once(cut) || !runs_in_place(block, event, call.1, readers) {
         return BTreeSet::new();
       }
       stay.insert((index, span));
@@ -3833,9 +3842,35 @@ fn calls_in_place(
   stay
 }
 
+/// The macros `tokens` call that may read any definition, however deep: the paper's own, and those that spell a name
+/// (`\csname…\endcsname`, `\@nameuse`).
+fn may_read_any(tokens: &[Token]) -> Vec<SymStr> {
+  let called: FxHashSet<SymStr> = tokens.iter().map(|t| t.text).collect();
+  let spells = |d: &Expandable| {
+    matches!(d.get_expansion(), Some(ExpansionBody::Tokens(body))
+      if body.unlist_ref().contains(&TOKEN_ENDCSNAME))
+  };
+  let mut readers: Vec<SymStr> = current_meanings_where(|stored| {
+    matches!(stored, Stored::Expandable(d)
+      if d.made_in_own_file || d.get_origin() == DefinitionOrigin::Document || spells(d))
+  })
+  .into_iter()
+  .map(|(key, _)| key)
+  .filter(|key| called.contains(key))
+  .collect();
+  readers.push(TOKEN_ENDCSNAME.text);
+  readers
+}
+
 /// Whether `declaration`, whose call ends at `to` of `block`, may run there alone: a global one, or one no later token of its
-/// cell reads, which a name's run ends. One of `\thefootnote` runs ahead, its cell's ([`TITLE_CELL_DECLARED`]).
-fn runs_in_place(block: &AuthorBlock, declaration: &Event, to: usize) -> bool {
+/// cell may read, which a name's run ends: itself, or one of `readers` ([`may_read_any`]). One of `\thefootnote` runs ahead,
+/// its cell's ([`TITLE_CELL_DECLARED`]).
+fn runs_in_place<'a>(
+  block: &AuthorBlock,
+  declaration: &Event,
+  to: usize,
+  readers: impl FnOnce() -> &'a [SymStr],
+) -> bool {
   let Outcome::Events { events, declarations, .. } = &block.outcome else {
     return false;
   };
@@ -3874,33 +3909,13 @@ fn runs_in_place(block: &AuthorBlock, declaration: &Event, to: usize) -> bool {
       }
     }
   }
-  let mut later: Vec<Token> = (tokens.iter().enumerate())
+  let later: Vec<Token> = (tokens.iter().enumerate())
     .take(end)
     .skip(to)
     .filter(|(i, _)| !own.contains(i))
     .map(|(_, t)| *t)
     .collect();
-  // (a reader may stand macros deep in the document's own, or spell the name: any `\csname…\endcsname` may)
-  let (mut seen, mut next) = (FxHashSet::default(), 0);
-  while let Some(&token) = later.get(next) {
-    next += 1;
-    if token == *TOKEN_ENDCSNAME {
-      return false;
-    }
-    if token.get_catcode().is_active_or_cs()
-      && seen.insert(token.text)
-      && let Some(Stored::Expandable(d)) = lookup_meaning(&token)
-      && let Some(ExpansionBody::Tokens(body)) = d.get_expansion()
-    {
-      let body = body.unlist_ref();
-      if d.made_in_own_file || d.get_origin() == DefinitionOrigin::Document {
-        later.extend_from_slice(body);
-      } else if body.contains(&TOKEN_ENDCSNAME) {
-        return false;
-      }
-    }
-  }
-  !reads_definition(&later, &defined)
+  !reads_definition(&later, &defined) && !reads_definition(&later, readers())
 }
 
 /// Each declaration of `block` cut from the tokens its events were read from (AUT1's unfolded names, 2605.24599); `None` for
