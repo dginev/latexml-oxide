@@ -1,0 +1,19 @@
+% mechanism: llncs.cls:88 `\def\contentsname{Table of Contents}`, in `\switcht@albion`, which babel's `english` runs as well
+%          (:901); `american` does not: babel's own "Contents" stands there
+% witness: 1411.7210 (babel english), 2205.00680, 2407.19001, 2409.06317
+% oracle:  pdflatex 0 `!`: the heading "Table of Contents", "A Contents. E Table of Contents. P Plan."
+% engines: rust MAIN1845: "Contents" in all but the last; Perl has no such name either
+% status:  RED (MAIN1845) -> GREEN (SINGLES9)
+% preload: ar5iv.sty
+% requires: babel.sty english.ldf american.ldf
+% row:     has `<title>Table of Contents</title>`
+% row:     has `E Table of Contents.`
+% row:     has `A Contents.`
+% row:     has `P Plan.`
+\documentclass{llncs}
+\usepackage[american,english]{babel}
+\begin{document}
+\tableofcontents
+\section{One}
+\selectlanguage{american}A \contentsname. \selectlanguage{english}E \contentsname. \renewcommand\contentsname{Plan}P \contentsname.
+\end{document}

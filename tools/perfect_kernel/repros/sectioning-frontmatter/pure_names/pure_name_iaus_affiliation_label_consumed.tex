@@ -5,7 +5,7 @@
 % engines: rust REGFIX = <personname>Ann Able<sup>1</sup></personname> beside the affiliation `<sup>1</sup>Univ A…`
 %          (the label twice, once inside the name); Perl = the whole author line one creator
 % expect:  0 errors; each name the name alone, its label consumed by the affiliation it holds (DG 2026-11-16,
-%          ruling 3): <personname>Ann Able</personname><contact role="affiliation"><sup>1</sup>Univ A, Town A</contact>;
+%          ruling 3): <personname>Ann Able</personname><contact role="affiliation"><sup>1</sup>Univ A, Town A </contact>;
 %          a mark of the run no contact answers left as a mark-only note (Cy Cole's ∗)
 % status:  RED (REGFIX) -> GREEN (PURE)
 \documentclass{iaus}

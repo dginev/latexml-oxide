@@ -6,7 +6,10 @@
 //! mode": defines `\documentstyle` (preventing TeX.pool's LaTeX-mode
 //! anticipation), front-matter glue, AmSTeX math primitives, and a
 //! pile of style-toggle no-ops.
-use crate::{plain_constructs::tmspace_width, prelude::*, text_box_args::text_box_properties};
+use crate::{
+  plain_constructs::tmspace_width, prelude::*, tex_penalties::line_penalty,
+  text_box_args::text_box_properties,
+};
 
 #[rustfmt::skip]
 LoadDefinitions!({
@@ -281,7 +284,8 @@ LoadDefinitions!({
 
   DefPrimitive!("\\allowlinebreak",     None);
   DefPrimitive!("\\allowmathbreak",     None);
-  DefPrimitive!("\\linebreak",          None);
+  // (amstex.tex:203 `\unskip\unkern\break`; the space it removes stands at the line's end here)
+  DefPrimitive!("\\linebreak", { Ok(line_penalty(T_CS!("\\linebreak"), -1, None)) });
   DefPrimitive!("\\nolinebreak",        None);
   DefPrimitive!("\\mathbreak",          None);
   DefPrimitive!("\\nomathbreak",        None);

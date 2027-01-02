@@ -1,0 +1,38 @@
+% mechanism: the control of `forced_break_parts_two_words.tex`: no space where the break splits one token (a compound, a path,
+%          an e-mail address, an open URL), where a space stands before it, where nothing does, or where no line is forced to end
+% witness: 0711.2468, 2604.07311, 2509.22118 (`-`), hep-ph0403117 (`/`), 1601.05028 (`\_`), cmp-lg9806019, 1012.1641,
+%          1401.6573 (URLs)
+% oracle:  pdflatex 0 `!`; a to c: the line ends inside the token; d: "onetwo"; e: no line end in this line's list; f: one line end
+% engines: rust MAIN080, MAIN1839 the same
+% status:  GREEN (control)
+% preload: ar5iv.sty
+% row:     page `a1=mole-cular; a2=mole-cular; a3=mole-cular; a4=mole-cular; a5=mole-cular; a6=termi-nology; a7=foo-bar; a8=x-dis; a9=mole-cular;`
+% row:     page `b1=SPB/IC; b2=hep-th/0203026; b3=central_pixel; b4=1996–1997; b5=al/be; b6=one—two; b7=ann@uio.no;`
+% row:     page `c1=http://www.isp.pitt.edu/x; c2=http://a.org/b; c3=http://a.b.c/d; c4=http://a.org/b/c;`
+% row:     page `d1=onetwo; d2=onetwo; d3=onetwo; d4=onetwo; d5=onetwo; d6=onetwo; d7=onetwo; d8=onetwo; d9=onetwo;`
+% row:     page `e1=onetwo; e2=onetwo; e3=onetwo; e4=onetwo; e5=onetwo;`
+% row:     page `f1=one two; f2=one two; f3=one two; f4=one two; f5=one two; f6=one two; f7=one two; f8=one two; f9=one two;`
+% row:     page `g1=pq; g2= two ; h1=start; h2=0`
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage{hyperref}
+\begin{document}
+a1=mole-\break cular; a2=mole-\linebreak cular; a3=mole-{\break}cular; a4={mole-}\break cular; a5=mole{-\break}cular;
+a6=termi-{}\break{}nology; a7=\texttt{foo-}\break bar; a8=$x$-\linebreak dis; a9=mole-\break\break cular;
+
+b1=SPB/\break IC; b2=hep-th/\break 0203026; b3=central\_\break pixel; b4=1996--\break 1997; b5=al\slash\break be; b6=one---\break two; b7=ann@\break uio.no;
+
+c1=http://www.isp.\linebreak[4]pitt.edu/x; c2={\tt http://a.\break org/b}; c3=http://a.{\it b.\break c}/d; c4=\url{http://a.org/b/}\linebreak\url{c};
+
+d1=one\linebreak[0]two; d2=one\linebreak[1]two; d3=one\linebreak[2]two; d4=one\linebreak[3]two; d5=one\nolinebreak two;
+d6=one\allowbreak two; d7=one\nobreak two; d8=one\penalty-9999 two; d9=one\pagebreak two;
+
+e1=one\-two; e2=one\vadjust{\break}two; e3=one\vbox{\break}two; e4=one\hbox{\break}two; e5=one\break\unpenalty two;
+
+f1=one \break two; f2=one\break{} two; f3=one \linebreak{} two; f4=one\hfil\break two; f5=one~\break two; f6=one\break\ two; f7=one\quad\break two;
+f8=one{ }\break two; f9=one {\break}two;
+
+g1=$p\break q$; g2=\parbox{2cm}{\break two\break};
+
+\break h1=start; \ifnum\lastpenalty=0 h2=0\fi
+\end{document}
