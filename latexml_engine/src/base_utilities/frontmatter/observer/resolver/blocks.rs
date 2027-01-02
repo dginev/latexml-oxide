@@ -304,6 +304,19 @@ impl Resolver {
       for span in line.events.iter().filter_map(|e| e.span) {
         self.entry_column.insert((index, span.0), line.column);
       }
+      let column_first = !first_in_column.contains(&line.column);
+      // (the first line below boxes side by side answers the names of all of them, whatever its words: it opens no names
+      // and goes on with no entry of the last box, R12; "LIVIA, Montreal, Canada", 2601.12493, 1504.01048)
+      let below_boxes = line.shared.filter(|_| column_first);
+      if let Some(first) = below_boxes {
+        let every: Vec<usize> = (block_creators_start..self.out.creators.len())
+          .filter(|&c| self.column[c].is_some_and(|(_, column)| column >= first))
+          .collect();
+        run_above.push((line.column, every.clone()));
+        row_above.push((line.column, every));
+        answered_rows.push(line.column);
+        (unmarked_before, continues, open_group) = (None, None, None);
+      }
       let unmarked_above = unmarked_before.take();
       let unmarked_line_above = unmarked_above.is_some();
       let continued = open_rows.contains(&line.column);
@@ -327,7 +340,6 @@ impl Resolver {
       }
       // (punctuation before a mark does not lead the line: `($^1$) LSIIT …`, 1004.4809)
       let first_ink = line_first_ink(&line.events);
-      let column_first = !first_in_column.contains(&line.column);
       if column_first {
         first_in_column.push(line.column);
       }
@@ -348,6 +360,7 @@ impl Resolver {
       // `\institute` reads the same way, revP21d)
       // (nor a column that is a team's name alone, an author as the PDF prints it: `\and R Core Team`, DG 2026-11-27 —
       // `\and Machine Learning Group`, `The Theory Group \\ CERN, Geneva` under the names stay theirs, OD #459)
+      let column_first = column_first && line.shared.is_none();
       let own = (column_first
         && line.column > 0
         && last_named().is_some_and(|named| line.column > named)
@@ -513,7 +526,7 @@ impl Resolver {
               || later_line_is_names(
                 line,
                 continued,
-                under_affiliation,
+                under_affiliation && line.shared.is_none(),
                 after_labelled_list,
                 policy.author_lines,
                 // (a line reading as no institution over the next line of its column reading as one, under a binding
@@ -830,7 +843,12 @@ impl Resolver {
               } else if entry_line {
                 self.note(index, note, None, "note:line-owner note:entry");
               } else {
-                self.note(index, note, above.last().copied(), "note:line-owner");
+                // (a note after boxes side by side is no one box's: the block's, 2601.19076's `\end{tabular}\thanks{…}`)
+                let owner = above
+                  .last()
+                  .copied()
+                  .filter(|_| mixed || line.shared.is_none());
+                self.note(index, note, owner, "note:line-owner");
               }
             }
             continue;
@@ -960,8 +978,10 @@ impl Resolver {
           let own_name = addresses
             .iter()
             .any(|address| spelled_name(&[rest.as_str()], address).is_some());
-          let one_row =
-            !run.is_empty() && lines.iter().all(|l| l.column == 0) && !after_labelled && !one_owner;
+          let one_row = !run.is_empty()
+            && (line.shared.is_some() || lines.iter().all(|l| l.column == 0))
+            && !after_labelled
+            && !one_owner;
           let row_line =
             other_ink && !own_name && !only_addresses(&text) && (continues_above || one_row);
           if !addresses_in(&text).is_empty()

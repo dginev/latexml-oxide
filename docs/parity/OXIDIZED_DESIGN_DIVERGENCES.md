@@ -10243,6 +10243,11 @@ author's contact, never part of the name and never a creator.
 - *Per-author classes* read a marked names line as a list by its marks, and a line its marks do not cover stays whole,
   its merge reported (formerly #943, #459); amsppt's list is one creator a name, its addresses paired in order or shared
   (formerly #624).
+- *Boxes side by side* (`lines.rs box_columns`): boxes that stack lines of their own (a `tabular`, `minipage`, `\parbox`,
+  `\makecell`, `\vtop`, told by their cells and line breaks, never by name) with no ink between them, each opening with a name,
+  are the columns `\and` makes of them (latex.ltx:17219-17222), in the cells and rows of a table too; a line below them is
+  every one's since the last such line (R12) and makes no author. Perl writes the block as one creator
+  (Base_Utility.pool.ltxml:691-693). 2608.07323, 2504.14368, 2601.12493, 2504.08482; repros `author_boxes_*`.
 - *Alignment*: a tabular juggle is the line break it prints (`fallback.rs:1292 tabular_juggle_between`; formerly #894); the
   declarations around an alignment environment go with it (formerly #947); a one-column tabular's rows, side-by-side
   commands and a control return are lines (formerly #964).

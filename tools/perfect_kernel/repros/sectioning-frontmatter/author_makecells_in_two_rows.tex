@@ -3,14 +3,15 @@
 % witness: 2504.14368
 % oracle:  pdflatex 0 errors, every name and address printed
 % engines: MAIN1803 11 Errors ("Attempt to close boxing group"), Cid Clay and Dan Dole lost; 0.8.0 loses them without an Error
-% expect:  no Error, both names printed (as lines of the first author, which the reading makes of a later row)
+% expect:  no Error, three authors, each with the lines of the own box (one author held them all before AUTHORBOXES)
 % status:  RED (MAIN1803) -> GREEN
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 3
-% row:     count 1 `<creator `
-% row:     has `role="affiliation">Cid Clay</contact>`
-% row:     has `role="affiliation">Dan Dole</contact>`
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <note mark="∗" role="footnotemark" xml:id="id1"/> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" fontsize="90%" xml:id="id2">ann@a.edu</text></contact>`
+% row:     has `<personname>Cid Clay</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email"><text font="typewriter" fontsize="90%" xml:id="id3">cid@c.edu</text></contact>`
+% row:     has `<personname>Dan Dole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ D</contact>`
 \documentclass{article}
 \usepackage{makecell}
 \title{T}

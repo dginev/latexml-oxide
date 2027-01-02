@@ -10,7 +10,7 @@
 % engines: rust int127a: one creator holding both tables; 100c r1: Ann + affiliation "EPFL Bob Bell bob.bell@epfl.ch
 %   EPFL"; 100c r2: as int127a; perl one creator holding both tables
 % expect:  0 errors; Ann (ann.able@epfl.ch, EPFL), Bob (bob.bell@epfl.ch, EPFL)
-% status:  RED (the fail-safe GREEN: no person inside a contact)
+% status:  GREEN (AUTHORBOXES, `resolver/lines.rs` `box_columns`: two boxes side by side are two authors)
 \documentclass{article}
 \newcommand{\FormatAuthor}[3]{
 \begin{tabular}{c}

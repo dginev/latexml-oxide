@@ -198,37 +198,36 @@ fn a_note_cuts_out_its_written_address() {
 
 /// A lost lettered Name of a block that is no author's line by its addresses fails the names whatever its line holds: the block is written whole, Perl's
 /// whole-block creator, not a name kept as a note (JAIR's `\name Shaul Markovitch \email …\\`, 1109.6618; 1312.0286, 1111.6082, 1905.12960,
-/// 1807.03929; a column of its own, 1805.08288, 2002.00084: review revN1); in one counted Warning, with either switch, off clean.
+/// 1807.03929); in one counted Warning, with either switch, off clean. A name opening a box of its own beside another is no
+/// lost name but an author over the own lines, the line below everyone's, as pdflatex sets them (AUTHORBOXES; 1805.08288,
+/// 2002.00084: review revN1).
 #[test]
 fn a_lost_name_writes_the_block_whole() {
   let tex = repro!("emit_net_a_lost_name_writes_the_block_whole");
   let block = "Ann Able ann@a.org\\\\ Bob Baker bob@b.org\\\\ Univ A\\\\ Town, Country";
+  assert!(tex.contains(block));
+  let (log, xml) = run(tex);
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
+  assert!(
+    log.contains("the block is written whole, as Perl's whole-block creator"),
+    "{log}"
+  );
+  assert_eq!(creators(&xml), [[
+    "Ann Able ann@a.org Bob Baker bob@b.org Univ A Town, Country"
+  ]]);
+  assert_eq!(notes(&xml), [Vec::<String>::new()]);
   let columns = "\\begin{minipage}{.4\\linewidth}\\centering Ann Able\\\\ ann.able@a.org\\end{minipage}\\begin{minipage}{.4\\linewidth}\\centering Bob \
                  Baker\\\\ bob.baker@b.org\\end{minipage}\\\\ Univ A";
-  for (block, whole) in [
-    (
-      block,
-      "Ann Able ann@a.org Bob Baker bob@b.org Univ A Town, Country",
-    ),
-    (
-      columns,
-      "Ann Able ann.able@a.org Bob Baker bob.baker@b.org Univ A",
-    ),
-  ] {
-    let tex = tex.replace(
-      "Ann Able ann@a.org\\\\ Bob Baker bob@b.org\\\\ Univ A\\\\ Town, Country",
-      block,
-    );
-    assert!(tex.contains(block));
-    let (log, xml) = run(&tex);
-    assert_eq!((error_count(&log), warning_count(&log)), (0, 1), "{log}");
-    assert!(
-      log.contains("the block is written whole, as Perl's whole-block creator"),
-      "{log}"
-    );
-    assert_eq!(creators(&xml), [vec![whole.to_string()]], "{block}");
-    assert_eq!(notes(&xml), [Vec::<String>::new()], "{block}");
-  }
+  let (log, xml) = run(&tex.replace(block, columns));
+  assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
+  assert_eq!(
+    creators(&xml),
+    [
+      ["Ann Able", "email=ann.able@a.org", "affiliation=Univ A"],
+      ["Bob Baker", "email=bob.baker@b.org", "affiliation=Univ A"],
+    ],
+    "{xml}"
+  );
 }
 
 /// `docs` converted in turn on one thread, as a persistent `cortex_worker` converts papers (no engine reset between them), with

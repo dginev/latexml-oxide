@@ -1,13 +1,14 @@
 % Two `\makecell`s in one column, no mark: right before the fill was read past.
 % oracle:  pdflatex 0 errors
-% engines: 0.8.0 and MAIN1803 the same output
-% expect:  no Error, Cid Clay printed
+% engines: 0.8.0 and MAIN1803 one author, Cid Clay and the box under Ann Able
+% expect:  no Error, two authors, each with the lines of the own box (AUTHORBOXES)
 % status:  GREEN (control)
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 2
-% row:     count 1 `<creator `
-% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Cid Clay</contact> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email">cid@c.edu</contact>`
+% row:     count 2 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ A</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@a.edu</contact>`
+% row:     has `<personname>Cid Clay</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ C</contact> <contact class="ltx_author_line" name="Email: " role="email">cid@c.edu</contact>`
 \documentclass{article}
 \usepackage{makecell}
 \title{T}
