@@ -2284,7 +2284,8 @@ impl LstContext {
 
   /// Whether the `escape` whose opening string stands `at` opens it. In minted one without a close is code, printed: the
   /// close stands before the next string or comment, and for one in a comment before its end (pygments/formatters/latex.py
-  /// `_find_safe_escape_tokens`, `_find_escape_tokens`, `format_unencoded`; 2507.09063's `a | grep x`, 1807.03757).
+  /// `_find_safe_escape_tokens`, `_find_escape_tokens`, `format_unencoded`; 2507.09063's `a | grep x`, 1807.03757). Where
+  /// the language has control sequences (`texcs`), `\%` is one (pygments/lexers/markup.py `TexLexer`) and opens no comment.
   fn opens(&self, escape: &Escape, at: usize) -> bool {
     if !lst_get_boolean("lx@pygments") {
       return true;
@@ -2299,7 +2300,14 @@ impl LstContext {
     let Some(delimiters) = &self.delim_re else {
       return true;
     };
-    !text[..start].char_indices().any(|(offset, _)| {
+    let control_sequences = lookup_bool("LST@TEXCS");
+    let mut after_backslash = false;
+    !text[..start].char_indices().any(|(offset, ch)| {
+      let named = std::mem::take(&mut after_backslash);
+      after_backslash = control_sequences && ch == '\\' && !named;
+      if named {
+        return false;
+      }
       let rest = &text[offset..];
       delimiters.find(rest).is_some_and(|open| {
         let rest = &rest[open.end()..];
