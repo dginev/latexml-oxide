@@ -1,0 +1,62 @@
+% witness: 1701.04738, 2005.09515 (`==`), cs0606109 (`number{1}`); 1306.2729 (seven fields behind a blank line)
+% oracle:  pdflatex ERRS: rkeyval.sty passes each further `=` (`\rsk@d`) and a blank line between two fields (`\rsk@b`) by
+%          without an error, takes `\}` into the value, and errs on a value without `=`, which it keeps (`\rsk@noequal`)
+% engines: rust MAIN1826 = 10 errors, `title` lost behind a blank line (0.8.0 too; Perl keeps it); 0.8.0 = 2 errors (`==`)
+% expect:  2 errors (`noequal`, `nestedbib`); each title and journal, `number` 7, and the list whole behind them
+% status:  CONTROL (RED -> GREEN by its rows, CASCADE2)
+% requires: amsrefs.sty
+% row:     errors 2
+% row:     warnings 0
+% row:     count 5 `<bibentry `
+% row:     has `<bib-title>Half } escbrace</bib-title>`
+% row:     has `<bib-title>Title dbleq</bib-title>`
+% row:     has `<bib-title>Title parline</bib-title>`
+% row:     has `<bib-title>Title noequal</bib-title>`
+% row:     has `<bib-title>Title nestedbib</bib-title>`
+% row:     count 4 `<bib-title>Jour `
+% row:     has `<bib-part role="number">7</bib-part>`
+% row:     count 5 `<surname>Li</surname>`
+% row:     lacks `\par`
+% row:     has `After.</p>`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{amsrefs}
+\begin{document}
+Before \cite{escbrace}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{escbrace}{article}{
+  author={Li, Lian},
+  title={Half \} escbrace},
+  journal={Jour escbrace},
+  date={2017},
+}
+\bib{dbleq}{article}{
+  author= = {Li, Lian},
+  title=={Title dbleq},
+  journal={Jour dbleq},
+  date={2017},
+}
+\bib{parline}{article}{
+  author={Li, Lian},
+
+  title={Title parline},
+  journal={Jour parline},
+  date={2017},
+}
+\bib{noequal}{article}{
+  author={Li, Lian},
+  title {Title noequal},
+  journal={Jour noequal},
+  number{7},
+  date={2017},
+}
+\bib{nestedbib}{article}{
+  author={Li, Lian},
+  title={Title nestedbib},
+  date={2017},
+  \bib{inner}{article}{author={Doe, John}, title={Title inner}, date={2018}}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

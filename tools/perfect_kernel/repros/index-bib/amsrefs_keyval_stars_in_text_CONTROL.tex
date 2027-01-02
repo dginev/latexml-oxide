@@ -1,0 +1,45 @@
+% witness: 1801.01177 (`month* = {August}`)
+% oracle:  pdflatex 0 errors: a `*` in a value is text, and one in a key belongs to the key (rkeyval.sty `\rsk@cb`), here
+%          of a field amsrefs does not know and does not print
+% engines: rust MAIN1826 = 0 errors, this output
+% expect:  0 errors, 0 warnings; the stars of the values are printed, `title*` is no title and no suffix
+% status:  GREEN (no-regression)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<bib-title>Jour *starval*</bib-title>`
+% row:     has `-algebras and C*-algebras*</bib-title>`
+% row:     has `<bib-note role="annotation">See *this</bib-note>`
+% row:     has `<bib-part role="pages">1*–3*</bib-part>`
+% row:     has `<bib-data role="title*">Title keystar</bib-data>`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{amsrefs}
+\begin{document}
+Before \cite{plain}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{plain}{article}{
+  author={Li, Lian},
+  title={Title plain},
+  journal={Jour plain},
+  date={2017},
+}
+\bib{starval}{article}{
+  author={Li, Lian},
+  title={On $C^*$-algebras and C*-algebras*},
+  journal={Jour *{starval}*},
+  note={See *{this}},
+  date={2017},
+  pages={1*--3*},
+}
+\bib{keystar}{article}{
+  author={Li, Lian},
+  title*={Title keystar},
+  journal={Jour keystar},
+  date={2017},
+}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

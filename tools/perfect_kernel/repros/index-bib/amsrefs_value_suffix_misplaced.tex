@@ -1,0 +1,50 @@
+% witness: none (every suffix of 23 papers stands right behind its value); rkeyval.sty:44-50, :445 `\rsk@errc`
+% oracle:  pdflatex 9 errors (3 an entry), the three references printed whole: a blank, a line end or another suffix before
+%          the `*` makes it "Invalid key name character", and its group is passed by
+% engines: rust MAIN1826 = 9 errors, titles lost; 0.8.0 = 0
+% expect:  one Error an entry; every field kept; only the first of two suffixes applies
+% status:  CONTROL (RED -> GREEN by its rows, CASCADE2)
+% requires: amsrefs.sty
+% row:     errors 3
+% row:     warnings 0
+% row:     count 3 `<bibentry `
+% row:     has `<bib-title>Title lineend</bib-title>`
+% row:     has `<bib-title>Title blankstar</bib-title>`
+% row:     has `<bib-title>Title twice</bib-title>`
+% row:     has `<bib-title>Jour lineend</bib-title>`
+% row:     has `<bib-title>Jour blankstar</bib-title>`
+% row:     has `<bib-title>Jour twice</bib-title>`
+% row:     count 3 `<surname>Li</surname>`
+% row:     lacks `<bib-data role="*`
+% row:     count 1 `ltx_bib_inverted`
+% row:     lacks `inverted=`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{amsrefs}
+\begin{document}
+Before \cite{lineend}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{lineend}{article}{
+  author={Li, Lian}
+  *{inverted={yes}},
+  title={Title lineend},
+  journal={Jour lineend},
+  date={2017},
+}
+\bib{blankstar}{article}{
+  author={Li, Lian} *{inverted={yes}},
+  title={Title blankstar},
+  journal={Jour blankstar},
+  date={2017},
+}
+\bib{twice}{article}{
+  author={Li, Lian}*{inverted={yes}}*{language={english}},
+  title={Title twice},
+  journal={Jour twice},
+  date={2017},
+}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

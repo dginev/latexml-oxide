@@ -1,0 +1,26 @@
+% witness: 0902.4856 (a database with malformed entries nobody cites)
+% oracle:  pdflatex 0 errors, one reference "Li Lian, Foobar, Jour (2017)": `\read` drops a comment with its line end, so the
+%          `*` stands right behind the value and "Foo", "bar" are one word; `\selective@bibdef` never reads the uncited
+%          entry, which misses an equal sign and has a blank before a suffix
+% engines: rust MAIN1826 = 7 errors and "Foo bar" (0.8.0 too); Perl has no `\bibselect` (KNOWN_PERL_ERRORS #627)
+% expect:  0 errors, 1 warning (what the uncited entry holds); one reference
+% status:  RED -> GREEN (CASCADE2)
+% preload: ar5iv.sty
+% folder:  amsrefs_suffix_db
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `<bib-title>Foobar</bib-title>`
+% row:     lacks `inverted=`
+\documentclass{article}
+\usepackage[english]{babel}
+\usepackage{amsrefs}
+\begin{document}
+Before \cite{a}.
+\begin{bibdiv}
+\begin{biblist}
+\bibselect{amsrefs_suffix_db/db}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}
