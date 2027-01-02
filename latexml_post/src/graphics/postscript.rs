@@ -115,6 +115,20 @@ impl Graphics {
     })
   }
 
+  /// Whether Ghostscript itself has the PostScript font `font` (Times-Roman), or would put another in its place.
+  pub(crate) fn ghostscript_has(font: &str) -> bool {
+    if font.contains(|c: char| !c.is_ascii_graphic() || "(){}<>[]/%".contains(c)) {
+      return false;
+    }
+    std::process::Command::new(gs_program())
+      .args(["-q", "-dNODISPLAY", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-c"])
+      .arg(format!(
+        "/{font} /Font resourcestatus {{pop pop (yes) print}} if"
+      ))
+      .output()
+      .is_ok_and(|out| out.stdout == b"yes")
+  }
+
   /// Run Ghostscript with the arguments `what` adds, its image installed at `dest`.
   fn draw_via_gs(dest: &str, density: u32, what: impl FnOnce(&mut std::process::Command)) -> bool {
     // `pngalpha`, as ImageMagick's delegate: the page's ground stays transparent (`png16m` would paint it white).

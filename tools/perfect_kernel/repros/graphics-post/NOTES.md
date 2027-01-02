@@ -10,6 +10,8 @@
   (`prologues:=0`) gets its fonts as the map entry states them, encoding, slant and width, and a font that cannot be had
   draws nothing (OXIDIZED_DESIGN_DIVERGENCES #587). Left: virtual fonts (row MPSVIRTUALFONTS). Guards `latexml_post
   postscript_fonts::tests`.
+- `metapost_labels_whatever_prologues_was.tex` (GREEN, MPSFONTS; by `% pixel:` lines): a figure of `prologues:=1` or `:=2`
+  shows the letters of its TeX names, as pdflatex does, not Ghostscript's Courier (OXIDIZED_DESIGN_DIVERGENCES #587).
 - `raster_render_keeps_its_density_size_red.tex` (RED, post-merge): the PNG path renders at the 120-dpi density and does
   not resample to the size (Perl does), so ar5iv.css shows the PNG at the density's size. Fix site: the raster branch of
   `Graphics::process`'s worker (a resample after `transform_raster_inplace`), or the stylesheet.

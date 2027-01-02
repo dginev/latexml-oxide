@@ -1,14 +1,14 @@
-//! The fonts a MetaPost figure leaves to dvips.
+//! The fonts a MetaPost figure leaves to dvips and TeX.
 //!
-//! MetaPost writes PostScript with `prologues:=0` (its default) that is not self-contained: the text is
-//! `(S) cmmi10 9.96265 fshow`, the fonts are named by their TeX names, and the file only lists them in `%*Font:`
-//! header comments. dvips reads those comments when it includes the figure, downloads the fonts and supplies `fshow`
-//! (`finclude.pro`), which is how arXiv's PDF build renders them; Ghostscript alone stops at `/undefined in cmmi10`, so
-//! the figure is missing (Perl LaTeXML's ImageMagick path fails the same way). Before converting such a file we do
-//! what dvips does: a copy gets, in its prolog, each listed font's Type1 program (found through TeX Live's
-//! `pdftex.map`) with the encoding, slant and width its map entry states (1212.6641, 1506.05620, 1903.06016), the TeX
-//! name bound to it, and MetaPost's own `fshow` (what it writes with `prologues:=1`). A font that cannot be had (a
-//! virtual one: 0905.3137, 0909.0252) is bound to one that draws nothing, with a Warning.
+//! MetaPost sets text as `(S) cmmi10 9.96265 fshow`, in a font named by its TeX name, and holds the font only with
+//! `prologues:=3`. With `prologues:=0` (its default) the file lists the names in `%*Font:` header comments, which dvips
+//! reads to download the fonts and supply `fshow` (`finclude.pro`): Ghostscript alone stops at `/undefined in cmmi10`, and
+//! the figure is missing (Perl LaTeXML's ImageMagick path fails the same way). With `:=1` and `:=2` the file binds each
+//! name to a PostScript name, for which Ghostscript puts another font (0706.1004, 0912.5413, 1002.1097, 1012.3999).
+//! pdfTeX reads the drawing alone, by `\font\temp=cmmi10 at 9.96265bp` (supp-pdf.mkii `\setMPfshowfont`), and so do we:
+//! whatever `prologues` was, a copy of the figure binds each TeX name whose font it does not hold to the Type1 program
+//! TeX Live's `pdftex.map` states, with the encoding, slant and width of its entry (1212.6641, 1506.05620, 1903.06016).
+//! A font that cannot be had (a virtual one: 0905.3137, 0909.0252) draws nothing, with a Warning.
 //! OXIDIZED_DESIGN #587; witnesses gr-qc0001079 (`foliation.ps`), math0102124 (`sch.13`).
 use std::{
   collections::HashMap,
@@ -19,7 +19,10 @@ use std::{
 /// The header comment dvips reads for a font a figure uses: `%*Font: <texname> <size> <designsize> <chars>`.
 const FONT_COMMENT: &str = "%*Font:";
 
-/// How much of a PostScript file is read to look for `%*Font:` comments.
+/// The header comment MetaPost signs every figure with.
+const CREATOR_COMMENT: &str = "%%Creator: MetaPost";
+
+/// How much of a PostScript file is read to look for these comments.
 const HEADER_BYTES: u64 = 64 * 1024;
 
 /// MetaPost's `fshow` for `prologues:=1` output (string, font name, size).
@@ -135,18 +138,97 @@ fn program_name(program: &str) -> Option<&str> {
     .next()
 }
 
-/// The TeX names in a PostScript file's `%*Font:` header comments, in order, each once.
-fn declared_fonts(header: &str) -> Vec<String> {
-  let mut names: Vec<String> = Vec::new();
-  for line in header.lines() {
-    if let Some(rest) = line.strip_prefix(FONT_COMMENT)
-      && let Some(name) = rest.split_whitespace().next()
-      && !names.iter().any(|n| n == name)
-    {
-      names.push(name.to_string());
+/// What a MetaPost figure says of its fonts, in the same words whatever `prologues` was.
+#[derive(Default)]
+struct FigureFonts<'a> {
+  /// The TeX names its drawing sets text in (`(S) futri8r 8.2491 fshow`), each once.
+  used:  Vec<&'a str>,
+  /// What its prolog makes of a name: `/futri8r /Utopia-Italic def`, or `/Y` of `/X fcp … /Y exch definefont`.
+  bound: HashMap<&'a str, &'a str>,
+  /// The fonts it holds, by the `/FontName` of their programs: its `%%BeginResource:` comments may state others.
+  held:  Vec<&'a str>,
+}
+
+impl<'a> FigureFonts<'a> {
+  fn read(figure: &'a str) -> Self {
+    let mut fonts = FigureFonts::default();
+    let words: Vec<&str> = figure.split_ascii_whitespace().collect();
+    let literal = |word: &'a str| word.strip_prefix('/');
+    let mut copied = None;
+    for four in words.windows(4) {
+      match *four {
+        [text, name, _, "fshow"] if text.ends_with(')') => {
+          if !fonts.used.contains(&name) {
+            fonts.used.push(name);
+          }
+        },
+        ["/FontName", name, ..] => fonts.held.extend(literal(name)),
+        [name, "fcp", ..] => copied = literal(name),
+        [name, "exch", "definefont", _] => {
+          if let (Some(name), Some(copied)) = (literal(name), copied) {
+            fonts.bound.insert(name, copied);
+          }
+        },
+        [name, font, "def", _] => {
+          if let (Some(name), Some(font)) = (literal(name), literal(font)) {
+            fonts.bound.insert(name, font);
+          }
+        },
+        _ => {},
+      }
     }
+    fonts
   }
-  names
+
+  /// The PostScript font the figure itself would set the TeX name `name` in, `name` where it binds none.
+  fn own(&self, name: &'a str) -> &'a str {
+    let mut font = name;
+    for _ in 0..self.bound.len() {
+      match self.bound.get(font) {
+        Some(next) => font = next,
+        None => break,
+      }
+    }
+    font
+  }
+
+  /// The TeX names whose fonts the figure does not hold.
+  fn wanted(&self) -> Vec<&'a str> {
+    (self.used.iter().copied())
+      .filter(|name| !self.held.contains(&self.own(name)))
+      .collect()
+  }
+}
+
+/// Whether the PostScript file that begins with `head` is MetaPost's, or asks dvips for fonts as MetaPost's do.
+fn leaves_fonts(head: &[u8]) -> bool {
+  head.starts_with(b"%!")
+    && (head.split(|b| matches!(b, b'\n' | b'\r')))
+      .take_while(|line| line.is_empty() || line.starts_with(b"%"))
+      .any(|line| {
+        line.starts_with(FONT_COMMENT.as_bytes()) || line.starts_with(CREATOR_COMMENT.as_bytes())
+      })
+}
+
+/// Where our fonts go in `figure`: past its own prolog and setup, which bind the same names (`prologues:=1`, `:=2`), so
+/// before its page, else before `%%EndProlog`, else after the header comments.
+fn fonts_place(figure: &[u8]) -> usize {
+  let mut prolog_end = None;
+  let mut header_end = None;
+  let mut at = 0;
+  for line in figure.split_inclusive(|b| matches!(b, b'\n' | b'\r')) {
+    if line.starts_with(b"%%Page:") {
+      return at;
+    }
+    if line.starts_with(b"%%EndProlog") {
+      prolog_end.get_or_insert(at);
+    }
+    if !line.starts_with(b"%") && !matches!(line, b"\n" | b"\r") {
+      header_end.get_or_insert(at);
+    }
+    at += line.len();
+  }
+  prolog_end.or(header_end).unwrap_or(at)
 }
 
 /// A `.pfb` font program as the PFA text PostScript reads inline: ASCII segments as they are, binary (eexec)
@@ -234,23 +316,28 @@ fn defines(figure: &[u8], name: &str) -> bool {
   })
 }
 
-/// The prolog dvips would give a figure that uses `fonts`, with `fshow` unless the file defines its own, and the fonts
-/// that cannot be had: these draw nothing, so the drawing and its other labels are kept and no label shows another
-/// font's glyphs. `None` without a font map.
-fn download_prolog<'a>(fonts: &'a [String], figure: &[u8]) -> Option<(String, Vec<&'a str>)> {
+/// The PostScript that binds the TeX names `wanted` of a figure to their fonts, with `fshow` unless the figure defines its
+/// own, and the names whose fonts cannot be had: these draw nothing, so the drawing and its other labels are kept and no
+/// label shows another font's glyphs. `None` without a font map.
+fn download_prolog<'a>(
+  fonts: &FigureFonts<'a>,
+  wanted: &[&'a str],
+  figure: &[u8],
+) -> Option<(String, Vec<&'a str>)> {
   let map = font_map()?;
   let mut prolog = String::from("%%BeginProcSet: latexml-dvips-fonts\n");
   let (mut loaded, mut missing) = (Vec::new(), Vec::new());
-  for name in fonts {
-    let entry = map.get(name.as_str());
+  for name in wanted {
+    let entry = map.get(name);
+    let own = fonts.own(name);
     if let Some(code) = entry.and_then(|entry| font_code(name, entry, &mut loaded)) {
       prolog.push_str(&code);
-    } else if !defines(figure, name) {
+    } else if own == *name || !crate::graphics::Graphics::ghostscript_has(own) {
       if missing.is_empty() {
         prolog.push_str(EMPTY_FONT);
       }
       prolog.push_str(&format!("/{name} /LX-none def\n"));
-      missing.push(name.as_str());
+      missing.push(*name);
     }
   }
   if !defines(figure, "fshow") {
@@ -283,44 +370,28 @@ impl Drop for FontCopy {
   fn drop(&mut self) { let _ = std::fs::remove_file(&self.path); }
 }
 
-/// A copy of the PostScript file `source`, beside `dest`, holding the fonts its `%*Font:` comments ask dvips for —
-/// `None` when it declares none or there is no font map. The caller converts the copy; dropping it removes it.
+/// A copy of the PostScript file `source`, beside `dest`, holding the fonts its text needs and it does not hold: `None`
+/// when it needs none, is not MetaPost's, or there is no font map. Dropping the copy removes it.
 pub(crate) fn with_downloaded_fonts(source: &str, dest: &str) -> Option<FontCopy> {
-  // Only the header is read for the check; a figure that declares fonts is read whole.
+  // Only the header is read for the check; a MetaPost figure is read whole.
   let mut head = Vec::new();
   std::io::Read::read_to_end(
     &mut std::io::Read::take(std::fs::File::open(source).ok()?, HEADER_BYTES),
     &mut head,
   )
   .ok()?;
-  if !head.starts_with(b"%!")
-    || !head
-      .windows(FONT_COMMENT.len())
-      .any(|w| w == FONT_COMMENT.as_bytes())
-  {
+  if !leaves_fonts(&head) {
     return None;
   }
   let bytes = std::fs::read(source).ok()?;
-  // The header comments end at `%%EndProlog` or at the first line that is not a comment.
-  let mut header_end = 0;
-  let mut insert_at = None;
-  for line in bytes.split_inclusive(|b| *b == b'\n') {
-    if line.starts_with(b"%%EndProlog") {
-      insert_at = Some(header_end);
-      break;
-    }
-    if !line.starts_with(b"%") {
-      break;
-    }
-    header_end += line.len();
-  }
-  let insert_at = insert_at.unwrap_or(header_end);
-  let header = String::from_utf8_lossy(&bytes[..insert_at]);
-  let fonts = declared_fonts(&header);
-  if fonts.is_empty() {
+  let text = String::from_utf8_lossy(&bytes);
+  let fonts = FigureFonts::read(&text);
+  let wanted = fonts.wanted();
+  if wanted.is_empty() {
     return None;
   }
-  let (prolog, missing) = download_prolog(&fonts, &bytes)?;
+  let (prolog, missing) = download_prolog(&fonts, &wanted, &bytes)?;
+  let insert_at = fonts_place(&bytes);
   if !missing.is_empty() {
     Warn!(
       "imageprocessing",
@@ -349,11 +420,44 @@ pub(crate) fn with_downloaded_fonts(source: &str, dest: &str) -> Option<FontCopy
 mod tests {
   use super::*;
 
+  /// The names come from the drawing, and a font the figure holds is found by the `/FontName` of its program through the
+  /// figure's own bindings (MetaPost 2.11 states another name in `%%BeginResource:`).
   #[test]
-  fn declared_fonts_read_from_the_header_comments() {
-    let header = "%!PS\n%%BoundingBox: 0 0 10 10\n%*Font: cmmi10 9.96265 9.96265 53:a\n%*Font: cmr5 4.98 4.98 31:c\n\
-                  %*Font: cmmi10 6.97 9.96 1c:8\n";
-    assert_eq!(declared_fonts(header), vec!["cmmi10", "cmr5"]);
+  fn the_fonts_a_figure_wants_are_read_from_its_drawing() {
+    let wanted = |figure: &str| FigureFonts::read(figure).wanted().join(" ");
+    let drawing = "0 0 moveto\n(S\\040\\() futri8r 8.2491 fshow\n(r s)\n cmmi10 6 fshow\n(S) futri8r 5 fshow\n\
+                   (V) ptmri 6 fshow\nshowpage\n%%EOF\n";
+    assert_eq!(wanted(drawing), "futri8r cmmi10 ptmri");
+    let bound = " /futri8r /Utopia-Italic def\n /cmmi10 /CMMI10 def\n /ptmri /ptmri def\n\
+                 /fshow {exch findfont exch scalefont setfont show}bind def\n";
+    assert_eq!(wanted(&format!("{bound}{drawing}")), "futri8r cmmi10 ptmri");
+    let holds = "%%BeginResource: font KNJFED-CMMI10\n/FontName /QOAPGB-CMMI10 def\n%%EndResource\n\
+                 /FontName /XHQDKX-Utopia-Regular def\n /cmmi10 /QOAPGB-CMMI10 def\n /XHQDKX-Utopia-Regular fcp\n\
+                 /Encoding TeXBase1Encoding def 167 SlantFont currentdict end\n\
+                 /XHQDKX-Utopia-Regular-Slant_167 exch definefont pop\n\
+                 /futri8r /XHQDKX-Utopia-Regular-Slant_167 def\n /ptmri /ptmri def\n";
+    assert_eq!(wanted(&format!("{holds}{drawing}")), "ptmri");
+  }
+
+  /// Ours are bound past the figure's own prolog and setup, which bind the same names.
+  #[test]
+  fn the_fonts_go_before_the_page() {
+    let rest = |figure: &str| figure[fonts_place(figure.as_bytes())..].to_string();
+    for figure in [
+      "%!PS\n%*Font: cmr10\n%%EndProlog\n|%%Page: 1 1\nshowpage\n",
+      "%!PS\n%%EndProlog\n%%BeginSetup\n /cmr10 /CMR10 def\n%%EndSetup\n|%%Page: 1 1\nshowpage\n",
+      "%!PS\r%%EndProlog\r|%%Page: 1 1\rshowpage\r",
+      "%!PS\n|%%EndProlog\nshowpage\n",
+      "%!PS\n%%Pages: 1\n|0 0 moveto\n",
+    ] {
+      let (_, after) = figure.split_once('|').unwrap();
+      assert_eq!(rest(&figure.replace('|', "")), after);
+    }
+    // Only a figure of MetaPost's is read past its header.
+    assert!(leaves_fonts(b"%!PS\r\n%%Creator: MetaPost 0.993\r\n"));
+    assert!(!leaves_fonts(
+      b"%!PS\n%%Creator: gnuplot\n/f {\n%%Creator: MetaPost\n"
+    ));
   }
 
   #[test]
@@ -415,8 +519,8 @@ mod tests {
     pfb.extend_from_slice(&[0x80, 3]);
     assert_eq!(pfb_to_pfa(&pfb).as_deref(), Some("%!a\nab01\n"));
   }
-  /// A MetaPost figure (`prologues:=0`, gr-qc0001079 `foliation.ps`) gets, before its `%%EndProlog`, the program of each
-  /// font its `%*Font:` comments list, its TeX name bound to the font, and `fshow`; the original stays untouched.
+  /// A MetaPost figure (`prologues:=0`, gr-qc0001079 `foliation.ps`) gets, before its page, the program of each font its
+  /// drawing names, its TeX name bound to the font, and `fshow`; the original stays untouched.
   #[test]
   fn metapost_figure_gets_the_fonts_dvips_would_download() {
     let dir = std::env::temp_dir().join(format!("lx_mpfonts_{}", std::process::id()));
@@ -431,12 +535,12 @@ mod tests {
       .expect("cmmi10 and cmr5 are found through pdftex.map");
     let text = String::from_utf8_lossy(&std::fs::read(copy.path()).unwrap()).into_owned();
     let prolog_at = text.find("%%BeginProcSet: latexml-dvips-fonts").unwrap();
-    let end_prolog_at = text.find("%%EndProlog").unwrap();
+    let page_at = text.find("%%Page:").unwrap();
     assert!(
       text.starts_with("%!PS\n%%BoundingBox: -1 -1 20 12\n"),
       "{text}"
     );
-    assert!(prolog_at < end_prolog_at, "{text}");
+    assert!(prolog_at < page_at, "{text}");
     assert_eq!(text.matches("currentfile eexec").count(), 2);
     assert!(text.contains("/FontName /CMMI10 def"));
     assert!(text.contains("/LX-cmmi10.pfb /CMMI10 findfont def\n"));
@@ -586,14 +690,74 @@ mod tests {
     );
     assert!(ours == drawn(&metapost(&["cmmi10"], kept), true));
     assert!(ours != drawn(&metapost(&[], ""), false));
-    // A name the figure binds itself is not missing.
-    let own = metapost(&["ptmri", "cmmi10"], "5 15 moveto (Velo) ptmri 30 fshow\n")
-      .replace("%%EndProlog", "/ptmri /CMMI10 def\n%%EndProlog");
+    // Nor does Ghostscript's Courier, where the figure binds the name (`prologues:=1`, `:=2`, `:=3`; mpost 2.11).
+    let velo = |to: &str| {
+      let velo = format!("5 15 moveto (Velo) ptmri 30 fshow\n{kept}");
+      metapost(&["cmmi10"], &velo)
+        .replace("%%EndProlog", &format!("/ptmri {to} def\n%%EndProlog\n"))
+    };
+    assert!(drawn(&velo("/ptmri"), true) == drawn(&metapost(&["cmmi10"], kept), true));
+    // A font of Ghostscript's own stays as the figure has it, and no word is lost.
     latexml_core::util::logger::bind_log();
-    let ours = drawn(&own, true);
+    let ours = drawn(&velo("/Times-Italic"), true);
     assert_eq!(latexml_core::util::logger::flush_log(), "");
-    let same = "5 15 moveto (Velo) cmmi10 30 fshow\n";
-    assert!(ours == drawn(&metapost(&["cmmi10"], same), true));
+    let same =
+      format!("/Times-Italic findfont 30 scalefont setfont 5 15 moveto (Velo) show\n{kept}");
+    assert!(ours == drawn(&metapost(&["cmmi10"], &same), true));
+  }
+
+  /// A figure of `prologues:=1` or `:=2` shows the letters that the same drawing shows with `:=0`, those of its TeX names,
+  /// not of what it binds them to. Witnesses 0706.1004, 0912.5413 (`:=1`), 1002.1097, 1012.3999 (`:=2`).
+  #[test]
+  fn a_figure_shows_the_fonts_of_its_tex_names_whatever_prologues_was() {
+    let needed = [
+      "pdftex.map",
+      "8r.enc",
+      "utmr8a.pfb",
+      "cmmi10.pfb",
+      "cmsy7.pfb",
+    ];
+    if !can_draw(&needed) {
+      return;
+    }
+    let body = "5 15 moveto (;\\013) cmmi10 30 fshow\n60 15 moveto (0N) cmsy7 30 fshow\n\
+                120 15 moveto (\\351) ptmr8r 30 fshow\n150 15 moveto (\\351) ptmro8r 30 fshow\n";
+    let fshow = "/fshow {exch findfont exch scalefont setfont show}bind def\n";
+    let symbols = " /cmmi10 /CMMI10 def\n /cmsy7 /CMSY7 def\n";
+    let one = metapost(&[], body).replace(
+      "%%EndProlog\n",
+      &format!(
+        "{symbols} /ptmr8r /NimbusRomNo9L-Regu def\n /ptmro8r /NimbusRomNo9L-Regu def\n{fshow}%%EndProlog\n"
+      ),
+    );
+    let two = metapost(&[], body).replace(
+      "%%EndProlog\n",
+      &format!(
+        "{fshow}/fcp{{findfont dup length dict begin{{1 index/FID ne{{def}}{{pop pop}}ifelse}}forall}}bind def\n\
+         %%EndProlog\n%%BeginSetup\n{symbols} /NimbusRomNo9L-Regu fcp\n\
+         /Encoding ISOLatin1Encoding def currentdict end\n /NimbusRomNo9L-Regu-X exch definefont pop\n\
+         /ptmr8r /NimbusRomNo9L-Regu-X def\n /ptmro8r /NimbusRomNo9L-Regu-X def\n%%EndSetup\n"
+      ),
+    );
+    let zero = metapost(&["cmmi10", "cmsy7", "ptmr8r", "ptmro8r"], body);
+    let zero = drawn(&zero, true);
+    for figure in [one, two] {
+      assert!(drawn(&figure, false) != zero);
+      assert!(drawn(&figure, true) == zero, "{figure}");
+    }
+  }
+
+  /// A figure that holds its fonts (`prologues:=3`; 1004.0582, 1409.1376, 1812.09534) or has no text is drawn as it is.
+  #[test]
+  fn a_figure_that_holds_its_fonts_is_left_alone() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let source = dir.path().join("fig.mps");
+    let holds = "/FontName /KNJFED-CMMI10 def\n /cmmi10 /KNJFED-CMMI10 def\n%%EndProlog\n";
+    for (prolog, body) in [(holds, "(S) cmmi10 9.96265 fshow\n"), ("%%EndProlog\n", "")] {
+      let figure = metapost(&[], body).replace("%%EndProlog\n", prolog);
+      std::fs::write(&source, figure).unwrap();
+      assert!(with_downloaded_fonts(source.to_str().unwrap(), "fig.png").is_none());
+    }
   }
 
   #[test]
