@@ -9,10 +9,6 @@ v0.8.1:
   - AUTHANDREADER — [frontmatter] (replaces the row's text) the author reader reads boxes side by side or stacked as `\and` does; the
     token pre-pass on a raw `\@author` (`split_side_by_side_tabulars`, pinned in `perfect_kernel_batche0`) can go once `\break`
     between two boxes is a line there too (`author_gdef_break_between_tabulars_is_a_line`); 1
-  - AUTHBOXCHECK — [frontmatter] the content check says words are missing that are placed, where two boxes side by side end in the same
-    school: its reading of the block ends a line at `\and` and not at a box (`resolver/placed.rs` `ink_texts`; 2505.13819, 2512.08264).
-    Three `tabular` boxes "Ann Able\\University of Washington", "Bob Baker\\…", "Cat Cole\\…" with `\hspace{1cm}` between: 1 Warning,
-    with `\and` none. Cure: end the line at the starts and ends of `lines::box_columns` there; 1
 
 v0.8.2:
 
@@ -20,7 +16,12 @@ v0.8.2:
     candidates of an address line are all creators of the block so far, where FIDELITY_CHARTER section 4 says "the group's only
     author". `\author{Ann Able\\Univ A \and Bob Baker\\Univ B\\q2@b.edu}`: `q2@b.edu` on a nameless creator; 2
   - AUTHCOLUMNWORDS — [frontmatter] an `\and` column holding a date or a company's name makes an author of it:
-    `\author{Ann Able \and Bob Baker \and January 2024}`, `\and Google Brain`; found by probe, no witness paper; 1
+    `\author{Ann Able \and Bob Baker \and January 2024}`, `\and Google Brain`; a box beside a person does
+    the same ("Corresponding Author", "Equal Contribution", "Physical Review", "In Memoriam", "Key Words", "Personal Data"); found
+    by probe, no witness paper; 1
+  - AUTHLOCALDEF — [frontmatter] a macro defined inside `\author` loses its words where the block is cut into authors, with `\and` and
+    with boxes: `\author{Ann Able\\ \def\x{Foo}University of \x \and Bob Baker\\ Univ B}` gives "University of"; with `\gdef\x{Foo}`
+    before two boxes and `\x` below them the whole block's text stands in an affiliation. Counted Warnings; no witness paper; 2
   - AUTHBOXREST — [frontmatter] rows of boxes still read as before, or written whole: a box opens with a name `reads_as_names` refuses
     ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"); an address holds a box
     (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459); acmart's `\author` with boxes in the cells of a table (one creator, no
@@ -32,3 +33,6 @@ v0.8.2:
 
 - EMAILBESIDENAME — two boxes of an author block with no ink between them are columns. Guards: the rows of
   `sectioning-frontmatter/author_address_ending_a_box_beside_a_name_red` and `author_boxes_*`.
+- AUTHBOXCHECK — the content check ends a line at a box as at `\and` (`resolver/placed.rs` `ink_texts`; 2505.13819, 2512.08264).
+  Guards: `warnings 0` of `sectioning-frontmatter/author_boxes_rows_answered_by_their_schools` and
+  `author_line_repeated_under_two_names`.

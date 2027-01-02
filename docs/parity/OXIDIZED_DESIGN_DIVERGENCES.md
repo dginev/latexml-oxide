@@ -10245,9 +10245,14 @@ author's contact, never part of the name and never a creator.
   (formerly #624).
 - *Boxes side by side* (`lines.rs box_columns`): boxes that stack lines of their own (a `tabular`, `minipage`, `\parbox`,
   `\makecell`, `\vtop`, told by their cells and line breaks, never by name) with no ink between them, each opening with a name,
-  are the columns `\and` makes of them (latex.ltx:17219-17222), in the cells and rows of a table too; a line below them is
-  every one's since the last such line (R12) and makes no author. Perl writes the block as one creator
-  (Base_Utility.pool.ltxml:691-693). 2608.07323, 2504.14368, 2601.12493, 2504.08482; repros `author_boxes_*`.
+  are one author each, the columns `\and` makes of them (latex.ltx:17219-17222), when no names above own them: below a line or a
+  row of names alone they are the names' places, unless an address in them spells their own first line. A line below them belongs
+  to all of them, unless it starts a further author: a name over a school where the boxes hold theirs, or over an address that
+  spells it. R12 by rows: a row whose every box holds a school is answered, and the line is that of the rows after the last such
+  row, everyone's where there is none. Perl writes the block as one creator (Base_Utility.pool.ltxml:691-693). 2608.07323,
+  2504.14368, 2601.12493, 2504.08482; repros `author_boxes_*`.
+- *A repeated line*: a later line of two name-like pieces, or in a font of its own, printed word for word under two names, is
+  their affiliation and no names row ("Media Informatics and Multimedia Systems", 1603.09533; `author_line_repeated_under_two_names`).
 - *Alignment*: a tabular juggle is the line break it prints (`fallback.rs:1292 tabular_juggle_between`; formerly #894); the
   declarations around an alignment environment go with it (formerly #947); a one-column tabular's rows, side-by-side
   commands and a control return are lines (formerly #964).

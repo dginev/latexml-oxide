@@ -364,7 +364,8 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
   // (the columns since the last line under all of them, or the last `\and` outside the boxes)
   let mut since = 0usize;
   let mut shared: Option<usize> = None;
-  // (what `shared` was before a box of places)
+  // (the boxes so far and their columns; what `shared` was before a box of places)
+  let mut set: Vec<(usize, &Range<usize>)> = Vec::new();
   let mut outside: Option<usize> = None;
   for (at, event) in events.iter().enumerate() {
     if places.iter().any(|b| b.end == at) {
@@ -374,7 +375,7 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
       }
       shared = outside;
     }
-    if boxes.iter().any(|b| b.start == at) {
+    if let Some(opened) = boxes.iter().find(|b| b.start == at) {
       let before = lines.last_mut().expect("a line");
       while before
         .events
@@ -392,6 +393,7 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
       if shared.take().is_some() {
         since = column;
       }
+      set.push((column, opened));
       lines.push(new(column));
     } else if boxes.iter().enumerate().any(|(k, b)| {
       b.end == at
@@ -400,7 +402,7 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
           .is_none_or(|next| events[at..next.start].iter().any(parts_boxes))
     }) {
       column += 1;
-      shared = Some(since);
+      shared = Some(unanswered_since(events, &set, since));
       lines.push(Line { shared, ..new(column) });
     }
     if places.iter().any(|b| b.start == at) {
@@ -467,6 +469,23 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
   }
   lines.retain(|line| line.events.iter().any(|e| inked(e)));
   lines
+}
+
+/// The first column a line below boxes answers, of those from `since` (R12): a row whose every box holds a school is
+/// answered, so the line is that of the rows after the last such row, or, where there is none, every one's.
+fn unanswered_since(events: &[Event], set: &[(usize, &Range<usize>)], since: usize) -> usize {
+  let rows: Vec<&[(usize, &Range<usize>)]> = set[set.partition_point(|(c, _)| *c < since)..]
+    .chunk_by(|a, b| !breaks_between(events, a.1, b.1))
+    .collect();
+  rows
+    .iter()
+    .rposition(|row| {
+      row
+        .iter()
+        .all(|(_, b)| box_text(&events[(*b).clone()]).school)
+    })
+    .and_then(|answered| rows.get(answered + 1))
+    .map_or(since, |row| row[0].0)
 }
 
 // (the observer's, shared with the in-block contact reading: `events::mark_led_pieces`)
