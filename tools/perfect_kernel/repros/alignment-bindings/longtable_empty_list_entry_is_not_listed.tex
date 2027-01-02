@@ -1,22 +1,30 @@
 % mechanism: longtable_sty.rs `\lx@longtable@caption@nostar`: an empty optional argument (`[]`, `[{}]`) writes no List of Tables
 %   line, a space or none at all does (longtable.sty:464-469; `\@xdblarg`, :474); both came as an empty `#1`.
-% witness: synthetic
-% oracle:  pdflatex 0 errors: four captions; with `\listoftables` the .lot has " " (3) and "Its text" (4) alone
-% engines: rust MAIN1834 = a toccaption "First head", "Body"; Perl the same (longtable.sty.ltxml:129)
-% expect:  no toccaption on tables 1 and 2
-% status:  RED (MAIN1834) -> GREEN (SINGLES20)
+%   A table with no listed caption is not in the list at all (`inlist`, set for every longtable before; row LISTLINES); one
+%   whose listed caption stands in a hidden group beside an unlisted one is listed by it.
+% witness: synthetic; the list: REV_SINGLES20 `p2/lot.tex`, `lt/a15_star_only.tex`
+% oracle:  pdflatex 0 errors: the .lot has " " (3), "Its text" (4), "Continued" (7, twice, its two later pages) and "Second"
+%          (8) alone
+% engines: rust MAIN1837 = the list has "1 First head", "2 Body", bare numbers 5 and 6, "7 Shown" and "8 First"; Perl has a
+%          toccaption for `[]` too (longtable.sty.ltxml:129) and `inlist='lot'` for all (:36)
+% expect:  no toccaption on tables 1 and 2; 3, 4, 7 and 8 in the list, each once
+% status:  RED (MAIN1834, MAIN1837) -> GREEN (SINGLES20)
 % row:     errors 0
 % row:     warnings 0
-% row:     has `<table inlist="lot" xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <caption><tag close=": ">Table 1</tag>First head</caption> <tabular`
-% row:     has `<table inlist="lot" xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Table 2</tag> </tags> <tabular`
+% row:     has `<table xml:id="S0.T1"> <tags> <tag>Table 1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">Table 1</tag> </tags> <caption><tag close=": ">Table 1</tag>First head</caption> <tabular`
+% row:     has `<table xml:id="S0.T2"> <tags> <tag>Table 2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">Table 2</tag> </tags> <tabular`
 % row:     has `<table inlist="lot" xml:id="S0.T3"> <tags> <tag>Table 3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">Table 3</tag> </tags> <caption><tag close=": ">Table 3</tag>A space</caption> <toccaption><tag close=" ">3</tag> </toccaption> <tabular`
 % row:     has `<table inlist="lot" xml:id="S0.T4"> <tags> <tag>Table 4</tag> <tag role="refnum">4</tag> <tag role="typerefnum">Table 4</tag> </tags> <caption><tag close=": ">Table 4</tag>Its text</caption> <toccaption><tag close=" ">4</tag>Its text</toccaption> <tabular`
 % row:     has `</tabular> <caption><tag close=": ">Table 2</tag>Body</caption> </table>`
-% row:     count 4 `<caption>`
-% row:     count 2 `<toccaption>`
+% row:     has `<toccaption><tag close=" ">7</tag>Continued</toccaption>`
+% row:     count 8 `<caption>`
+% row:     count 4 `<toccaption>`
+% row:     count 4 `inlist="lot"`
+% row:     page `List of Tables 3 4 Its text 7 Continued 8 Second Table 1: First head A 1 2`
 \documentclass{article}
 \usepackage{longtable}
 \begin{document}
+\listoftables
 \begin{longtable}{l}
 \caption[]{First head}\\ A\\ \endfirsthead
 B\\ \endhead
@@ -34,5 +42,23 @@ A\\ \endhead
 \begin{longtable}{l}
 \caption{Its text}\\ A\\ \endhead
 1\\
+\end{longtable}
+\begin{longtable}{l}
+\caption*{Starred}\\ A\\ \endhead
+1\\
+\end{longtable}
+\begin{longtable}{l}
+A\\ \endhead
+1\\
+\end{longtable}
+\begin{longtable}{l}
+\caption[]{Shown}\\ A\\ \endfirsthead
+\caption{Continued}\\ B\\ \endhead
+1\\ \newpage 2\\ \newpage 3\\
+\end{longtable}
+\begin{longtable}{l}
+\caption[]{First}\\ A\\ \endhead
+1\\
+\caption{Second}\\
 \end{longtable}
 \end{document}

@@ -83,7 +83,7 @@ LoadDefinitions!({
   DefMacro!("\\lx@LT@newpage", "\\noalign{\\break}");
 
   DefConstructor!("\\@@longtable OptionalPosition Undigested DigestedBody",
-    "<ltx:table xml:id='#id' inlist='lot' labels='#label'>#tags#headcaptions#3#bodycaptions#footcaptions</ltx:table>",
+    "<ltx:table xml:id='#id' inlist='#inlist' labels='#label'>#tags#headcaptions#3#bodycaptions#footcaptions</ltx:table>",
     reversion => r"\begin{longtable}[#1]{#2}#3\end{longtable}",
     before_digest => {
       bgroup();
@@ -127,6 +127,17 @@ LoadDefinitions!({
         let (hidden_head, hidden_foot) = hidden_captions();
         head.extend(hidden_head);
         foot.extend(hidden_foot);
+      }
+      // (in the List of Tables where a caption is listed, a hidden group's for one that shows none listed: each writes
+      // its line as its box is set, longtable.sty:464-469)
+      if ![&head, &body, &foot].into_iter().any(|captions| !listed_captions(captions).is_empty())
+        && let (hidden_head, hidden_foot) = hidden_captions()
+        && let Some(toccaption) = hidden_head.first().or(hidden_foot.first())
+      {
+        head.extend([toccaption.clone(), Digested::from(List::new(Vec::new()))]);
+      }
+      if [&head, &body, &foot].into_iter().any(|captions| !listed_captions(captions).is_empty()) {
+        whatsit.set_property("inlist", "lot");
       }
       for (part, pairs) in [("headcaptions", head), ("bodycaptions", body), ("footcaptions", foot)] {
         let mut boxes = Vec::new();

@@ -25841,7 +25841,9 @@ is kept, and of a group's captions only its last, 0 warnings. Perl keeps the fir
 **Why**: pdflatex prints every caption of the body and of the head and foot groups on page 1 and the last page ("Table
 1: Main title" … "Table 1: Bottom"); the words were lost silently. The schema's `table_model` admits any number of
 captions; a caption cannot sit in a tabular row, so it goes to the tabular's nearer edge (OD #1268). The HTML List
-of Tables still lists the table once (its first `toccaption`).
+of Tables lists the table once (its first `toccaption`), a table with no listed caption not at all (`inlist`, which
+Perl's :36 sets for every one), and one whose listed caption stands in a hidden group beside an unlisted one by that
+caption, which longtable writes as it sets the group's box.
 **Guards** guard rows of `alignment-bindings/longtable_body_caption_after_a_head_caption.tex`,
 `alignment-bindings/longtable_body_captions_each_kept.tex`, `alignment-bindings/longtable_group_captions_all_kept.tex`,
 `alignment-bindings/longtable_only_caption_in_a_hidden_group.tex`, its controls `longtable_replaced_or_unlisted_caption_stays_away_CONTROL.tex`
