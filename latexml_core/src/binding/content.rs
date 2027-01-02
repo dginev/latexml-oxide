@@ -728,7 +728,7 @@ fn input_definitions_impl(
   // A key-value package whose binding names its setter in `<file>_keyval_setter` (hyperref's
   // `\hypersetup`) takes the new options of a repeat load through that setter, as its keys. This is the
   // load a document makes after a class binding has loaded the package where the real class does not:
-  // revtex4_support, elsarticle, PoS, jmlr and sagej load hyperref, so the author's
+  // revtex4_support, elsarticle, jmlr and sagej load hyperref, so the author's
   // `\usepackage[colorlinks]{hyperref}` is the first hyperref load real LaTeX sees, and colorlinks loads
   // color (hyperref.sty:4532-4537). Witnesses 2609.24844, 2609.13110, 1711.02465 (`\textcolor`).
   //

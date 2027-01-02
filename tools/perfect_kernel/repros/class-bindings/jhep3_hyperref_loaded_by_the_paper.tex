@@ -2,7 +2,8 @@
 % oracle:  pdflatex with a JHEP3.cls v3.1.4 (not in TeX Live): 0 errors, "pdf, See 1, derivative"
 % engines: rust MAIN1836 = errors: the paper's `\usepackage{hyperref}` did nothing, `\ifpdf` stayed `\relax`, `\path` was url's
 % expect:  0 errors; the paper's load reads hyperref, iftex (hyperref.sty:122) and nameref: `\ifpdf` is a conditional again, and
-%          nameref resets a preamble `\Ref` (nameref.sty:352-360); a `\path` defined before stays the paper's (url.sty:204-205)
+%          nameref resets a preamble `\Ref` (nameref.sty:352-360); a `\path` defined before stays the paper's (url.sty:204-205);
+%          `\href` is hyperref's, which reads a raw `%28` (the class's own took the line: a Fatal on main)
 % status:  RED (MAIN1836) -> GREEN (JHEPPATH)
 % preload: ar5iv.sty
 % row:     errors 0
@@ -10,6 +11,7 @@
 % row:     has `Text pdf, See <ref labelref="LABEL:s"/>,`
 % row:     has `tex="\hat{\nabla}_{a}"`
 % row:     has `<ref class="ltx_url" font="typewriter" href="http://a.org/b_c">http://a.org/b_c</ref>`
+% row:     has `href="http://dx.doi.org/10.1016/S0370-2693%2801%2901">PLB 1</ref>.`
 \documentclass{JHEP3}
 \newcommand{\path}{\hat{\nabla}}
 \def\Ref#1{OLD(#1)}
@@ -22,4 +24,7 @@
 \begin{document}
 \section{One}\label{s}
 Text \ifpdf pdf\else dvi\fi, See \Ref{s}, $\path_a$, \url{http://a.org/b_c}.
+\begin{thebibliography}{1}
+\bibitem{a} X, \href{http://dx.doi.org/10.1016/S0370-2693%2801%2901}{PLB 1}.
+\end{thebibliography}
 \end{document}
