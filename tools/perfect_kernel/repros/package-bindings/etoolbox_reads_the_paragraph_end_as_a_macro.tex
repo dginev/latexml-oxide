@@ -1,0 +1,29 @@
+% etoolbox on LaTeX's `\par`, a `\protected` macro (latex.ltx:9134): `\ifdefmacro` reads its `\meaning`, `\ifdefprotected` the definition, and
+%   `\pretocmd` and `\apptocmd` ask both, so a patched `\par` works and stays `\protected`.
+% witness: synthetic (EXPLPARLOOP); no paper seen
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1836 "A=F; B=F; … H=FAIL F onetwo", 0 Errors
+% expect:  0 errors
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A=T; B=T; C=F; D=T; E=F; G=F; H=OK T one[P]</p>`
+% row:     has `<p>two; I=OK T one</p>`
+% row:     has `<p>[A]two;</p>`
+% row:     has `<p>OKJ=T; three[Q]</p>`
+% row:     has `<p>four</p>`
+\documentclass{article}
+\usepackage{etoolbox}
+\begin{document}
+\makeatletter
+A=\ifdefmacro{\par}{T}{F};
+B=\ifdefprotected{\par}{T}{F};
+C=\ifdefparam{\par}{T}{F};
+D=\ifcsprotected{endgraf}{T}{F};
+E=\ifdefltxprotect{\par}{T}{F};
+G={\def\par{x}\ifdefprotected{\par}{T}{F}};
+H={\let\copypar\par \pretocmd{\copypar}{[P]}{OK}{FAIL} \ifdefprotected{\copypar}{T}{F} one\copypar two};
+I={\let\copypar\par \apptocmd{\copypar}{[A]}{OK}{FAIL} \ifdefprotected{\copypar}{T}{F} one\copypar two};
+
+{\pretocmd{\par}{[Q]}{OK}{FAIL}J=\ifdefprotected{\par}{T}{F}; three\par four}
+\end{document}
