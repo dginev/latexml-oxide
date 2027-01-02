@@ -15,8 +15,9 @@ v0.8.2:
     organization (14 papers), its own date beside the entry's (`book={title={B}, date={1996}}, date={1949}`), a `contribution`
     inside `book`; also the issue number of an article that turns incollection, "Ann. Pure Appl. Logic 104 (1-3)" before
     (1902.02756); and no comma behind the event of a book that has a title, as in biblatex entries with an `eventtitle`
-    ("Kilo Workshop (Lima Town), 2003-04-05 Pub."). Rows in `make_bibliography.rs` `incollection`; the comma moves the
-    guards of `bibliography_names_fields.rs`; 2
+    ("Kilo Workshop (Lima Town), 2003-04-05 Pub."); a comma with nothing after it where a biblatex entry with an event has
+    no pages (2110.05534, 1405.4530). Rows in `make_bibliography.rs` `incollection`; the comma moves the guards of
+    `bibliography_names_fields.rs`; 2
   - BIBLISTSKIPPED — [bibliography] `make_bibliography.rs` ("Skip if already populated", Perl MakeBibliography.pm:53) leaves a list that
     holds a `bibitem` as it is, and every `bibentry` beside it goes without a message: any stray text that opens a pseudo
     bibitem in an amsrefs list costs the whole list. Cure: convert the entries there too, or an Error that counts them; 2

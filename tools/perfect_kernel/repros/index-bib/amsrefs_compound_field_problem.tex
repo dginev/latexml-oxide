@@ -1,6 +1,6 @@
 % witness: synthetic (the inner parse of `book={…}`; its outer form is 2210.06595)
 % oracle:  pdflatex errs, "Package rkeyval Error: Missing equal sign" and "Missing key name", and prints the rest
-% engines: rust MAIN1845 and 0.8.0 = 0 errors, no word of the book printed (Perl alike, KNOWN_PERL_ERRORS #1793)
+% engines: rust MAIN1845 = 1 error, 0.8.0 = 0 errors; no word of the book printed (Perl alike, KNOWN_PERL_ERRORS #1793)
 % expect:  1 error that names the entry and what both levels hold wrong; the book printed
 % status:  RED -> GREEN (AMSREFSCOMPOUND)
 % requires: amsrefs.sty
