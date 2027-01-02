@@ -6,12 +6,13 @@
 % preload: ar5iv.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     count 29 `<Math `
+% row:     count 30 `<Math `
 % row:     count 11 `</Math> then <Math mode="inline"`
 % row:     count 11 `</Math> end.</p>`
 % row:     has `text="matrix@(Array[[a], [b]]) * z"`
 % row:     has `text="delimited-[]@(matrix@(Array[[matrix@(Array[[c], [d]]), e]]))"`
 % row:     has `text="matrix@(Array[[a]]) + matrix@(Array[[b]]) = u"`
+% row:     has `text="Array[[matrix@(Array[[c], [d]])], [matrix@(Array[[p], [q]])]]"`
 % row:     has `</Math> here</td>`
 % row:     has `</Math> last.</caption>`
 \documentclass{article}
@@ -39,6 +40,7 @@ Small \begin{smarray}{cc}a&b\end{smarray} then $y_0$ end.
 
 Math $\begin{spmatrix}a\\b\end{spmatrix}z$ then \begin{dmatrix}{[}{]}\begin{pmatrix}c\\d\end{pmatrix}&e\end{dmatrix} end.
 \[ \begin{matrix}a\end{matrix}+\begin{dmatrix}{(}{)}b\end{dmatrix}=u \]
+\[ \begin{array}{c}\pmatrix c\\d\endpmatrix\\\begin{pmatrix}p\\q\end{pmatrix}\end{array} \]
 \begin{tabular}{l}Cell \begin{pmatrix}f\\g\end{pmatrix} here\end{tabular}
 \begin{figure}X\caption{Cap \protect\begin{spmatrix}h\\k\protect\end{spmatrix} with $v_1$ last.}\end{figure}
 \end{document}

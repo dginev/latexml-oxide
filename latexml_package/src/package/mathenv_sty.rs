@@ -69,8 +69,9 @@ fn define_cases_and_matrices() -> Result<()> {
   DefPrimitive!("\\lx@mathenv@matrix@columns{}", sub[(preamble)] {
     set_matrix_columns(&preamble)?;
   });
-  // mathenv.sty:308-313: in text a matrix is a formula of its own, closed after its `\right`.
-  RawTeX!(r"\def\lx@mathenv@math{\ifmmode\let\lx@mathenv@out\relax\else$\def\lx@mathenv@out{$}\fi}
+  // mathenv.sty:308-313: in text a matrix is a formula of its own, closed after its `\right`. The `\relax` ends the
+  // search for `\omit` of a cell that starts with a matrix: the test runs inside the cell's template (tex.web §788).
+  RawTeX!(r"\def\lx@mathenv@math{\relax\ifmmode\let\lx@mathenv@out\relax\else$\def\lx@mathenv@out{$}\fi}
 \def\lx@mathenv@matrix#1{\@ifnextchar[{\lx@mathenv@matrix@{#1}}{\lx@mathenv@matrix@@{#1}{[c}}}
 \def\lx@mathenv@matrix@#1[#2]{\lx@mathenv@matrix@@{#1,alignment={#2}}{#2}}
 \def\lx@mathenv@matrix@@#1#2{\lx@gen@matrix@bindings{#1}\lx@mathenv@matrix@columns{#2}\lx@ams@matrix@{#1}\lx@begin@alignment}
