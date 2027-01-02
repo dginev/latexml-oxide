@@ -515,8 +515,8 @@ pub fn shipped_class_label(binding: &str, words: &str) -> Result<Option<String>>
   )
 }
 
-/// The plain text of the innermost braces around the first `words` in `text` (a class file's), after the font switches
-/// that begin it (`{\it 2010 …:}`) and up to its colon; line ends are spaces (tac.cls's "… Subject⏎Classification").
+/// The plain text of the innermost braces around the first `words` in `text` (a class file's), after the control
+/// words that begin it (`{\it 2010 …:}`) and up to its colon; line ends are spaces (tac.cls's "… Subject⏎Classification").
 fn class_code_label(text: &str, words: &str) -> Option<String> {
   let code = class_code(text);
   let code = code.split_whitespace().collect::<Vec<_>>().join(" ");
@@ -877,7 +877,8 @@ mod tests {
         "AMS subject classifications",
         Some("AMS subject classifications (2020)"),
       ),
-      ("\\textbf{\\the\\year\\ MSC}", "MSC", None),
+      ("\\textbf{\\bfseries\\small MSC}", "MSC", Some("MSC")),
+      ("\\textbf{AMS \\the\\year\\ MSC}", "MSC", None),
       ("\\textbf{#1 MSC:}", "MSC", None),
       ("MSC", "MSC", None),
     ] {
