@@ -1,0 +1,18 @@
+% witness: none (1303.3219 for the restart)
+% mechanism: control of the marks iopart's `\footnote` is given: a number or a counter sets the count, a sign or nothing at all
+%   prints as given and sets none
+% oracle:  pdflatex with iopart.cls (not in TeX Live; 1112.1160's copy): `[4]` and `[\value{other}]` set the counter; for `*`
+%          and `[]` "Missing number, treated as zero" (given as they stand here, OD #851)
+% engines: rust MAIN1836 the same; perl not run
+% expect:  0 errors, 0 warnings; the marks 1, 4, 5, 3, *, 4, none, 5
+% status:  GREEN (MAIN1836, FOOTMARKSCAN)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>a</note> B<note mark="4" role="footnote" xml:id="footnote4"><tags> <tag>4</tag> <tag role="refnum">4</tag> <tag role="typerefnum">footnote 4</tag> </tags>b</note> C<note mark="5" role="footnote" xml:id="footnote5"><tags> <tag>5</tag> <tag role="refnum">5</tag> <tag role="typerefnum">footnote 5</tag> </tags>c</note> D<note mark="3" role="footnote" xml:id="footnote3"><tags> <tag>3</tag> <tag role="refnum">3</tag> <tag role="typerefnum">footnote 3</tag> </tags>d</note> E<note mark="$*$" role="footnote" xml:id="footnotex1">`
+% row:     has `</tags>e</note> F<note mark="4" role="footnote" xml:id="footnote4a"><tags> <tag>4</tag> <tag role="refnum">4</tag> <tag role="typerefnum">footnote 4</tag> </tags>f</note> G<note role="footnote" xml:id="footnotex2"><tags> <tag role="typerefnum">footnote </tag> </tags>g</note> H<note mark="5" role="footnote" xml:id="footnote5a"><tags> <tag>5</tag> <tag role="refnum">5</tag> <tag role="typerefnum">footnote 5</tag> </tags>h</note></p>`
+\documentclass{iopart}
+\newcounter{other}\setcounter{other}{3}
+\begin{document}
+A\footnote{a} B\footnote[4]{b} C\footnote{c} D\footnote[\value{other}]{d} E\footnote[$*$]{e} F\footnote{f}
+G\footnote[]{g} H\footnote{h}
+\end{document}

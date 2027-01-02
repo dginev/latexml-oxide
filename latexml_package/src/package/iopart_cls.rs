@@ -49,17 +49,11 @@ LoadDefinitions!({
   take_page_of_copy()?;
 });
 
-/// Is a footnote's `[…]` a number: digits once expanded, or a numeric register (`\value{footnote}`)?
+/// Is a footnote's `[…]` a number, as the kernel's note reads it (`read_footnote_number`)? A look alone: the
+/// `\setcounter` of the class's `\@xfootnote` (iopart.cls:306) reads it again and reports.
 fn is_footnote_number(given: &Tokens) -> Result<bool> {
-  let given = Expand!(given.clone());
-  let text = given.to_string();
-  let text = text.trim();
-  if !text.is_empty() && text.bytes().all(|b| b.is_ascii_digit()) {
-    return Ok(true);
-  }
-  Ok(match given.unlist_ref().first() {
-    Some(first) => lookup_definition(first)?
-      .is_some_and(|definition| matches!(definition.register_type(), Some(RegisterType::Number))),
-    None => false,
-  })
+  let hold = util::logger::DiagnosticsHold::begin();
+  let number = latexml_engine::latex_constructs::read_footnote_number(given)?;
+  hold.discard();
+  Ok(number.is_some())
 }

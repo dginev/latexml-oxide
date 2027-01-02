@@ -1808,7 +1808,7 @@ pub(crate) fn given_footnote_number(
 /// was read either, TeX's 0 with its "Missing number, treated as zero" (2407.13730, 2606.19583). Any other is none, its
 /// diagnostics dropped: the mark's digestion as given reports them, once (review probes rev78o2 valerr, val). A blank
 /// `[]` is none: arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
-fn read_footnote_number(given: &Tokens) -> Result<Option<i64>> {
+pub fn read_footnote_number(given: &Tokens) -> Result<Option<i64>> {
   if given
     .unlist_ref()
     .iter()
