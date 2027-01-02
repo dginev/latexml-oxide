@@ -105,6 +105,20 @@ LoadDefinitions!({
     Scope::Global
   );
   DefPrimitive!("\\lx@subfiles@fake@enddocument", {
+    // A command form (`\proof{…}`, `\itemize{…}`) left open opened no group, so nothing of TeX ends it: its end runs here,
+    // with no end mark (`environment_ended_by_group`; 2307.09552). One that opened a group is TeX's Error, kept.
+    if is_value_bound("lx@env@bare@end", Some(0))
+      && (!is_value_bound("lx@env@tex@group", Some(0))
+        || lookup_string("lx@env@tex@group") == TexGroup::None.as_str())
+      && let Some(Stored::Token(end)) = remove_value("lx@env@bare@end")
+    {
+      assign_frame_value("lx@env@ended@by@group", true);
+      unread(Tokens::new(vec![
+        end,
+        T_CS!("\\lx@subfiles@fake@enddocument"),
+      ]));
+      return Ok(Vec::new());
+    }
     let nesting = lookup_int("subfiles_nesting") - 1;
     AssignValue!("subfiles_nesting" => nesting, Some(Scope::Global));
     // Make sure the outermost \end{document} invokes our proper \end{document}

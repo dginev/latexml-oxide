@@ -1,0 +1,29 @@
+% hyperref after aaai18 gives `\bibcite` and `\@lbibitem` of its own (hyperref.sty:7439-7473), over the style's.
+% witness: synthetic (HOSTILE_SINGLES1516)
+% oracle:  pdflatex 0 `!`; "A (scikit-learn devs ). B (Kay 2001; scikit-learn devs )."
+% engines: rust MAIN1827 the same page
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A [scikit-learn devs]. B [Kay 2001, scikit-learn devs]. C [scikit-learn devs, p. 3].`
+\begin{filecontents*}[overwrite]{aaai18.sty}
+\ProvidesPackage{aaai18}[2018/01/01 stand-in for the AAAI style]
+\def\cite{\def\citeauthoryear##1##2{\def\this{##1}\ifx\last\this\else##1 \fi##2}\@ifnextchar[{\@tempswatrue\@citex}{\@tempswafalse\@citex[]}}
+\def\citeyear{\def\citeauthoryear##1##2{##2}\@citex[]}
+\def\@cite#1#2{(#1\if@tempswa, #2\fi)}
+\def\@citex[#1]#2{\leavevmode\def\last{}\def\@citea{}%
+  \@cite{\@for\@citeb:=#2\do{\@citea\def\@citea{; }%
+    \@ifundefined{b@\@citeb}{\def\this{}?}{\csname b@\@citeb\endcsname}\let\last\this}}{#1}}
+\def\@lbibitem[#1]#2{\item\if@filesw{\def\protect##1{\string ##1\space}\immediate\write\@auxout{\string\bibcite{#2}{#1}}}\fi\ignorespaces}
+\def\thebibliography#1{\section*{References}\list{}{\labelwidth 0in\leftmargin\labelwidth}}
+\let\endthebibliography=\endlist
+\end{filecontents*}
+\documentclass{article}
+\usepackage{aaai18}\usepackage{hyperref}
+\begin{document}
+A \cite{metric}. B \cite{kay,metric}. C \cite[p. 3]{metric}. D\footnote{E \cite{metric}.}
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{scikit-learn devs}]{metric} scikit-learn developers.
+\bibitem[\protect\citeauthoryear{Kay}{2001}]{kay} Kay. 2001.
+\end{thebibliography}
+\end{document}

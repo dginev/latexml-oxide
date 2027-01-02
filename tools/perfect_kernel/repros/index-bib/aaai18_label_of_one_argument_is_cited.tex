@@ -1,0 +1,32 @@
+% aaai18's `\cite` goes on after the label with a `\let`, which a `\citeauthoryear` of one argument takes for its year
+%   (aaai18.sty:201-208), and its `\@lbibitem` never typesets the label (:210-212): the name was lost in every citation.
+% witness: 1905.05987 (`\citeauthoryear{scikit-learn developers}`); the style here is a stand-in with the same two habits
+% oracle:  pdflatex 0 `!`; "A (scikit-learn devs ). B (Kay 2001; scikit-learn devs ). C (scikit-learn devs , p. 3). D 2001."
+% engines: rust MAIN1827 2 errors, "A []. B [Kay 2001, ]."; 0.8.0 right
+% expect:  the name in each citation (brackets and commas ours)
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A [scikit-learn devs]. B [Kay 2001, scikit-learn devs]. C [scikit-learn devs, p. 3].`
+% row:     page `E [scikit-learn devs].`
+\begin{filecontents*}[overwrite]{aaai18.sty}
+\ProvidesPackage{aaai18}[2018/01/01 stand-in for the AAAI style]
+\def\cite{\def\citeauthoryear##1##2{\def\this{##1}\ifx\last\this\else##1 \fi##2}\@ifnextchar[{\@tempswatrue\@citex}{\@tempswafalse\@citex[]}}
+\def\citeyear{\def\citeauthoryear##1##2{##2}\@citex[]}
+\def\@cite#1#2{(#1\if@tempswa, #2\fi)}
+\def\@citex[#1]#2{\leavevmode\def\last{}\def\@citea{}%
+  \@cite{\@for\@citeb:=#2\do{\@citea\def\@citea{; }%
+    \@ifundefined{b@\@citeb}{\def\this{}?}{\csname b@\@citeb\endcsname}\let\last\this}}{#1}}
+\def\@lbibitem[#1]#2{\item\if@filesw{\def\protect##1{\string ##1\space}\immediate\write\@auxout{\string\bibcite{#2}{#1}}}\fi\ignorespaces}
+\def\thebibliography#1{\section*{References}\list{}{\labelwidth 0in\leftmargin\labelwidth}}
+\let\endthebibliography=\endlist
+\end{filecontents*}
+\documentclass{article}
+\usepackage{aaai18}
+\begin{document}
+A \cite{metric}. B \cite{kay,metric}. C \cite[p. 3]{metric}. D\footnote{E \cite{metric}.}
+\begin{thebibliography}{}
+\bibitem[\protect\citeauthoryear{scikit-learn devs}]{metric} scikit-learn developers.
+\bibitem[\protect\citeauthoryear{Kay}{2001}]{kay} Kay. 2001.
+\end{thebibliography}
+\end{document}

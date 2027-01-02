@@ -240,6 +240,50 @@
     </xsl:element>
   </xsl:template>
 
+  <!-- The label of keywords or a classification: the name its class prints, else the scheme; and one space between it
+       and the text, in the text itself, whatever space ends the name or begins the text (none after a dash,
+       IEEEtran's "Index Terms—"). -->
+  <xsl:template name="subject_label">
+    <xsl:param name="class"/>
+    <xsl:variable name="label">
+      <xsl:call-template name="trim_end">
+        <xsl:with-param name="text">
+          <xsl:choose>
+            <xsl:when test="normalize-space(translate(@name,'&#xA0;',' '))"><xsl:value-of select="@name"/></xsl:when>
+            <xsl:otherwise><xsl:value-of select="@scheme"/></xsl:otherwise>
+          </xsl:choose>
+        </xsl:with-param>
+      </xsl:call-template>
+    </xsl:variable>
+    <xsl:if test="string($label)">
+      <xsl:text>&#x0A;</xsl:text>
+      <xsl:element name="h6" namespace="{$html_ns}">
+        <xsl:attribute name="class"><xsl:value-of select="$class"/></xsl:attribute>
+        <xsl:value-of select="$label"/>
+      </xsl:element>
+      <!-- (a formula's own text may begin with a space that no one sees) -->
+      <xsl:variable name="first" select="(.//text()[not(ancestor::ltx:Math)]|.//ltx:Math)[1]"/>
+      <xsl:if test="node() and not(contains('-&#x2013;&#x2014;',substring($label,string-length($label))))
+                    and not($first[self::text()][not(normalize-space(translate(substring(.,1,1),'&#xA0;',' ')))])">
+        <xsl:text> </xsl:text>
+      </xsl:if>
+    </xsl:if>
+  </xsl:template>
+
+  <!-- $text without the spaces and no-break spaces at its end -->
+  <xsl:template name="trim_end">
+    <xsl:param name="text"/>
+    <xsl:variable name="length" select="string-length($text)"/>
+    <xsl:choose>
+      <xsl:when test="$length and not(normalize-space(translate(substring($text,$length),'&#xA0;',' ')))">
+        <xsl:call-template name="trim_end">
+          <xsl:with-param name="text" select="substring($text,1,$length - 1)"/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise><xsl:value-of select="$text"/></xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+
   <xsl:preserve-space elements="ltx:keywords"/>
   <xsl:template match="ltx:keywords">
     <xsl:param name="context"/>
@@ -250,16 +294,9 @@
       <xsl:apply-templates select="." mode="begin">
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
-      <xsl:if test="@name">
-        <xsl:text>&#x0A;</xsl:text>
-        <xsl:element name="h6" namespace="{$html_ns}">
-          <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
-          <xsl:attribute name="class">ltx_title ltx_title_keywords</xsl:attribute>
-          <xsl:apply-templates select="@name">
-            <xsl:with-param name="context" select="$innercontext"/>
-          </xsl:apply-templates>
-        </xsl:element>
-      </xsl:if>
+      <xsl:call-template name="subject_label">
+        <xsl:with-param name="class" select="'ltx_title ltx_title_keywords'"/>
+      </xsl:call-template>
       <xsl:apply-templates>
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
@@ -280,14 +317,9 @@
       <xsl:apply-templates select="." mode="begin">
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>
-      <xsl:element name="h6" namespace="{$html_ns}"> <!--should be italic ? -->
-        <xsl:variable name="innercontext" select="'inline'"/><!-- override -->
-        <xsl:attribute name="class">ltx_title ltx_title_classification</xsl:attribute>
-        <xsl:choose>
-          <xsl:when test='@scheme'><xsl:value-of select='@scheme'/></xsl:when>
-          <xsl:when test='@name'><xsl:value-of select='@name'/></xsl:when>
-        </xsl:choose>
-      </xsl:element>
+      <xsl:call-template name="subject_label">
+        <xsl:with-param name="class" select="'ltx_title ltx_title_classification'"/>
+      </xsl:call-template>
       <xsl:apply-templates>
         <xsl:with-param name="context" select="$context"/>
       </xsl:apply-templates>

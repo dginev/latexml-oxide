@@ -1,0 +1,26 @@
+% mechanism: PACSLABEL, a newer oup-authoring-template.cls gives \keywords its heading as a first argument, "Keywords" by
+%   default; the label is the one the paper's own copy prints, not TeX Live's "Key words:"
+% witness: 2611.28383 (its copy :1229); the nine other copies of the census print "Key words:"
+% oracle:  pdflatex 0 errors: "Keywords: alpha, beta"
+% engines: rust MAIN1834 = 0 errors, the page "Classification: alpha, beta"
+% expect:  0 errors, the heading of the copy
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     page `Keywords: alpha, beta`
+% row:     lacks `Key words`
+\begin{filecontents*}[overwrite]{oup-authoring-template.cls}
+\ProvidesClass{oup-authoring-template}
+\LoadClass{article}
+\def\@keywords{}
+\newcommand\keywords[2][Keywords]{\g@addto@macro\@keywords{\par\textbf{#1:}\ #2\par}}
+\def\maketitle{\begin{center}\@title\end{center}\@keywords}
+\end{filecontents*}
+\documentclass{oup-authoring-template}
+\title{T}
+\author{A. Able}
+\begin{document}
+\keywords{alpha, beta}
+\maketitle
+Body.
+\end{document}

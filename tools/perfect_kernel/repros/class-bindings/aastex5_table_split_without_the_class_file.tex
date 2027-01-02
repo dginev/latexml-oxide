@@ -1,0 +1,24 @@
+% As `aastex5_table_split_is_no_end_of_the_table.tex`, for a paper that ships no aastex.cls: the command was undefined there.
+% witness: synthetic (astro-ph0403463's macro)
+% oracle:  the class (not in TeX Live 2025): a table of four rows; pdflatex cannot run without it
+% engines: rust MAIN1827 1 error, `\ptable@@split` printed in the next row; 0.8.0 the same
+% expect:  0 errors, one table of the head and four rows
+% status:  RED (MAIN1827) -> GREEN (SINGLES16)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<tabular>`
+% row:     count 5 `<tr>`
+% row:     lacks `ptable`
+\documentclass{aastex}
+\makeatletter\newcommand\newtablebreak{\cr\ptable@@split}\makeatother
+\begin{document}
+\begin{deluxetable}{lc}
+\tablecaption{Cap}\tablehead{\colhead{HA} & \colhead{HB}}
+\startdata
+a1 & a2 \\
+b1 & b2 \newtablebreak
+c1 & c2 \\
+d1 & d2
+\enddata
+\end{deluxetable}
+\end{document}

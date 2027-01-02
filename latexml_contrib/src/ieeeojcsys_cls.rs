@@ -53,6 +53,6 @@ LoadDefinitions!({
   // {IEEEkeywords} env.
   DefEnvironment!(
     "{IEEEkeywords}",
-    "<ltx:classification scheme='keywords'>#body</ltx:classification>"
+    "<ltx:classification name='Index Terms: ' scheme='keywords'>#body</ltx:classification>"
   );
 });

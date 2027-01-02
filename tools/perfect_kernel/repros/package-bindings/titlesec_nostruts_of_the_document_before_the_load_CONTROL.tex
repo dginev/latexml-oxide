@@ -1,0 +1,14 @@
+% titlesec has `\nostruts` inside a heading only (titlesec.sty:746, :1172): a document's own one, defined before the load, stands.
+% witness: synthetic (review of SINGLES16)
+% oracle:  pdflatex 0 `!`; "1 One", "Text OWN."
+% engines: rust 0.8.0 and MAIN1834 the same text
+% status:  CONTROL
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Text OWN.</p>`
+\documentclass{article}
+\newcommand\nostruts{OWN}
+\usepackage{titlesec}
+\begin{document}
+\section{One} Text \nostruts.
+\end{document}
