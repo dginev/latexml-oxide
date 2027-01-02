@@ -1,0 +1,19 @@
+% mechanism: amstex.tex:203 `\linebreak` is `\unskip\unkern\break`; ours did nothing (`paragraph-mode/forced_break_parts_two_words.tex`)
+% witness: alg-geom9502009, math0512251
+% oracle:  amstex 0 `!`; the line ends at each break
+% engines: rust MAIN1839 and Perl 0.8.8 print "onetwo" (KNOWN_PERL_ERRORS 1789)
+% status:  RED (MAIN1839) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% row:     page `a1=one two; Ann Able b1=one two; b2=one two; b3=x, (two); b4=one two; b5=mole-cular; Theorem 1 c1=one two;`
+% row:     page `c2=one two;`
+\input amstex
+\documentstyle{amsppt}
+\topmatter
+\title a1=one\linebreak two; \endtitle
+\author Ann Able \endauthor
+\endtopmatter
+\document
+b1=one\linebreak two; b2=one \linebreak two; b3=$x$,\linebreak (two); b4=one\break two; b5=mole-\linebreak cular;
+\proclaim{Theorem 1} c1=one\linebreak two; \endproclaim
+\footnote{c2=one\linebreak two;}
+\enddocument

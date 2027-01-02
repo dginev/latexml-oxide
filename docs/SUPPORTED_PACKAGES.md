@@ -279,7 +279,7 @@ raw mode.
 | `ws-procs9x6` | `.cls` | contributed | *alias of* `ws-rv9x6.cls` |
 | `ws-rv9x6` | `.cls` | contributed |  |
 
-## Packages (736)
+## Packages (737)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -824,6 +824,7 @@ raw mode.
 | `pspicture` | `.sty` | ported |  |
 | `pst-all` | `.sty` | contributed |  |
 | `pst-grad` | `.sty` | ported, raw + overrides |  |
+| `pst-key` | `.sty` | beyond Perl, raw + overrides |  |
 | `pst-node` | `.sty` | ported, raw + overrides |  |
 | `pst-pdf` | `.sty` | contributed, raw + overrides |  |
 | `pst-plot` | `.sty` | contributed, raw + overrides |  |
@@ -1020,7 +1021,7 @@ raw mode.
 | `zref-clever` | `.sty` | contributed, raw + overrides |  |
 | `zref-perpage` | `.sty` | contributed, raw + overrides |  |
 
-## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (127)
+## Other binding files (engine pools, encodings, language and font-map files, TeX code files) (128)
 
 | Name | Kind | Support | Note |
 |---|---|---|---|
@@ -1111,6 +1112,7 @@ raw mode.
 | `portuges` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `portuguese` | `.ldf` | beyond Perl, raw + overrides | babel-language stubs for `.ldf` files that aren't installed in minimal TeXLive environments. |
 | `psfig` | `.tex` | ported |  |
+| `pst-key` | `.tex` | beyond Perl, raw + overrides |  |
 | `pst-node` | `.tex` | beyond Perl, raw + overrides |  |
 | `pst-plot` | `.tex` | contributed, raw + overrides |  |
 | `pstricks` | `.tex` | ported, raw + overrides |  |

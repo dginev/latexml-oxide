@@ -965,6 +965,8 @@ pub const BINDINGS: &[(&str, &str, BindingLoader)] = &[
     package::tikz_3dplot_sty::load_definitions,
   ),
   ("pst-grad", "sty", package::pst_grad_sty::load_definitions),
+  ("pst-key", "sty", package::pst_key_sty::load_definitions),
+  ("pst-key", "tex", package::pst_key_sty::load_tex_definitions),
   ("pspicture", "sty", package::pspicture_sty::load_definitions),
   ("psfrag", "sty", package::psfrag_sty::load_definitions),
   ("psfig", "sty", package::psfig_sty::load_definitions),
