@@ -1,0 +1,25 @@
+% mechanism: a class built on llncs patches the text of its `\tableofcontents` (llncs.cls:527-541): our macro holds that text in
+%          the argument it discards, as the kernel's holds `\@starttoc{toc}` (KNOWN_PERL_ERRORS 240). A patch that succeeds
+%          does not change the heading (row LLNCSTOCTITLE)
+% witness: 2607.03631 (llncsstandalone.cls: `\xpatchcmd{\tableofcontents}{\chapter*}{\section*}{}{<error>}`)
+% oracle:  pdflatex 0 `!`: "chapter-ok mark-ok authcount-ok starttoc-ok nosuch-FAIL."
+% engines: rust MAIN1845: "chapter-FAIL mark-FAIL authcount-FAIL starttoc-ok nosuch-FAIL."
+% status:  RED (MAIN1845) -> GREEN (SINGLES9)
+% preload: ar5iv.sty
+% requires: etoolbox.sty
+% row:     has `chapter-ok mark-ok authcount-ok starttoc-ok nosuch-FAIL.`
+% row:     count 1 `<TOC `
+\documentclass{llncs}
+\usepackage{etoolbox}
+\makeatletter
+\newcommand\res{}\newcommand\R[1]{\g@addto@macro\res{#1 }}
+\patchcmd\tableofcontents{\chapter*}{\section*}{\R{chapter-ok}}{\R{chapter-FAIL}}
+\patchcmd\tableofcontents{\contentsname\@mkboth{{\contentsname}}}{\contentsname\@gobbletwo{}}{\R{mark-ok}}{\R{mark-FAIL}}
+\patchcmd\tableofcontents{\def\authcount}{\def\authcount}{\R{authcount-ok}}{\R{authcount-FAIL}}
+\patchcmd\tableofcontents{\@starttoc{toc}}{\small\@starttoc{toc}}{\R{starttoc-ok}}{\R{starttoc-FAIL}}
+\patchcmd\tableofcontents{\section*{\contentsname}}{}{\R{nosuch-ok}}{\R{nosuch-FAIL.}}
+\makeatother
+\begin{document}
+\tableofcontents
+\section{One}\res
+\end{document}
