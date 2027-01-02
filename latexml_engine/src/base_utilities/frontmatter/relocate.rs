@@ -147,6 +147,19 @@ pub(in crate::base_utilities) fn relocate_annotations(document: &mut Document) -
     }
     (!targets.is_empty()).then_some(targets)
   };
+  // (a note whose `\label` no one asks for stays where it stood: its stub's label, which `\lx@annotate@frontmatter@now` kept)
+  for pending in &pending_nodes {
+    let home = pending.get_attribute("_annotations").unwrap_or_default();
+    for mut note in element_nodes(pending) {
+      if let Some(label) = note.get_attribute("_label")
+        && label.starts_with("LABEL:")
+        && label != home
+        && find_targets(&label).is_none()
+      {
+        document.set_attribute(&mut note, "_label", &home)?;
+      }
+    }
+  }
   // An orphan no one cites is kept all the same, as LaTeX prints it. An institute-level contact, or a thanks note
   // (svjour3's `\thankstext` without its `\thanksref`; an EPJ institute's own note, 63g review, repro
   // svjour3_epj_title_and_institute_notes), is shared as a matter of course. A person's own note (elsarticle's

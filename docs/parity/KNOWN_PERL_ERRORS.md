@@ -20315,9 +20315,9 @@ Body.
 %   target for label=LABEL:fn1"; Ann Able Univ X, Bob Baker Univ Y, "Funded." dropped
 ```
 
-Not fixed in Rust (OXIDIZED_DESIGN_DIVERGENCES #928 round 9): the text is kept, with 0 warnings, but on a creator of no
-name after the two authors rather than on Ann Able (SYNC_STATUS "A `\thanks` opening with `\label` sits on a nameless
-creator"; RED catalog repro sectioning-frontmatter/llncs_thanks_label_on_a_nameless_creator).
+Fixed in Rust: the note goes to an author who requests its label, else it stays with the author it stands at, also where the
+block is split as Perl does and a `\footnoteref` only prints the mark (1506.01895; guard repro
+sectioning-frontmatter/labelled_author_note_stays_with_its_author; the trigger above is llncs_thanks_label_on_a_nameless_creator).
 
 ## 1206. A line of notes only after an author block's `\\` becomes an empty affiliation, its notes the document's
 
