@@ -1,0 +1,22 @@
+% mechanism: as colorbox_model_under_pagecolor, for adjustbox's `bgcolor` and framed's title. adjustbox digests its box again: the
+%   `\pagecolor[gray]{.5}` that d's `\colorbox` reverts to must not reach pagecolor.sty's command.
+% oracle:  pdflatex 0 `!`; "abc d efxyzg", "Title", "Body.", "page=white."
+% engines: rust MAIN1837: 10 errors, "rgb]1,0,0a", "page=TFFrameColor."
+% expect:  0 errors; as without pagecolor
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+% requires: pagecolor.sty adjustbox.sty
+% row:     has `<p><text backgroundcolor="#FF0000">a</text><text backgroundcolor="#E6E6E6">b</text> <text backgroundcolor="#FFFF00">c <text backgroundcolor="#808080">d</text> e</text> <text backgroundcolor="#CCCCCC">f <Math mode="inline" tex="x\hbox{\pagecolor[gray]{.7}$y$}z" text="x * y * z"`
+% row:     has `<text backgroundcolor="#4D4D4D">g</text></p>`
+% row:     has `<p><text backgroundcolor="#CCCCCC" cssstyle="display:block;margin:-8pt -8pt 8pt -8pt;padding:8pt">Title</text>Body.</p>`
+% row:     has `<p>page=white.</p>`
+\documentclass{article}
+\usepackage{xcolor,adjustbox,framed}
+\definecolor{TFFrameColor}{rgb}{0.8,0.8,0.8}\definecolor{TFTitleColor}{rgb}{0,0,0}
+\usepackage{pagecolor}
+\begin{document}
+\adjustbox{bgcolor={rgb}{1,0,0}}{a} \bgcolorbox[gray]{.9}{b} \adjustbox{bgcolor=yellow}{c \colorbox[gray]{.5}{d} e}
+\adjustbox{bgcolor={gray}{.8}}{f $x\colorbox[gray]{.7}{$y$}z$} \adjustbox{bgcolor={gray}{.8}}{\adjustbox{bgcolor={gray}{.3}}{g}}
+
+\begin{titled-frame}{Title}Body.\end{titled-frame}
+page=\thepagecolor.
+\end{document}

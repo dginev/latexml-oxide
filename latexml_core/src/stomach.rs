@@ -5792,22 +5792,33 @@ fn digest_body(
 /// Perl `RawTeX` (Package.pm:981-997): a convenience function for including chunks of raw TeX (or LaTeX) code
 /// It is useful for copying portions of the normal
 /// implementation that can be handled simply using macros and primitives.
-pub fn raw_tex(text: &str) -> Result<()> { raw_tex_of_file(&crate::mouth::kernel_tests(text)) }
+///
+/// The text is ours: a character from U+0080 up in it is that character, whatever byte of the document's encoding has its
+/// number ([`Mouth::with_own_characters`]). Text of the paper's own files, unless in UTF-8, goes through [`raw_tex_of_file`].
+pub fn raw_tex(text: &str) -> Result<()> {
+  digest_raw_tex(raw_tex_mouth(&crate::mouth::kernel_tests(text))?.with_own_characters())
+}
 
-/// [`raw_tex`] of code copied from a file, its own `\@ifundefined` kept: a binding compares the file's macro with it
-/// (cleveref_sty.rs).
-pub fn raw_tex_of_file(text: &str) -> Result<()> {
+/// [`raw_tex`] of code copied from a file: its own `\@ifundefined` is kept, as a binding compares the file's macro with
+/// it (cleveref_sty.rs), and its characters have the document's catcodes, as the file's have.
+pub fn raw_tex_of_file(text: &str) -> Result<()> { digest_raw_tex(raw_tex_mouth(text)?) }
+
+/// (with options: [`Mouth::new`] without any would spell the characters in bytes under kotex and CJK)
+fn raw_tex_mouth(text: &str) -> Result<Mouth> {
   // It could be as simple as this, except if catcodes get changed, it's too late!!!
   //  Digest(TokenizeInternal($text));
-  let raw_tex_mouth = Mouth::new(
+  Mouth::new(
     text,
     Some(MouthOptions {
       fordefinitions: true,
       at_letter: true,
       ..MouthOptions::default()
     }),
-  )?;
-  gullet::reading_from_mouth(raw_tex_mouth, || -> Result<()> {
+  )
+}
+
+fn digest_raw_tex(mouth: Mouth) -> Result<()> {
+  gullet::reading_from_mouth(mouth, || -> Result<()> {
     let stashed_before = fatal_stashed();
     while let Some(token) = gullet::read_x_token(Some(false), false, None)? {
       // Same per-iteration guard tick as digest()/digest_next_body — see the
