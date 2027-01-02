@@ -1,9 +1,11 @@
 % witness: none (no paper known)
 % oracle:  pdflatex (TL 2025) 0 `!`: 0 in every line, the `$` that runs is a single one: in another macro (ra, rg `\(`, rh
-%          `\begin{math}`), past a `$$` in a dead branch (rb) or in a box (rc, rd), one of two (re, rf)
-% engines: 0.8.0, MAIN1823, EVERYDISPLAY, Perl: 1 in every line: code that does not say which `$` runs inserts the list,
-%          as before
-% expect:  0 in every line
+%          `\begin{math}`), past a `$$` in a dead branch (rb) or in a box (rc, rd), one of two (re, rf), beside the one that
+%          closes `$x$` (rj), in `\RenewDocumentCommand` (rk), by an active protected `$` (rl); but 1 in ri, whose helper
+%          makes a `$$` of the one `$` it is given
+% engines: 0.8.0, MAIN1823: 1 in every line; Perl so in ra-rh; EVERYDISPLAY: 1, as before, where the code does not say
+%          which `$` runs, and 0 in ri
+% expect:  0 in every line but ri
 % status:  RED (EVERYDISPLAY)
 % preload: ar5iv.sty
 \documentclass{article}
@@ -35,5 +37,17 @@
 
 {\def\equation{\refstepcounter{equation}\trivlist\item[]\begin{math}\displaystyle}\def\endequation{\end{math}\endtrivlist}%
  \begin{equation}a\end{equation}\s{rh}}
+
+{\def\openit#1{#1$\displaystyle}\def\equation{\refstepcounter{equation}\openit{$}}\def\endequation{$$}%
+ \begin{equation}a\end{equation}\s{ri}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$x$$\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rj}}
+
+{\RenewDocumentCommand\equation{}{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}%
+ \begin{equation}a\end{equation}\s{rk}}
+
+{\catcode`\!=13 \protected\def!{$}\def\equation{\refstepcounter{equation}\trivlist\item[]!\displaystyle}%
+ \def\endequation{$\endtrivlist}\begin{equation}a\end{equation}\s{rl}}
 
 \end{document}
