@@ -7,7 +7,7 @@ LONG_TAIL:
     after `@` or after a dot of its name (`ann@\break uio.no`, `bob.\break best@roma.it`) is two pieces, in an author block no longer
     the author's e-mail: no such use among about 1,000 papers; cure for the first: `@` beside `-`, `/` and `_` in `wants_gap`; (c) an
     `\hbox`, `\mbox`, an `l` cell, `\centerline`, a list label and a one-line caption show the space, where TeX prints the words
-    joined; (d) a `\break` at the very end of a title, caption or note leaves a space there, which a page does not show; 1
+    joined; (d) a `\break` at the very end of a title, caption, note or address leaves a space there, which a page does not show; 1
 
 ## Notes
 

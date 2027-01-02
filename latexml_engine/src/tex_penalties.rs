@@ -4,7 +4,7 @@
 
 use latexml_core::stomach::{is_of_a_line, with_box_list_levels};
 
-use crate::prelude::*;
+use crate::{prelude::*, tex_box::is_rule};
 
 /// In a paragraph of a float, whose line breaks set its rows: what TeX lists there and a line can end at is listed.
 pub(crate) fn in_float_paragraph() -> bool {
@@ -124,7 +124,7 @@ fn open_braces() -> usize {
     }
     match value_in_frame("groupInitiator", frame) {
       Some(Stored::Token(open)) if x_equals(&open, &T_BEGIN!()) => braces += 1,
-      Some(Stored::Token(open)) if open == T_CS!("\\begingroup") => {},
+      Some(Stored::Token(open)) if x_equals(&open, &T_CS!("\\begingroup")) => {},
       _ => break,
     }
   }
@@ -177,11 +177,13 @@ fn read_item_back(item: &Digested, run: &mut Vec<char>) -> Back {
       read_back(&list.boxes, run)
     },
     DigestedData::Whatsit(whatsit) => {
-      if whatsit.borrow().get_definition().get_cs_name() == "\\lx@normal@par" {
-        return Back::Start;
-      }
       if is_list_tail_transparent(item) {
-        return Back::On;
+        // (a `\par` marker carries the vertical mode it went back to)
+        return if is_of_a_line(item).is_none() {
+          Back::Start
+        } else {
+          Back::On
+        };
       }
       if is_spacing_item(item) || is_blank_item(item) {
         // (a kern or glue too small for a space prints none)
@@ -190,11 +192,13 @@ fn read_item_back(item: &Digested, run: &mut Vec<char>) -> Back {
           _ => Back::Gap,
         };
       }
-      let cs = whatsit.borrow().get_definition().get_cs_name().to_string();
       let leader = item.has_property("hfill_leader");
-      let rule = matches!(cs.as_str(), "\\rule" | "\\hrule" | "\\vrule") && !leaves_no_ink(item);
-      // (an index entry's words, `\@index`, are not on the page)
-      if cs == "\\@index" || !(leader || rule || typesets_content(item)) {
+      // (`rwidth`: LaTeX's `\rule`)
+      let rule = is_rule(&whatsit.borrow()) || item.has_property("rwidth");
+      let printed = leader || rule && !leaves_no_ink(item) || typesets_content(item);
+      // (an index entry's words are not on the page)
+      let command = T_CS!(whatsit.borrow().get_definition().get_cs_name());
+      if !printed || command.defined_as(&T_CS!("\\@index")) {
         return Back::On;
       }
       let mut text = String::new();
