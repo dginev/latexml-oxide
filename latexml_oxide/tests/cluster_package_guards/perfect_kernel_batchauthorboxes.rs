@@ -190,8 +190,8 @@ fn boxes_under_names() {
   assert!(wrong.is_empty(), "{wrong}");
 }
 
-/// A name below boxes that hold their own schools is a further author over a school or an address of its own; right below
-/// the boxes, one of neither stays the line of all of them (the last row).
+/// A name below boxes whose people hold an affiliation is a further author over any line of its own (a department, a street, a
+/// school of any words) or an address that spells it; right below the boxes, one over nothing stays the line of all (last row).
 #[test]
 fn a_further_author_below_the_boxes() {
   let two = r"\begin{tabular}[t]{c}Ann Able\\ Univ X\end{tabular}\quad \begin{tabular}[t]{c}Bob Baker\\ Univ Y\end{tabular}\\ ";
@@ -201,6 +201,11 @@ fn a_further_author_below_the_boxes() {
   ]);
   let carl: &[&str] = &["Carl Cole", "affiliation=Univ Z"];
   let below = |line: &str| format!("{two}{line}");
+  let carl_cs: &[&str] = &[
+    "Carl Cole",
+    "affiliation=Computer Science",
+    "affiliation=Univ Z",
+  ];
   let wrong = wrong_rows(&[
     ("article", &below(r"\\ Carl Cole\\ Univ Z"), &[
       ann, bob, carl,
@@ -216,6 +221,46 @@ fn a_further_author_below_the_boxes() {
       bob,
       &["Carl Cole", "email=carl@z.edu"],
     ]),
+    (
+      "article",
+      &below(r"\textbf{Carl Cole}\\ Computer Science\\ Univ Z"),
+      &[ann, bob, carl_cs],
+    ),
+    (
+      "article",
+      &below(r"\\ Carl Cole\\ Computer Science\\ Univ Z"),
+      &[ann, bob, carl_cs],
+    ),
+    (
+      "llncs",
+      &below(r"\textbf{Carl Cole}\\ Computer Science\\ Univ Z"),
+      &[ann, bob, carl_cs],
+    ),
+    (
+      "IEEEtran",
+      &below(r"\textbf{Carl Cole}\\ Computer Science\\ Univ Z"),
+      &[ann, bob, carl_cs],
+    ),
+    (
+      "article",
+      &below(r"\textsc{Carl Cole}\\ 12 High Street\\ Univ Z"),
+      &[ann, bob, &[
+        "Carl Cole",
+        "affiliation=12 High Street",
+        "affiliation=Univ Z",
+      ]],
+    ),
+    // (schools no word tells, in the boxes and below them)
+    (
+      "article",
+      r"\begin{tabular}[t]{c}Ann Able\\ MIT\end{tabular}\quad \begin{tabular}[t]{c}Bob Baker\\ KAIST\end{tabular}\\ \textbf{Carl Cole}\\ ETH Zurich\\ \textbf{Dan Drake}\\ EPFL",
+      &[
+        &["Ann Able", "affiliation=MIT"],
+        &["Bob Baker", "affiliation=KAIST"],
+        &["Carl Cole", "affiliation=ETH Zurich"],
+        &["Dan Drake", "affiliation=EPFL"],
+      ],
+    ),
     // (a blank line further down opens an author, as in plain lines)
     ("article", &below(r"School of Alpha\\ \\ Dan Drake"), &[
       &[

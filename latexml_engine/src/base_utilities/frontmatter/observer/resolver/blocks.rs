@@ -283,7 +283,7 @@ impl Resolver {
     };
     // the columns a team's name alone holds, an author the enumeration made ([`LISTED_GROUP`]: `\and R Core Team`)
     let mut team_columns: Vec<usize> = Vec::new();
-    // the columns of a line below boxes whose people hold a school of their own
+    // the columns of a line below boxes whose people hold an affiliation of their own, whatever its words
     let mut schooled: Vec<usize> = Vec::new();
     let texts_once = std::cell::OnceCell::new();
     // (whether line `n` is printed word for word under another name too, in a column another name opens or under another line
@@ -324,17 +324,17 @@ impl Resolver {
         self.entry_column.insert((index, span.0), line.column);
       }
       let column_first = !first_in_column.contains(&line.column);
-      // (the first line below boxes side by side answers the names of all of them, whatever its words: it opens no names
-      // and goes on with no entry of the last box, R12; "LIVIA, Montreal, Canada", 2601.12493, 1504.01048)
+      // (the first line below boxes side by side answers the names of all of them, whatever its words, unless it starts a
+      // further author: R12; "LIVIA, Montreal, Canada", 2601.12493, 1504.01048)
       let below_boxes = line.shared.filter(|_| column_first);
       if let Some(first) = below_boxes {
         let every: Vec<usize> = (block_creators_start..self.out.creators.len())
           .filter(|&c| self.column[c].is_some_and(|(_, column)| column >= first))
           .collect();
-        if every.iter().any(|&c| {
-          let own = &self.out.creators[c].affiliations;
-          own.iter().any(|a| is_institution(&a.text))
-        }) {
+        if every
+          .iter()
+          .any(|&c| !self.out.creators[c].affiliations.is_empty())
+        {
           schooled.push(line.column);
         }
         run_above.push((line.column, every.clone()));
@@ -548,12 +548,11 @@ impl Resolver {
               .filter(|below| below.column == line.column)
               .map(|below| events_text(&below.events))
           };
-          // (a line below boxes starts a further author where the boxes hold their own schools and it has one under it, or
-          // where an address under it spells it; else it is the line of all of them: "Google Brain", 2601.12493)
+          // (a line below boxes starts a further author where their people hold an affiliation and any line stands under
+          // it, or where an address under it spells it; else it is the line of all of them: "Google Brain", 2601.12493)
           let further = line.shared.is_some()
             && under_affiliation
-            && ((schooled.contains(&line.column)
-              && below().next().is_some_and(|t| institution(&t)))
+            && ((schooled.contains(&line.column) && below().any(|t| !t.is_empty()))
               || below().any(|t| spells(&text, &t)));
           // (a blank line above the first line below boxes, or a box of places, is evidence of a further author only)
           let at_boxes = below_boxes.is_some() || line.shared == Some(line.column);
