@@ -4972,6 +4972,9 @@ LoadDefinitions!({
     let protected = args[0].eq_text("*");
     let toks = args[1].clone().owned_tokens().unwrap_or(Tokens!());
     let tokens: Vec<Token> = toks.unlist();
+    // The key replaces the earlier set, and an empty value clears it (listings.sty:1342-1344 `\def\lst@literate{#1}`);
+    // Perl adds to it (listings.sty.ltxml:1120, KNOWN_PERL_ERRORS 1788).
+    assign_value("LST_LITERATE_KEYS", Stored::Tokens(Tokens!()), None);
     let mut i = 0;
     while i < tokens.len() {
       // Skip whitespace

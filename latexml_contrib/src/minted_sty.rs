@@ -101,8 +101,13 @@ use crate::minted_frozencache::Gobble;
 /// 2401.13034, 2405.21060). Guards `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`,
 /// `perfect_kernel_batchenvtrk2::{minted_strings_show_no_visible_spaces,
 /// minted_ignores_the_document_showstringspaces}`,
-/// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`.
-const MINTED_LST_RESET: &str = "mathescape=false,escapechar={},escapeinside={},texcl=false,\
+/// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`. The first two lines are listings' own
+/// defaults (listings_sty.rs's `\lstset`): minted has no such key, so a document's reached it (2605.08604's `literate`, 267
+/// Errors; 2406.07944's Python strings). Repro `listings-algorithms/minted_starts_from_the_defaults_of_listings`.
+const MINTED_LST_RESET: &str = "language={},literate={},emph={},identifierstyle={},keywordstyle=\\bfseries,\
+                                commentstyle=\\itshape,stringstyle={},print=true,linerange={},title={},caption={},\
+                                label={},name={},\
+                                mathescape=false,escapechar={},escapeinside={},texcl=false,\
                                 showstringspaces=false,showspaces=false,showtabs=false,numbers=none,frame=none,\
                                 firstnumber=auto,stepnumber=1,numbersep=12pt,numberfirstline=false,gobble=0,\
                                 firstline=1,lastline=9999999,xleftmargin=0pt,xrightmargin=0pt,resetmargins=false,\
