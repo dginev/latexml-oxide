@@ -23,9 +23,10 @@ v0.8.2:
   - REVTEXCOPYJOURNAL — [REVTeX] a whole copy of revtex4-1.cls or revtex4-2.cls under another name, `[aps,rmp]`: the
     copy, read after the binding, finds `\@journal` as the binding's `pra` ("Conflicting journal rmp<>pra",
     revtex4_support_sty.rs `DefMacro!("\\@journal", "pra")`) and sets APS's numbers over the binding's author and
-    year. Second cause, same class: options passed to the copy ahead (`\PassOptionsToClass{aps,rmp}{<copy>}`) do not
-    reach the binding (content.rs `original_options`). The census's renamed copies (0806.1840, 0808.2590, 1503.07953)
-    give neither; 2
+    year. A copy that declares a name of its own was right in 0.8.0, which read it raw, and has printed numbers since
+    it is routed to the binding (found on MAIN1822). Second cause, same class: options passed to the copy ahead
+    (`\PassOptionsToClass{aps,rmp}{<copy>}`) do not reach the binding (content.rs `original_options`). The census's
+    renamed copies (0806.1840, 0808.2590, 1503.07953) give neither; 2
 
 ## Notes
 
