@@ -3440,7 +3440,8 @@ const KERNEL_TOKEN_SPELLINGS: &[(&str, usize)] = &[
   // over a raw file's text, where the spelling is the datum, no token decision; REGFIXQ3 review S1)
   // (FRACFOLD, 46 -> 50: `text_font_measured` compares `\f@family`'s text with the NFSS family names, a name as TeX
   // reads it, and the defaults' meanings, `with_meaning`)
-  ("latexml_core/src/binding/content.rs", 49),
+  // (CLASSHEADERNAME, 49 -> 50: `source_code_lines` counts the backslashes before a `%` in a file's raw text, no token)
+  ("latexml_core/src/binding/content.rs", 50),
   // REGCDE: the walk's `\global\let` (`global_let`: the engine's `assign_meaning`, `lookup_meaning`), no decision.
   ("latexml_core/src/binding/preamble_commands.rs", 2),
   // TABU2b +1: `run_trivlist_hook` names the kernel's own `\lx@trivlist@hook` to read its meaning (empty: skipped).

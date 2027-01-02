@@ -1,0 +1,52 @@
+% The `\relax` that `\csname` gives an unknown name ends with the group, whatever prefix waits: tex.web §372 makes it
+%   with `eq_define`, at the current level. So does `\value` of an unknown counter, `\csname c@#1\endcsname`
+%   (latex.ltx:10127). U: the name is undefined after the group; D: defined. A digit is the value the code read.
+% witness: 1501.05682, 1807.04658, 2006.01224, 2101.11011, physics0506173, physics0612195, quant-ph0410110
+%          (nrc1.cls:951 `\global\expandafter\newcommand\csname NRC@c@#1\endcsname{0}`)
+% oracle:  pdflatex 0 `!`, the row below
+% engines: rust (0.8.0, MAIN1815) D for each U; perl alike (TeX_Macro.pool.ltxml:63-65, KNOWN_PERL_ERRORS #1779)
+% expect:  0 errors, pdflatex's letters
+% status:  RED (MAIN1815) -> GREEN (CSNAMEGLOBAL)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `NAMES: a=U; b=U; c=U; d=U; PLACES: e=U; f=U; g=U; h=U; VALUES: i=U1; j=U1; k=U; l=U; m=U; n=DU; o=6U; p=UD; EXPL: q=U; r=U; COUNTERS: s=U; t=U7; u=U1;`
+\documentclass{article}
+\makeatletter
+\def\u#1{\ifcsname #1\endcsname D\else U\fi}
+\def\T#1{\expandafter\ifx\csname q@#1\endcsname\relax 1\else 2\fi}
+\gdef\all{}
+\def\add#1{\xdef\all{\all\space#1}}
+\def\test#1#2{#2\add{#1=\u{q@#1};}}
+\newcount\cc \newtoks\tk \newbox\bx
+\begin{document}
+\add{NAMES:}% the name of a macro that takes no prefix
+\test{a}{{\global\expandafter\newcommand\csname q@a\endcsname{0}}}
+\test{b}{{\global\expandafter\newcommand\expandafter*\csname q@b\endcsname[1][z]{0}}}
+\test{c}{{\global\expandafter\providecommand\csname q@c\endcsname{0}}}
+\test{d}{{\global\expandafter\DeclareRobustCommand\csname q@d\endcsname{0}}}
+\add{PLACES:}
+\test{e}{\mbox{\global\expandafter\newcommand\csname q@e\endcsname{0}}}
+\test{f}{\begin{tabular}{c}\global\expandafter\newcommand\csname q@f\endcsname{0}x\end{tabular}}
+\test{g}{x\footnote{\global\expandafter\newcommand\csname q@g\endcsname{0}n}}
+\test{h}{\[\global\expandafter\newcommand\csname q@h\endcsname{0}x\]}
+\add{VALUES:}% a name tested while an assignment reads its value, or used as the value
+{\global\cc=\T{i}\relax}\add{i=\u{q@i}\the\cc;}
+{\global\edef\z{\T{j}}}\add{j=\u{q@j}\z;}
+\test{k}{{\global\tk\expandafter{\csname q@k\endcsname}}}
+\test{l}{{\global\setbox\T{l}\hbox{}}}
+\test{m}{{\global\count\T{m}=5 }}
+{\global\expandafter\let\csname q@n\expandafter\endcsname\csname q@nn\endcsname}\add{n=\u{q@n}\u{q@nn};}
+\cc=1 {\global\csname q@o\endcsname\cc=6 }\add{o=\the\cc\u{q@o};}
+{\global\expandafter\let\expandafter\z\csname q@p\endcsname}\add{p=\u{q@p}\ifdefined\z D\fi;}
+\add{EXPL:}
+\ExplSyntaxOn
+\test{q}{{\tex_global:D\cs_set_eq:Nc\z{q@q}}}
+\int_new:N\g_q_int \test{r}{{\int_gadd:Nn\g_q_int{0\use:c{q@r}}}}
+\ExplSyntaxOff
+\add{COUNTERS:}% `\value` of an unknown counter
+{\global\edef\z{\value{q@s}}}\add{s=\u{c@q@s};}
+{\global\value{q@t}\cc=7 }\add{t=\u{c@q@t}\the\cc;}
+{\global\cc=\expandafter\expandafter\expandafter\ifx\value{q@u}\relax 1\else 2\fi\relax}\add{u=\u{c@q@u}\the\cc;}
+
+\all
+\end{document}

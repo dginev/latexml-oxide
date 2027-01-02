@@ -55,10 +55,12 @@ LoadDefinitions!({
   // \csname           c  forms a control sequence name from the characters making up a collection
   // of tokens. \endcsname        c  is used with \csname to make a control sequence name.
   DefParameterType!(CSName, reader => reader!( _inner, _extra, { read_cs_name() }));
+  // An unknown name is `\relax` at the current level whatever prefix waits, and that is no assignment: a waiting
+  // `\afterassignment` token stays (tex.web §372 `eq_define`; KNOWN_PERL_ERRORS #1779; nrc1.cls:951 in 1501.05682).
   DefMacro!("\\csname CSName", sub[(token)] {
     if !has_meaning(&token) && !crate::latex_constructs::bibcite_defines(&token)? {
       let relax_meaning = lookup_meaning(&TOKEN_RELAX).unwrap();
-      assign_meaning(&token, relax_meaning, None);
+      assign_meaning(&token, relax_meaning, Some(Scope::Local));
     }
     token
   });

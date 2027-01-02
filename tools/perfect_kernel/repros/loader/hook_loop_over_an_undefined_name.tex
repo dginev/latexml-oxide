@@ -1,0 +1,25 @@
+% mechanism: as hook_loop_over_what_another_package_left: nothing of the reader's own is reported, neither the conditional `\@for` opens
+%   nor a name that `\@tempa` holds
+% witness: 2609.02106, 2611.31679, 2606.29823 and 69 more: "Attempt to end document with open … conditionals"
+% oracle:  pdflatex 0 `!`, "Words."
+% engines: rust MAIN1810 1 error (\undefinedhere), 1 warning (open conditionals); 0.8.0 none
+% expect:  0 errors, and the one warning is LaTeX's own: the file provides another name than asked for
+% status:  GREEN (RED on MAIN1810)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `>Words.</p>`
+\begin{filecontents*}[overwrite,noheader]{indentcopy.sty}
+%% This is file `indentfirst.sty',
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{indentfirst}
+\let\@afterindentfalse\@afterindenttrue
+\@afterindenttrue
+\def\@tempa{\edef\thesection{\undefinedhere}}
+\AtBeginDocument{\@for\@tempa:=1,2\do{\@ifundefined{x\@tempa}{}{}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{indentcopy}
+\begin{document}
+Words.
+\end{document}

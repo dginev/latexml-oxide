@@ -2217,7 +2217,7 @@ pub(crate) fn load() -> Result<()> {
     if !has_meaning(&counter)
       && let Some(relax) = lookup_meaning(&T_RELAX!())
     {
-      assign_meaning(&counter, relax, None);
+      assign_meaning(&counter, relax, Some(Scope::Local));
     }
     counter
   });
