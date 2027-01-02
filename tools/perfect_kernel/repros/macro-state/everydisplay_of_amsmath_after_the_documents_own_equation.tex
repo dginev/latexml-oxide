@@ -1,0 +1,30 @@
+% witness: none (no paper known)
+% oracle:  pdflatex (TL 2025) 0 `!`: amsmath.sty:2913 sets `\equation` and `\endequation` anew, so the document's are gone: 1 in
+%          every line
+% engines: 0.8.0 as TeX; MAIN1823: 0 in gb, a bare `\equation` still ran the document's
+% expect:  1 in every line
+% status:  RED (MAIN1823: gb) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ga=1;`
+% row:     has `gb=1;`
+% row:     has `gc=1;`
+% row:     has `gf=1;`
+\documentclass{article}
+\makeatletter\def\equation{\trivlist\item[]\refstepcounter{equation}$\displaystyle}\def\endequation{$\hfil\@eqnnum\endtrivlist}\makeatother
+\usepackage{amsmath}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+{\begin{equation}a\end{equation}\s{ga}}
+
+{\equation a\endequation\s{gb}}
+
+{\begin{displaymath}a\end{displaymath}\s{gc}}
+
+{$$a$$\s{gf}}
+
+\end{document}

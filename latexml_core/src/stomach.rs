@@ -9,6 +9,7 @@ use std::{
 
 use crate::{alignment::split_last_row, digested::DigestedData, pin};
 
+mod begin_code;
 mod bib_field;
 mod environment_group;
 mod formula_text_font;
@@ -2082,6 +2083,10 @@ pub fn begin_mode(mode: &str) -> Result<()> { begin_mode_opt(mode, false) }
 /// Like `begin_mode`, but with an explicit `noframe` option.
 /// When `noframe` is true, no stack frame is pushed (the caller already did bgroup).
 pub fn begin_mode_opt(mode: &str, noframe: bool) -> Result<()> {
+  begin_mode_for(mode, noframe, &[])
+}
+/// [`begin_mode_opt`] for an environment whose begin code TeX finds under one of `names`.
+pub(crate) fn begin_mode_for(mode: &str, noframe: bool, names: &[Token]) -> Result<()> {
   if let Some(bound_mode) = bindable_mode(mode) {
     // Perl #2798: beginning a vertical or display-math mode ends the current
     // paragraph first (leaveHorizontal), UNLESS the *user* mode is an inline
@@ -2132,7 +2137,9 @@ pub fn begin_mode_opt(mode: &str, noframe: bool) -> Result<()> {
     // Display math gets \everydisplay, inline math gets \everymath (not both). Perl reads them
     // only when they are registers (`$ereg->isRegister`), quietly: a package that redefines
     // `\everymath` as a macro does not warn at every formula.
-    if bound_mode.contains("math") {
+    // Only on a change of the bound mode (Stomach.pm:514; tex.web §1145, at `$$`, never inside the display): AMS-TeX's
+    // `\multline` binds display math in its display (math0409607, math9906120).
+    if prevbound != bound_mode && bound_mode.contains("math") {
       let is_display = bound_mode == "display_math";
       let reg_name = if is_display {
         "\\everydisplay"
@@ -2141,7 +2148,8 @@ pub fn begin_mode_opt(mode: &str, noframe: bool) -> Result<()> {
       };
       if let Some(RegisterValue::Tokens(toks)) = lookup_register_quiet(reg_name) {
         let toks = toks.unlist();
-        if !toks.is_empty() {
+        // (left out for this display alone, the register kept: a `$$` nested in it runs the list; KNOWN_PERL_ERRORS 1781)
+        if !toks.is_empty() && !(is_display && begin_code::opens_inline_math(names)) {
           gullet::unread(Tokens::new(toks));
         }
       }

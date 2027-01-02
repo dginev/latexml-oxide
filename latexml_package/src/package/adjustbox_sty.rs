@@ -45,6 +45,15 @@ LoadDefinitions!({
     }
   });
 
+  // adjustbox.sty:999-1004 centres `valign=c` on the math axis by `$\vcenter{\hbox{…}}$`, and so do we; but a caption
+  // can't leave our formula for its float (2508.10585): in text its box is centred by `\parbox`, the same `\vcenter`
+  // (latex.ltx `\@iiiparbox`).
+  DefConditional!("\\iflx@adjbox@captioned", { collected_box().is_some_and(|collected| a_caption_leaves(&collected)) });
+  RawTeX!(r"\let\lx@save@adjbox@valign@c\adjbox@valign@c
+\def\adjbox@valign@c{\ifmmode\expandafter\lx@save@adjbox@valign@c\else\expandafter\lx@adjbox@valign@c\fi}
+\def\lx@adjbox@valign@c{\@collectbox{\iflx@adjbox@captioned\parbox{\wd\collectedbox}{\unhcopy\collectedbox}\else
+  \lx@save@adjbox@valign@c{\unhcopy\collectedbox}\fi}}");
+
   // Redefined so the frame contains \BOXCONTENT, rather than (attempted) \hskip overlap
   // \adjbox@@frame{setframecolor}{fboxrule}{fboxsep}{???}
   DefMacro!("\\adjbox@@frame{}{}{}{}",
@@ -57,13 +66,54 @@ LoadDefinitions!({
 
   // Perl L44-48: looks up \collectedbox register, reverts & re-digests the box.
   DefPrimitive!("\\lx@RE@BOXCONTENT", sub[_args] {
-    if let Ok(Some(cbox_val)) = lookup_register("\\collectedbox", Vec::new()) {
-      let box_name = s!("box{}", cbox_val.value_of());
-      if let Some(Stored::Digested(d)) = lookup_value(&box_name) {
-        let reverted = d.revert()?;
-        return digest(reverted).map(|d| vec![d]);
-      }
+    if let Some(collected) = collected_box() {
+      let reverted = collected.revert()?;
+      return digest(reverted).map(|d| vec![d]);
     }
     Ok(Vec::new())
   });
 });
+
+/// The box register `\collectedbox` holds (collectbox.sty).
+fn collected_box() -> Option<Digested> {
+  let number = lookup_register("\\collectedbox", Vec::new()).ok()??;
+  match lookup_value(&s!("box{}", number.value_of())) {
+    Some(Stored::Digested(collected)) => Some(collected),
+    _ => None,
+  }
+}
+
+/// Whether a caption in `collected` leaves it for the float around: one in a vertical box, where TeX sets a caption (our
+/// `\captionbox` makes none), at any depth. A sub-float's caption stays in it, as one in a table's cell does.
+fn a_caption_leaves(collected: &Digested) -> bool {
+  let mut seen = rustc_hash::FxHashSet::default();
+  let mut open = vec![(collected.clone(), false)];
+  while let Some((item, vertical)) = open.pop() {
+    // (a box may hold its content both as an argument and as a property)
+    if item.has_property("floatwidth") || !seen.insert((item.as_ptr(), vertical)) {
+      continue;
+    }
+    let inside = vertical || item.get_property_string("mode").ends_with("vertical");
+    let mut content = Vec::new();
+    match item.data() {
+      DigestedData::List(list) => content.clone_from(&list.borrow().boxes),
+      DigestedData::Whatsit(whatsit) => {
+        let whatsit = whatsit.borrow();
+        if vertical && whatsit.get_definition().get_cs_name() == "\\lx@@caption" {
+          return true;
+        }
+        content.extend(whatsit.get_args().iter().flatten().cloned());
+        for (_, property) in whatsit.get_properties() {
+          match property {
+            Stored::Digested(inner) => content.push(inner.clone()),
+            Stored::VecDigested(inner) => content.extend(inner.iter().cloned()),
+            _ => {},
+          }
+        }
+      },
+      _ => {},
+    }
+    open.extend(content.into_iter().map(|item| (item, inside)));
+  }
+  false
+}

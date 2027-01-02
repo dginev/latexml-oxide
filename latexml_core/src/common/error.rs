@@ -212,14 +212,16 @@ pub struct IgnoredRecords {
 /// while alive and restores the previous state on drop — panic-safe, unlike a
 /// manual restore after the probed call.
 pub struct IgnoreDiagnosticsScope {
-  previous: bool,
-  before:   IgnoredRecords,
+  previous:       bool,
+  before:         IgnoredRecords,
+  resource_fatal: bool,
 }
 impl IgnoreDiagnosticsScope {
   pub fn new() -> Self {
     Self {
-      previous: set_ignore_diagnostics(true),
-      before:   IGNORED_RECORDS.get(),
+      previous:       set_ignore_diagnostics(true),
+      before:         IGNORED_RECORDS.get(),
+      resource_fatal: resource_fatal_latched(),
     }
   }
   /// The Error and Fatal records dropped while this scope was alive: a scope that mutes a load can still say what
@@ -236,7 +238,13 @@ impl Default for IgnoreDiagnosticsScope {
   fn default() -> Self { Self::new() }
 }
 impl Drop for IgnoreDiagnosticsScope {
-  fn drop(&mut self) { set_ignore_diagnostics(self.previous); }
+  fn drop(&mut self) {
+    set_ignore_diagnostics(self.previous);
+    // (a runaway limit the scope latched mutes nothing after it, as `restore_diagnostic_gates`)
+    if !self.resource_fatal {
+      unlatch_runaway();
+    }
+  }
 }
 
 thread_local! {
@@ -1779,7 +1787,11 @@ impl Error {
       ),
       &self.message,
     );
-    FATALS_LOGGED.with(|c| c.borrow_mut().insert(key));
+    // (a probing scope dropped it, so the same one raised outside is still to print: Perl Common/Error.pm:282 dies there
+    // without a record; 2408.05811, 2603.23669)
+    if !diagnostics_ignored() {
+      FATALS_LOGGED.with(|c| c.borrow_mut().insert(key));
+    }
   }
   fn fatal_key(&self) -> String {
     s!(
@@ -2424,6 +2436,56 @@ mod tests {
       "ignored records leave no line:\n{log}"
     );
     assert!(log.contains("undefined:\\real"), "{log}");
+    initialize_report();
+  }
+
+  /// A Fatal an ignoring scope dropped is not printed: no line, no count, no mute after it; the same one raised outside
+  /// prints, counts and ends with status 3, once however often it is raised (row NEVERREACHEDFALSE: 2408.05811's
+  /// deadline met in a probe, then in the document).
+  #[test]
+  fn a_fatal_an_ignoring_scope_dropped_is_still_to_print() {
+    let _ = crate::util::logger::init(log::LevelFilter::Warn);
+    fn deadline() -> Result<()> {
+      Fatal!(Timeout, Convert, "synthetic deadline");
+    }
+    fn recursion() -> Result<()> {
+      Fatal!(Timeout, Recursion, "synthetic runaway");
+    }
+    let logged = |raise: &dyn Fn()| {
+      crate::util::logger::bind_log();
+      raise();
+      fatal_lines(&crate::util::logger::flush_log())
+    };
+    for raise in [deadline, recursion] {
+      initialize_report();
+      let inside = logged(&|| {
+        let _scope = IgnoreDiagnosticsScope::new();
+        raise().unwrap_err().log_fatal();
+      });
+      assert_eq!((inside, get_status(LogStatus::Fatal)), (0, 0), "dropped");
+      let outside = logged(&|| {
+        raise().unwrap_err().log_fatal();
+        raise().unwrap_err().log_fatal();
+      });
+      assert_eq!((outside, get_status_code()), (1, 3), "printed once");
+    }
+    // (a runaway the probe caught is the probe's; the conversion's deadline stays the document's)
+    initialize_report();
+    {
+      let _scope = IgnoreDiagnosticsScope::new();
+      let _ = recursion();
+    }
+    emit_error("expected:\\fi", "x", "after the probe");
+    assert_eq!(
+      get_status(LogStatus::Error),
+      1,
+      "the probe's runaway mutes nothing after it"
+    );
+    {
+      let _scope = IgnoreDiagnosticsScope::new();
+      let _ = deadline();
+    }
+    assert!(resource_fatal_latched());
     initialize_report();
   }
 

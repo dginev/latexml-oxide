@@ -83,12 +83,16 @@ fn marked_with(end: &Token, frame: usize) -> bool {
     && matches!(value_in_frame(BEGIN_END, frame), Some(Stored::Token(t)) if &t == end)
 }
 
-/// [`begin_mode_opt`] for X in its own frame ([`environment_frame_under_hook_groups`]), else in the one on top; returns
+/// [`begin_mode_for`] for X in its own frame ([`environment_frame_under_hook_groups`]), else in the one on top; returns
 /// the frame. The mode ends with X; a hook environment's stays in force on top, as does the text font `set_mode_from`
 /// binds there when a text mode is begun from math.
-pub fn begin_mode_under_hook_groups(mode: &str, end: &Token) -> Result<usize> {
+pub(crate) fn begin_mode_under_hook_groups(
+  mode: &str,
+  end: &Token,
+  names: &[Token],
+) -> Result<usize> {
   if environment_frame_under_hook_groups(end, mode).is_none_or(|frame| frame == 0) {
-    begin_mode_opt(mode, true)?;
+    begin_mode_for(mode, true, names)?;
     return Ok(0);
   }
   const KEYS: [&str; 3] = ["BOUND_MODE", "MODE", "IN_MATH"];
@@ -97,8 +101,8 @@ pub fn begin_mode_under_hook_groups(mode: &str, end: &Token) -> Result<usize> {
       .then(|| value_in_frame(key, 0))
       .flatten()
   });
-  begin_mode_opt(mode, true)?;
-  // Found by its marker after `begin_mode_opt`, whose `leave_horizontal` may change the depth.
+  begin_mode_for(mode, true, names)?;
+  // Found by its marker after `begin_mode_for`, whose `leave_horizontal` may change the depth.
   let Some(frame) = (1..get_frame_depth()).find(|&frame| marked_with(end, frame)) else {
     return Ok(0);
   };

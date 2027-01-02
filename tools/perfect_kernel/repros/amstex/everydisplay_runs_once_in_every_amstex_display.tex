@@ -1,0 +1,64 @@
+% witness: math9906120, math0409607 (amams.sty:585-604)
+% oracle:  pdftex (TL 2025) 0 `!`: D1 in 93 cells, D2 in the two with a `$$` nested in a `\vbox`. `key:D<runs of \everydisplay>M<runs
+%          of \everymath>`, for lists that count (A), read to `$$` with text after it (B), read in two steps (C), put it back (D)
+% engines: Perl the D of TeX; MAIN1823 21 Errors, `\multline` 2 and 3, the text after block B lost; 0.8.0 101 and a Fatal
+% expect:  0 errors and the D of TeX; M differs in the alignments (the packages' own `$`), as in Perl
+% status:  RED (MAIN1823) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 93 `:D1M`
+% row:     count 2 `:D2M`
+% row:     has `nestedvbox:D2M`
+% row:     has `nestedmultline:D2M`
+% row:     has `Amultline:D1M`
+% row:     has `Bmultlinetag:D1M`
+% row:     has `Cmultline:D1M`
+% row:     has `Dmultlinethree:D1M`
+% row:     has `Last paragraph.`
+\input amstex
+\newcount\dc \newcount\mc
+\def\T#1{\par #1:D\the\dc M\the\mc;\par\global\dc=0 \global\mc=0 }
+\def\lookB#1$${#1$$\iffalse\setbox0=\vbox{$\displaystyle#1$}\fi}
+\long\def\lookC#1$${\def\mathone{#1}\expandafter\testC\mathone\splitmath @}
+\def\testC#1\splitmath #2@{\def\mathtwo{#2}\ifx\mathtwo\empty
+#1$$\ifnum1=2 \setbox0=\vbox{$\displaystyle#1$}\fi\else$$\vbox{$\displaystyle#1$}\fi}
+\def\lookD#1$${#1$$}
+\def\ALL#1#2{%
+\everydisplay{\global\advance\dc1 #1}\everymath{\global\advance\mc1 }%
+$$a=b$$\T{#2plain}
+$$a=b\tag1$$\T{#2plaintag}
+$$\multline a\\ =b\endmultline$$\T{#2multline}
+$$\multline a\\ =b\endmultline\tag2$$\T{#2multlinetag}
+$$\multline a\\ c\\ =b\endmultline$$\T{#2multlinethree}
+$$\align a&=b\\ c&=d\endalign$$\T{#2align}
+$$\align a&=b\tag3\\ c&=d\endalign$$\T{#2aligntag}
+$$\alignat2 a&=b&\quad c&=d\endalignat$$\T{#2alignat}
+$$\gather a\\ =b\endgather$$\T{#2gather}
+$$\gather a\tag4\\ =b\endgather$$\T{#2gathertag}
+$$\split a&=b\\ &=c\endsplit$$\T{#2split}
+$$\split a&=b\\ &=c\endsplit\tag5$$\T{#2splittag}
+$$\aligned a&=b\\ &=c\endaligned$$\T{#2aligned}
+$$\alignedat2 a&=b&\quad c&=d\endalignedat$$\T{#2alignedat}
+$$\gathered a\\ =c\endgathered$$\T{#2gathered}
+$$f=\cases a&b\\ c&d\endcases$$\T{#2cases}
+$$\matrix a&b\\ c&d\endmatrix$$\T{#2matrix}
+$$\pmatrix a&b\\ c&d\endpmatrix$$\T{#2pmatrix}
+$$\eqalign{a&=b\cr c&=d\cr}$$\T{#2eqalign}
+$$\CD A @>f>> B\endCD$$\T{#2CD}
+$$a\quad\text{if $c$ and}\quad b$$\T{#2text}
+$$a\vbox{\hsize=3cm\noindent x}b$$\T{#2vbox}
+$$\gather \aligned a&=b\endaligned\\ c\endgather$$\T{#2nest}
+}
+\ALL{}{A}
+\ALL{\lookB}{B}
+\ALL{\lookC}{C}
+\ALL{\lookD}{D}
+% a display nested in a box of a display is its own: runs again
+\everydisplay{\global\advance\dc1 }
+$$a\vbox{\hsize=3cm $$c$$}b$$\T{nestedvbox}
+$$a\hbox{x$$y}b$$\T{nestedhbox}
+$$\vbox{\hsize=5cm $$\multline a\\ =b\endmultline$$}$$\T{nestedmultline}
+\everydisplay{}\everymath{}
+Last paragraph.
+\bye
