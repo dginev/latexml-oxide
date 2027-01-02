@@ -3,7 +3,8 @@
 % oracle:  pdflatex 0 errors: a `book` or `conference` with a `=` is a key list of its own (`\resolve@inner`,
 %          amsrefs.sty:2550-2561), printed by `innerbook` (:439-454) and `conference` (:434-437); an article that has one
 %          prints as incollection (:821-834)
-% engines: rust MAIN1845 and 0.8.0 = 0 errors, none of these words printed; Perl = 0 (KNOWN_PERL_ERRORS #1793)
+% engines: rust MAIN1845 and 0.8.0 = 0 errors, none of these words printed but the `conference` of an inproceedings, as raw
+%          source ("In title=Confinproc, address=…"); Perl = 0 (KNOWN_PERL_ERRORS #1793)
 % expect:  0 errors, 0 warnings; the words of each entry as pdflatex has them, the host and its event in the XML
 %          (row AMSREFSHOSTFIELDS: no comma behind the event of a titled book; its translator, organization, contribution and
 %          a date beside the entry's own are not printed yet)
@@ -17,6 +18,7 @@
 % row:     lacks `<bib-data role="conference"`
 % row:     page `Tmss. Confmss (Placemss), 1999, Sermss, Vol. 7, Pubmss, Townmss, pp. 11–19.`
 % row:     page `Teds. Confeds, E. Edone and Edtwo F. (Eds.), Sereds, pp. 11–19.`
+% row:     page `Tboth. In Bookboth, Subboth, Confboth (Placeboth), 1999-06 2 edition, Part Partboth, Pubboth.`
 % row:     page `Tinproc. In Bookinproc, Confinproc (Placeinproc) Pubinproc, pp. 11–19.`
 % row:     page `Tincoll. In Bookincoll, Orgless, Pubincoll, pp. 11–19.`
 % row:     page `(1978) Tinneryear. In Bookyear, pp. 11–19.`

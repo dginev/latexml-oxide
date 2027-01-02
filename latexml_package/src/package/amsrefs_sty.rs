@@ -647,7 +647,7 @@ fn compound_fields(
 
 /// The type and the fields of an entry as `\bib@print` (amsrefs.sty:810-845) sees them. An article with a `booktitle`, `book`
 /// or `conference` prints by the spec of `incollection`; there the fields of `book={…}` and `conference={…}` are read
-/// too, named `book.title`. An `entry.…` field is one that spec does not print: it stays data.
+/// too, named `book.title`. An `entry.…` field but `entry.part` is one that spec does not print: it stays data.
 fn entry_fields(
   entry_type: String,
   source: &str,
