@@ -85,7 +85,7 @@ line. This is the parity ground truth.
 | Verdict | Meaning | Action |
 |---|---|---|
 | BOTH-CLEAN | 0/0 | nothing |
-| PARITY | same severity both engines (same host) | nothing — document if surprising |
+| PARITY | same severity both engines (same host) | no error fix. Equal counts say nothing about the page: a fault you see there beside the PDF is a row, or a KNOWN_PERL_ERRORS entry |
 | ENV-ARTIFACT | delta is a host TeX-package/version diff | nothing — note in memory; do NOT "fix" |
 | GENUINE-RUST-ONLY | Perl clean, Rust errors, **same host** | → fix candidate |
 | DEFERRED | content-MathML / `expected:id` / known-large | leave; tracked in SYNC_STATUS |

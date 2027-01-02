@@ -145,7 +145,8 @@ the dump-vs-NODUMP branch `.agents/skills/latexml-dump-debug/SKILL.md` (those tw
 **Every subagent runs on Opus 5.6 at high effort** (user directive 2026-12-21). The project
 definitions in `.claude/agents/` pin this (`model: claude-opus-5-6`, `effort: high`), including an override of the built-in
 `general-purpose`: `root-causer` (read-only root-causing of one failure),
-`reviewer` (read-only pre-commit review of the diff), `log-scanner` (log tallying),
+`reviewer` (read-only pre-commit review of the diff; a fresh one also gives each finished pull request with code its last
+read, from the description and the diff alone: does it do what it says, on the page? DG 2027-01-02), `log-scanner` (log tallying),
 `perf-measure` (one measurement question: a lever, a document, a profile),
 `math-diagnose` (one math-parse phenomenon → red golden rows + fix plan + open
 questions), `payload-writer` (one payload batch on its own `pk/<batch>` branch and
