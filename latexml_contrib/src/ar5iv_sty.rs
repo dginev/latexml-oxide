@@ -211,19 +211,19 @@ LoadDefinitions!({
         if !lookup_bool("LaTeX.pool_loaded") {
           return Ok(Tokens!());
         }
-        // global, as a package loaded in the preamble: the first use may be inside a group (a section title)
-        let globaldefs = lookup_value("\\globaldefs").unwrap_or(Stored::Number(Number!(0)));
-        assign_value(
-          "\\globaldefs",
-          Stored::Number(Number!(1)),
-          Some(Scope::InPlace),
-        );
+        // What it defines is hoisted out of the group of the first use (a section title), as an autoloaded package's is;
+        // `\globaldefs` also kept its scratch `\x` and the group's catcodes (1807.06490, 1612.06332, 1704.00424).
+        // (`#` marks the parameters of what it defines in an `{alltt}` too)
+        let before = snapshot_top_frame_keys();
+        let hash = lookup_catcode('#').unwrap_or(Catcode::PARAM);
+        assign_catcode('#', Catcode::PARAM, Some(Scope::Local));
         // inside a provide-only load (a fallback class's own first use) its guard is kept
         let _provide_only =
           (!definition::origin::provide_only()).then(definition::origin::ProvideOnlyGuard::new);
         let defined =
           definition::origin::with_origin(definition::origin::DefinitionOrigin::Binding, define);
-        assign_value("\\globaldefs", globaldefs, Some(Scope::InPlace));
+        assign_catcode('#', hash, Some(Scope::Local));
+        hoist_top_frame_package_load(before);
         defined?;
         Ok(Tokens!())
       })),
