@@ -1,0 +1,48 @@
+% An address or DOI behind a colour: `\textcolor` and `\colorbox` are protected and begin with `\protect` (color.sty:104), and the
+% reader opens such a command (`gullet::is_protected_behind_protect`); `\fcolorbox` and `\normalshape` print nothing of their own.
+% Any other protected command is read as before: closed, its argument the address.
+% witness: synthetic (2605.02247 is why `\textcolor` is protected); `\small` in 2512.17680 is the same reader
+% oracle:  pdflatex 0 `!`: a url is printed as it is spelled, a doi as its text
+% engines: rust MAIN1826 right but for the colours of `\fcolorbox` and the spelled `\normalshape`; 0.8.0 every url as spelled.
+%          Opening every protected command: "http://z.org" for S, no address for T and U
+% status:  RED (MAIN1826) -> GREEN (TEXTCOLORPROTECTED)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<bib-url href="https://a.org/tc">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/cb">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/b_c">Link</bib-url>`
+% row:     count 1 `<bib-url href="\textcolorbluesee https://a.org/words">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/fb">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/ns">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/two">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/lab">Link</bib-url>`
+% row:     count 1 `<bib-url href="https://a.org/self">Link</bib-url>`
+% row:     count 1 `id="10.1000/tc" scheme="doi"`
+% row:     count 1 `id="10.1000/cb" scheme="doi"`
+% row:     count 1 `id="10.1000/fb" scheme="doi"`
+% row:     count 1 `id="10.1000/ns" scheme="doi"`
+% row:     count 1 `id="10.1000/nd" scheme="doi"`
+\documentclass{amsart}
+\usepackage{url,xcolor,amsrefs}
+\NewDocumentCommand\nd{m}{\textcolor{blue}{#1}}
+\protected\def\two#1{#1 (see \url{http://z.org})}
+\protected\def\lab#1{URL: \texttt{#1}}
+\protected\def\self#1{\self{#1}}
+\begin{document}
+\begin{bibdiv}\begin{biblist}
+\bib{A}{webpage}{title={Colour}, url={\textcolor{blue}{https://a.org/tc}}}
+\bib{B}{webpage}{title={Box}, url={\colorbox{yellow}{https://a.org/cb}}}
+\bib{C}{webpage}{title={Url}, url={\textcolor[rgb]{0,0,1}{\url{https://a.org/b_c}}}}
+\bib{D}{webpage}{title={Words}, url={\textcolor{blue}{see} https://a.org/words}}
+\bib{E}{webpage}{title={Frame}, url={\fcolorbox{red}[rgb]{1,1,0}{https://a.org/fb}}}
+\bib{F}{webpage}{title={Shape}, url={\normalshape https://a.org/ns}}
+\bib{S}{webpage}{title={Two links}, url={\two{https://a.org/two}}}
+\bib{T}{webpage}{title={Label}, url={\lab{https://a.org/lab}}}
+\bib{U}{webpage}{title={Itself}, url={\self{https://a.org/self}}}
+\bib{G}{article}{title={Colour}, doi={\textcolor[rgb]{0,0,1}{10.1000/tc}}}
+\bib{H}{article}{title={Box}, doi={\colorbox{yellow}{10.1000/cb}}}
+\bib{I}{article}{title={Frame}, doi={\fcolorbox[rgb]{1,0,0}{1,1,0}{10.1000/fb}}}
+\bib{J}{article}{title={Shape}, doi={\normalshape 10.1000/ns}}
+\bib{K}{article}{title={Document command}, doi={\nd{10.1000/nd}}}
+\end{biblist}\end{bibdiv}
+\end{document}

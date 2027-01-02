@@ -636,7 +636,7 @@ LoadDefinitions!({
   // \colorbox[model]{spec}{text}; color.sty:163-164 `\color@b@x` opens with
   // `\leavevmode`, so the box starts the paragraph (Perl color.sty.ltxml:105 is the
   // bare `\hbox`, which does not, and the space after it was dropped; arXiv
-  // 2605.21713 appendix_a.tex:186). `\protect` for an `\if` (`gullet::conditional_opens`): TeX's reads `\unhbox` there.
+  // 2605.21713 appendix_a.tex:186). `\protect` for an `\if` (`gullet::is_protected_behind_protect`): TeX's reads `\unhbox` there.
   DefMacro!(
     "\\colorbox[]{}{}",
     "\\protect\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}",

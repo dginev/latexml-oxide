@@ -162,7 +162,6 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
   let read = reading_from_mouth(Mouth::default(), || {
     unread(tokens);
     let mut read = Reading::default();
-    let mut opened = HashMap::default();
     let (mut verb, mut closed) = (false, false);
     // the open groups, and those the text began in
     let (mut depth, mut start) = (0i32, 0i32);
@@ -174,8 +173,9 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
         closed |= begun && depth < start;
         continue;
       }
-      let printed = match (token.get_catcode(), command_name(&token)) {
-        (Catcode::CS, Some(name)) if reads_an_address(&name) => {
+      let name = token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string));
+      let printed = match (token.get_catcode(), name) {
+        (Catcode::CS, Some(name)) if VERBATIM_ARG_COMMANDS.contains(&name.as_str()) => {
           read.address = read_address()?;
           break;
         },
@@ -188,11 +188,7 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
             printed_by_symbol(&name)?
           } else if let Some(printed) = printed_by(&token)? {
             Some(printed)
-          } else if prints_nothing(&token)? {
-            continue;
-          } else if opens_without_end(&token, &mut opened) {
-            None
-          } else if expand_unexecuted(token)? {
+          } else if prints_nothing(&token)? || expand_unexecuted(token)? {
             continue;
           } else if token.reads_next_unexpanded() {
             skip_assigned_name(&token)?;
@@ -230,25 +226,12 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
   read
 }
 
-/// The name of a control sequence, without its backslash.
-fn command_name(token: &Token) -> Option<String> {
-  token.with_cs_name(|cs| cs.strip_prefix('\\').map(str::to_string))
-}
-
-/// Whether the command `name` reads an address as its argument.
-fn reads_an_address(name: &str) -> bool { VERBATIM_ARG_COMMANDS.contains(&name) }
-
-/// Whether [`printed_by_symbol`] knows the print of the control symbol `name`, which reads nothing after it.
-fn is_printed_symbol(name: &str) -> bool {
-  matches!(name, "_" | "#" | "%" | "&" | "$" | "{" | "}" | "-" | "/")
-}
-
 /// The text of a control symbol: an escaped character, a tilde or circumflex on nothing, a permission to break the line.
 /// None of them is expanded: the kernel's robust `\-` calls itself where `\protect` is not LaTeX's own.
 fn printed_by_symbol(symbol: &str) -> Result<Option<String>> {
   Ok(match symbol {
+    "_" | "#" | "%" | "&" | "$" | "{" | "}" => Some(symbol.to_string()),
     "-" | "/" => Some(String::new()),
-    _ if is_printed_symbol(symbol) => Some(symbol.to_string()),
     "~" | "^" => {
       let under = read_arg(ExpansionLevel::Off)?.to_string();
       under.trim().is_empty().then(|| symbol.to_string())
@@ -276,24 +259,19 @@ fn printed_by(token: &Token) -> Result<Option<String>> {
         .map(|code| char::from(code).to_string()),
     );
   }
-  Ok(text_symbol(token))
-}
-
-/// The text of a text symbol (`\textunderscore`).
-fn text_symbol(token: &Token) -> Option<String> {
-  with_meaning(token, |meaning| match meaning {
+  Ok(with_meaning(token, |meaning| match meaning {
     Some(Stored::Primitive(symbol)) => match symbol.replacement {
       Some(PrimitiveBody::String(text)) => Some(with(text, str::to_string)),
       _ => None,
     },
     _ => None,
-  })
+  }))
 }
 
-/// The number of operands of a `token` that prints nothing and may have an optional one first, `None` for any other.
-fn operands_without_print(token: &Token) -> Option<usize> {
+/// Whether `token` prints nothing, its operands read: a permission to break the line, a colour, a font or a size.
+fn prints_nothing(token: &Token) -> Result<bool> {
   let is = |name: &str| token.defined_as(&T_CS!(name));
-  Some(if is("\\usefont") {
+  let operands = if is("\\usefont") {
     4
   } else if is("\\fontsize") {
     2
@@ -309,17 +287,10 @@ fn operands_without_print(token: &Token) -> Option<usize> {
   } else if is("\\allowbreak") || is("\\linebreak") || is("\\nolinebreak") {
     0
   } else {
-    return None;
-  })
-}
-
-/// Whether `token` prints nothing, its operands read: a permission to break the line, a colour, a font or a size.
-fn prints_nothing(token: &Token) -> Result<bool> {
-  let Some(operands) = operands_without_print(token) else {
     return Ok(layout(token));
   };
   read_optional(None)?;
-  if token.defined_as(&T_CS!("\\fcolorbox")) {
+  if is("\\fcolorbox") {
     // (the frame's colour, then the ground's with a model of its own: xcolor.sty:822)
     read_arg(ExpansionLevel::Off)?;
     read_optional(None)?;
@@ -336,73 +307,18 @@ fn group_step(token: &Token) -> i32 {
   i32::from(is("\\bgroup") || is("\\begingroup")) - i32::from(is("\\egroup") || is("\\endgroup"))
 }
 
-/// How often [`read_markup`] opens one name. A command that names itself without end is then one of unknown print (an
-/// assignment passed over may be what ends it), before the gullet's own limit on repeats
-/// ([`cycle_guard::REPEAT`](latexml_core::cycle_guard::REPEAT)) is a Fatal.
-const MAX_OPENINGS: usize = 50;
-
-fn opens_without_end(token: &Token, opened: &mut HashMap<SymStr, usize>) -> bool {
-  let times = opened.entry(token.text).or_default();
-  *times += 1;
-  *times > MAX_OPENINGS
-}
-
-/// [`expand_once`] of a token [`read_markup`] read, a protected command only where it does nothing but expand to text
-/// ([`only_expands`]). Any other stays closed, and the reading goes on in its arguments: nothing here is executed, and a
-/// case changer's assignments, passed over, left neither the DOI nor the bibliography.
+/// [`expand_once_partial`] of a token [`read_markup`] read. A command with an optional argument waits under its `\protect`
+/// (LaTeX's `\@protected@testopt`); an author's own around an address is wanted open, and is expanded as if typeset. So is
+/// `\textcolor` ([`is_protected_behind_protect`]); any other protected command stays closed.
 fn expand_unexecuted(token: Token) -> Result<bool> {
-  let stays_closed = lookup_definition(&token)?
-    .is_some_and(|command| command.is_protected() && !only_expands(&token, &mut Vec::new()));
-  if stays_closed {
-    Ok(false)
-  } else {
-    expand_once(token)
+  if expand_once_if(token, is_protected_behind_protect)? {
+    return Ok(true);
   }
-}
-
-/// Whether all that `token` may expand to, its macros opened each once (`seen`), is text whose print [`read_markup`] knows,
-/// in boxes, colours and fonts, with each argument in it: no assignment, no register, no code of ours. Nothing is expanded.
-fn only_expands(token: &Token, seen: &mut Vec<Token>) -> bool {
-  if token.defined_as(&T_MATH!()) {
-    return false;
-  }
-  if !token.is_active_or_cs() || seen.contains(token) {
-    return true;
-  }
-  seen.push(*token);
-  // (`\expandafter\egroup\fi` ends each `\textbf`)
-  if command_name(token).is_some_and(|name| reads_an_address(&name) || is_printed_symbol(&name))
-    || layout(token)
-    || group_step(token) != 0
-    || operands_without_print(token).is_some()
-    || token.defined_as(&T_CS!("\\expandafter"))
-  {
-    return true;
-  }
-  let Ok(Some(command)) = lookup_definition(token) else {
-    return false;
-  };
-  if command.get_conditional_type().is_some() {
-    return true;
-  }
-  if command.is_expandable() {
-    return match command.get_expansion() {
-      Some(ExpansionBody::Tokens(body)) => {
-        let pieces = body.substitution_plan();
-        (1..=command.get_num_args()).all(|n| pieces.contains(&BodyPiece::Parameter(n)))
-          && body.unlist_ref().iter().all(|t| only_expands(t, seen))
-      },
-      Some(ExpansionBody::Closure(_)) => false,
-      // (an empty body: `\protect` here)
-      None => command.get_num_args() == 0,
-    };
-  }
-  // (a font command or a box: what it prints is its argument)
-  command.declared_font().is_some()
-    || command
-      .declared_mode()
-      .is_some_and(|declared| declared.mode == Some(pin!("restricted_horizontal")))
-    || text_symbol(token).is_some()
+  let protect = T_CS!("\\protect");
+  let_i(&protect, &T_CS!("\\@typeset@protect"), None);
+  let expanded = expand_once_partial(token);
+  let_i(&protect, &T_CS!("\\@empty"), None);
+  expanded
 }
 
 /// Reads the operands of an assignment `token` makes as TeX reads them, unexpanded (tex.web §1215, §1218, §1221): what a

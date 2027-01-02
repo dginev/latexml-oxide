@@ -853,8 +853,9 @@ pub fn token_progress() -> u64 { gullet!().progress }
 const POSITION_MOUTHS: usize = 2 * (MAX_IN_OPEN + 1);
 
 /// Where the input stands, for the stomach's box-cycle guard: the line and column of the last token read from each open
-/// Mouth, folded (positions alone, of a bounded depth: a loop that opens or nests Mouths reads the same each turn, a file
-/// read by each line of another does not; OD #1648), and how many tokens the same Mouths hold read and not yet used.
+/// Mouth, folded. Positions only, and of a bounded depth, so a loop that opens a new Mouth each turn, or nests them,
+/// reads the same each turn; the outer Mouths tell a file read by each line of another apart (OD #1648). With it, how
+/// many tokens the same Mouths hold read and not yet used: an argument is digested through a Mouth of its own.
 pub fn read_position() -> (u64, usize) {
   let g = gullet!();
   g.runtime
@@ -2646,15 +2647,13 @@ fn expands_now(defn: &std::rc::Rc<dyn Definition>, fully_expand: bool) -> bool {
     && !scan_stops_at_futurelet_peek(defn)
 }
 
-/// Does an `\if` open this protected macro, as TeX's `get_x_token` does (tex.web §506)? One of TeX's own text, yes. The body
-/// of one of LaTeXML's own is not TeX's: it opens where it begins with `\protect` (`\textcolor`, color.sty:104) and else stays
-/// closed, as in Perl. So does a command that waits in `\@protected@testopt` ([`optional_arg_protected`]).
-fn conditional_opens(defn: &std::rc::Rc<dyn Definition>) -> bool {
-  use super::definition::origin::DefinitionOrigin::{Document, File, Format, LatexDump};
+/// Is `defn` a protected macro whose body begins with `\protect`, as `\textcolor`'s does (color.sty:104)? The operand of a test
+/// (`\if`, `\ifcat`, a relation) and the reader of a bibliography address open it, and no other protected macro; TeX's test
+/// opens them all (tex.web §506, KPE 1780, row PROTECTEDIF).
+pub fn is_protected_behind_protect(defn: &std::rc::Rc<dyn Definition>) -> bool {
   defn.is_protected()
-    && (matches!(defn.get_origin(), LatexDump | Format | File | Document)
-      || matches!(defn.get_expansion(), Some(super::definition::ExpansionBody::Tokens(body))
-        if body.unlist_ref().first().is_some_and(|first| first.spelled_as(&T_CS!("\\protect")))))
+    && matches!(defn.get_expansion(), Some(super::definition::ExpansionBody::Tokens(body))
+      if body.unlist_ref().first().is_some_and(|first| first.spelled_as(&T_CS!("\\protect"))))
 }
 
 /// A place in the input ([`input_mark`]): how many mouths enclose it, the current mouth's read position, its
@@ -2926,14 +2925,14 @@ fn invoke_expansion(token: Token, defn: &std::rc::Rc<dyn Definition>) -> Result<
 /// whether it did. A reader that must look at every token an expansion yields
 /// before expanding it further (the case changer's l3text checks) steps with
 /// this; a token it leaves alone is still the caller's to handle (unread it
-/// for `read_x_token` to return, stub or resolve). A protected macro stays closed, as in an `\edef` and at a cell's head
-/// (pdftex.web `get_x_or_protected`); a reader of ours that opens a command to see its text takes [`expand_once`].
-pub fn expand_once_partial(token: Token) -> Result<bool> { expand_one_level(token, false) }
+/// for `read_x_token` to return, stub or resolve).
+pub fn expand_once_partial(token: Token) -> Result<bool> { expand_once_if(token, |_| false) }
 
-/// TeX's `expand` (tex.web §366), what `\expandafter` does: `token` expanded ONE level, be it protected or not.
-pub fn expand_once(token: Token) -> Result<bool> { expand_one_level(token, true) }
-
-fn expand_one_level(token: Token, fully_expand: bool) -> Result<bool> {
+/// [`expand_once_partial`], a macro that `opens` accepts expanded also where it is protected.
+pub fn expand_once_if(
+  token: Token,
+  opens: fn(&std::rc::Rc<dyn Definition>) -> bool,
+) -> Result<bool> {
   let _depth_guard = ExpandDepthGuard::enter()?;
   let defn = with_meaning(&token, |defn_opt| match defn_opt {
     Some(Stored::Token(_)) | Some(Stored::None) | None => None,
@@ -2943,7 +2942,7 @@ fn expand_one_level(token: Token, fully_expand: bool) -> Result<bool> {
   let defn =
     defn.or_else(|| conditional_of(&token).map(|defn| defn as std::rc::Rc<dyn Definition>));
   match defn {
-    Some(defn) if expands_now(&defn, fully_expand) => {
+    Some(defn) if expands_now(&defn, opens(&defn)) => {
       invoke_expansion(token, &defn)?;
       Ok(true)
     },
@@ -2990,7 +2989,7 @@ pub fn read_x_token_cell_head_stopping_at(stop: impl Fn(&Token) -> bool) -> Resu
 /// even protected defns ("for execution"). Unlike `read_balanced`, does NOT
 /// defer `\the` & friends; `\noexpand`'d tokens act like `\relax`. For `\if`/
 /// `\ifx` arguments pass `for_conditional=true` (handles `\noexpand` and CS
-/// `\let` to tokens specially), and `fully_expand` for `\if` and `\ifcat` (`conditional_opens`).
+/// `\let` to tokens specially).
 pub fn read_x_token(
   toplevel_opt: Option<bool>,
   for_conditional: bool,
@@ -3053,10 +3052,8 @@ pub fn read_x_token(
         Some(Stored::None) | None => Outcome::Undefined,
         Some(other) => match other.to_definition() {
           Some(defn) => {
-            if expands_now(
-              &defn,
-              fully_expand && (!for_conditional || conditional_opens(&defn)),
-            ) {
+            let opens = fully_expand || (for_conditional && is_protected_behind_protect(&defn));
+            if expands_now(&defn, opens) {
               Outcome::Invoke(defn)
             } else {
               Outcome::NonExpandable
