@@ -1,0 +1,51 @@
+% witness: none (synthetic)
+% oracle:  pdflatex (TL 2025) 0 `!`; tex.web 1139 inserts `\everymath` at each `$`, also of a box or a cell inside a formula
+%          (bb-bi) or a display (bj), not for `\ensuremath` in a formula (bk) or a part of `\mathchoice` (bl)
+% engines: 0.8.0, MAIN1823 as TeX
+% expect:  the counts of pdflatex
+% status:  CONTROL of `class-bindings/mnras_farcs_under_everymath`: a box begins math anew, so its mode does change
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `ba=1;`
+% row:     has `bb=2;`
+% row:     has `bc=2;`
+% row:     has `bd=2;`
+% row:     has `be=2;`
+% row:     has `bf=3;`
+% row:     has `bg=2;`
+% row:     has `bh=2;`
+% row:     has `bi=2;`
+% row:     has `bj=1;`
+% row:     has `bk=1;`
+% row:     has `bl=1;`
+\documentclass{article}
+\newcount\M
+\everymath\expandafter{\the\everymath\global\advance\M1 }
+\newcommand\s[1]{\par #1=\number\M;\global\M0 }
+\begin{document}
+$a$\s{ba}
+
+$a\mbox{$b$}$\s{bb}
+
+$a\hbox{\hbox{$b$}}$\s{bc}
+
+$a\vcenter{\hbox{$b$}}$\s{bd}
+
+$a\vcenter{\halign{$#$\cr b\cr}}$\s{be}
+
+$\mathrel{\ooalign{$a$\cr$b$\cr}}$\s{bf}
+
+$a\parbox{2cm}{$b$}$\s{bg}
+
+$a\begin{minipage}{2cm}$b$\end{minipage}$\s{bh}
+
+$a\fbox{$b$}$\s{bi}
+
+\[a\mbox{$b$}\]\s{bj}
+
+$\ensuremath{a}$\s{bk}
+
+$a\mathchoice{b}{b}{b}{b}$\s{bl}
+
+\end{document}

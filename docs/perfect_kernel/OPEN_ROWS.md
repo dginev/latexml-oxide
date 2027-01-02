@@ -9,17 +9,15 @@ here is open unless its status says otherwise; when a row closes, delete it here
 - **AMS-TeX papers read through their own amams.sty: the errors left are our emulation's** (RUST-ONLY, opened 78i r2;
   Perl never reads the style, KPE #1051; `tex` converts math9906120 clean). Since 78i (OD #825) the Annals style is
   read raw and the papers have their content (the 78i bullet's word counts); what errs is our AMS-TeX
-  display emulation under the style's own machinery. math9906120: 102 Errors and Fatal:TooManyErrors from
-  JohanssonArchive.tex:250 on — 43 "Use \Bbb only in math" and 43 "Script ^/_ can only appear in math mode", after
-  the `\@@multline`/`\tag` errors at :250 where amams's `\everydisplay{\lookforbreak}` (amams.sty:585-590: the
-  display read to its closing `$$` as a macro argument, split at `\splitmath`) meets amstex's `\multline`.
+  display emulation under the style's own machinery. math9906120 and math0409607: 0 Errors, whole (AMS-TeX alignments,
+  pull request 1827, and the style's `\everydisplay{\lookforbreak}`, amams.sty:585-590, run once, EVERYDISPLAY).
   math9806089: 9 (no longer Fatal) — from amams's `\split` (lines 3979, 4444) over amstex.tex internals the AmSTeX
   pool does not have (`\ifinany@`, `\next`, `\@end@split`, two stray `&`); boxedeps.tex's 4 went with its binding
   (BOXEDEPS). math0101270: 8 — `\scriptsize` undefined from our amsmath binding's
   `\smallmatrix` (`style=\scriptsize`, amsmath_sty.rs:560; Zagier.tex:811, plain has no `\scriptsize`) and 7
   "Missing sub/superscript argument" in expanded strings (not root-caused). math0402285: 0 (78i r2: the kernel tests
   with `\lx@ifdefined`, which amams.sty:1099's three-argument `\ifdefined` cannot reach). Fix shape: amstex.tex's
-  display layer (`\multline`, `\split`, `\ifinany@`) as tex.web reads it under a document `\everydisplay`.
+  display layer (`\split`, `\ifinany@`) as tex.web reads it under a document `\everydisplay`.
 - **jmlrbook's chapters get jmlr's article Warning** (72b review r2 finding 8): jmlrbook.cls:277-279 redefines
   `\LoadClass` so combine's inner class is jmlr, then `\jmlrbookcommands` (jmlr.cls:950-959) switches `\chapter` to
   `\bookchapter`: a jmlrbook chapter is legitimate. jmlr_cls.rs answers the class and its `\chapter` is always the
@@ -323,7 +321,11 @@ archive/PERFECT_KERNEL_2026-11-13.md → Scope; a witness whose oracle is unclea
   §1145) at every one; the bindings build the display without it (amsmath_sty.rs:443, the `\if@display` note), while
   `\[…\]` and `{equation}` run it (tex_math.rs `begin_mode`). cs839.sty:23-30 resets its `\labelrel` counter `relctr` in
   `\everydisplay`, so in amsmath displays the relation labels keep counting ("r1 r2 r3" for pdflatex's "r1 r1 r1"; Perl
-  the same). RED `ams-internals/amsmath_display_runs_everydisplay`.
+  the same). RED `ams-internals/amsmath_display_runs_everydisplay`. Trap: prbplug.sty:414 sets its list's reader to
+  `\relax` before the `$$` of its own `\eqnarray`, so a list run in our `{eqnarray}` would read on past it in cond-mat0309095,
+  cond-mat0204625, cond-mat0206033, cond-mat0208105 and cond-mat9801073. None runs either in cases' `{numcases}`,
+  subeqnarray's `{subeqnarray}` and an own `{equation}` begun by `{eqnarray}` (pdflatex 1 each); empheq's displays run 1
+  of pdflatex's 3.
 
 - **`\halign` never inserts `\everycr`** (SHARED, kernel; found by 78a; **FIXED 78b**, KNOWN_PERL_ERRORS #1019):
   tex.web §774/§799 insert `\everycr` after the preamble's `\cr` and after every row's; tex_tables.rs `insert_everycr` does

@@ -1,0 +1,95 @@
+% witness: cond-mat0309095 (prbplug.sty:372-401, its own `\equation` and `\[`)
+% oracle:  pdflatex (TL 2025) 0 `!`; `{displaymath}` is `\[` (latex.ltx:15734); a saved `\oldeq` is LaTeX's `\equation`
+% engines: 0.8.0, MAIN1823: 1 more wherever the paper's own code with one `$` begins the display
+% expect:  the counts of pdflatex: pa-pf LaTeX's own; oa-ol an own `\equation` (oc, od its saved copy, oj a `$$` nested in
+%          it, ol displays after it); ba-bi an own `\[` or `\displaymath`; gc LaTeX's again after the group
+% status:  RED (MAIN1823: oa, og, oi, oj, ol, ba, bb, bd, be, bf, bi) -> GREEN (EVERYDISPLAY)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `pa=1;`
+% row:     has `pb=1;`
+% row:     has `pc=1;`
+% row:     has `pd=1;`
+% row:     has `pe=1;`
+% row:     has `pf=1;`
+% row:     has `oa=0;`
+% row:     has `ob=1;`
+% row:     has `oc=1;`
+% row:     has `od=1;`
+% row:     has `oe=1;`
+% row:     has `of=1;`
+% row:     has `og=0;`
+% row:     has `oh=1;`
+% row:     has `oi=0;`
+% row:     has `oj=1;`
+% row:     has `ol=2;`
+% row:     has `ba=0;`
+% row:     has `bb=0;`
+% row:     has `bd=0;`
+% row:     has `be=0;`
+% row:     has `bf=0;`
+% row:     has `bg=1;`
+% row:     has `bh=1;`
+% row:     has `bi=0;`
+% row:     has `gc=1;`
+\documentclass{article}
+\newcount\D
+\everydisplay\expandafter{\the\everydisplay\global\advance\D1 }
+\newcommand\s[1]{\par #1=\number\D;\global\D0 }
+\makeatletter
+\begin{document}
+\let\oldeq\equation\let\endoldeq\endequation\let\olddm\displaymath\let\endolddm\enddisplaymath
+{\begin{equation}a\end{equation}\s{pa}}
+
+{\equation a\endequation\s{pb}}
+
+{\begin{displaymath}a\end{displaymath}\s{pc}}
+
+{\displaymath a\enddisplaymath\s{pd}}
+
+{\[a\]\s{pe}}
+
+{$$a$$\s{pf}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}\begin{equation}a\end{equation}\s{oa}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}\let\equation\oldeq\let\endequation\endoldeq \begin{equation}a\end{equation}\s{ob}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}\begin{oldeq}a\end{oldeq}\s{oc}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}\oldeq a\endoldeq\s{od}}
+
+{\def\equation{\small\oldeq}\def\endequation{\endoldeq}\begin{equation}a\end{equation}\s{oe}}
+
+{\def\equation{$$\refstepcounter{equation}}\def\endequation{\eqno\hbox{\@eqnnum}$$}\begin{equation}a\end{equation}\s{of}}
+
+{\renewenvironment{equation}{\trivlist\item[]\refstepcounter{equation}$\displaystyle}{$\endtrivlist}\begin{equation}a\end{equation}\s{og}}
+
+{\renewenvironment{equation}{\refstepcounter{equation}$$}{\eqno\hbox{\@eqnnum}$$}\begin{equation}a\end{equation}\s{oh}}
+
+{\DeclareRobustCommand\equation{\trivlist\item[]\refstepcounter{equation}$\displaystyle}\def\endequation{$\endtrivlist}\begin{equation}a\end{equation}\s{oi}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}\begin{equation}\vcenter{\hsize100pt $$c$$}\end{equation}\s{oj}}
+
+{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}\begin{equation}a\end{equation}$$b$$\begin{displaymath}c\end{displaymath}\s{ol}}
+
+{\def\[{\trivlist\item[]$\displaystyle}\def\]{$\endtrivlist}\begin{displaymath}a\end{displaymath}\s{ba}}
+
+{\def\[{\trivlist\item[]$\displaystyle}\def\]{$\endtrivlist}\displaymath a\enddisplaymath\s{bb}}
+
+{\def\[{\trivlist\item[]$\displaystyle}\def\]{$\endtrivlist}\begin{olddm}a\end{olddm}\s{bd}}
+
+{\DeclareRobustCommand\[{\trivlist\item[]$\displaystyle}\DeclareRobustCommand\]{$\endtrivlist}\begin{displaymath}a\end{displaymath}\s{be}}
+
+{\renewcommand\[{\trivlist\item[]$\displaystyle}\renewcommand\]{$\endtrivlist}\begin{displaymath}a\end{displaymath}\s{bf}}
+
+{\def\[{$$}\def\]{$$}\begin{displaymath}a\end{displaymath}\s{bg}}
+
+{\DeclareRobustCommand\[{$$}\DeclareRobustCommand\]{$$}\begin{displaymath}a\end{displaymath}\s{bh}}
+
+{\def\displaymath{\trivlist\item[]$\displaystyle}\def\enddisplaymath{$\endtrivlist}\begin{displaymath}a\end{displaymath}\s{bi}}
+
+{{\def\equation{\refstepcounter{equation}\trivlist\item[]$\displaystyle}\def\endequation{$\endtrivlist}}\begin{equation}a\end{equation}\s{gc}}
+
+\end{document}

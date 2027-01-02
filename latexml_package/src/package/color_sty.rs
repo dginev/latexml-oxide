@@ -625,19 +625,22 @@ LoadDefinitions!({
   // \textcolor[model]{spec}{text}; color.sty:104 `\@textcolor` is
   // `\protect\leavevmode{\color#1{#2}#3}`: the paragraph starts before the colour
   // group, so `\everypar` material stays uncoloured and a leading `\hbox` is in
-  // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`).
+  // horizontal mode (Perl color.sty.ltxml has no `\leavevmode`). `\protected` (:103, :157; xcolor.sty:809, :820): the
+  // look at a cell's head stops there (pdftex.web:23645 `get_x_or_protected`), so a `&` ends the cell (2605.02247).
   DefMacro!(
     "\\textcolor[]{}{}",
-    "\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}"
+    "\\protect\\leavevmode{\\ifx.#1.\\color{#2}\\else\\color[#1]{#2}\\fi#3}",
+    protected => true
   );
 
   // \colorbox[model]{spec}{text}; color.sty:163-164 `\color@b@x` opens with
   // `\leavevmode`, so the box starts the paragraph (Perl color.sty.ltxml:105 is the
   // bare `\hbox`, which does not, and the space after it was dropped; arXiv
-  // 2605.21713 appendix_a.tex:186).
+  // 2605.21713 appendix_a.tex:186). `\protect` for an `\if` (`gullet::is_protected_behind_protect`): TeX's reads `\unhbox` there.
   DefMacro!(
     "\\colorbox[]{}{}",
-    "\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}"
+    "\\protect\\leavevmode\\hbox{\\ifx.#1.\\pagecolor{#2}\\else\\pagecolor[#1]{#2}\\fi#3}",
+    protected => true
   );
   // color.sty:158 (xcolor.sty:821) `\color@box{[model]}{spec}`, the internal realboxes' `\Colorbox` calls
   // (realboxes.sty:268-270; witness 2411.07667): the user-level `\colorbox` it stands for.
