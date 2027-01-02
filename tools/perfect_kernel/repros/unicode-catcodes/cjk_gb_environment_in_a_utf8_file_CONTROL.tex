@@ -1,0 +1,10 @@
+% control: a UTF-8 file that declares GB keeps its characters: the bytes stay bytes and are joined where they spell UTF-8.
+% oracle: pdflatex prints other characters and errs; ours is the reader's text, as in 0.8.0
+% row: errors 0
+% row: warnings 0
+% row: has `<p>A 中文 (李四) 王 K B été K.</p>`
+\documentclass{article}
+\usepackage{CJK}
+\begin{document}
+A \begin{CJK}{GB}{gbsn}中文 (李四) 王 K\end{CJK} B été K.
+\end{document}

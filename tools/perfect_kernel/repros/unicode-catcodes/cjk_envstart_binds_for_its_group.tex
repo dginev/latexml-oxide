@@ -1,0 +1,17 @@
+% mechanism: an environment built on `\CJK@envStart` (CJKspace.sty:39-42, ctex-engine-pdftex.def:201-206) reads the bytes as `{CJK}`
+%            does, and what it binds ends with its group: the record that the document is 8-bit was lost with the first one, so
+%            the next `{CJK}{UTF8}` read the bytes of `中` as latin9 letters.
+% oracle: pdflatex, 0 `!`: "1 (马) 李马 2 (中) 3 (中) 4 été K"
+% row: errors 0
+% row: warnings 0
+% row: has `<p>1 (Âí) ÀîÂí 2 (中) 3 (中) 4 été K.</p>`
+\documentclass{article}
+\usepackage[encapsulated]{CJK}
+\usepackage[latin9]{inputenc}
+\makeatletter
+\newenvironment{gbtext}{\CJKspace\CJK@envStart{}{GB}{gbsn}}{\CJK@envEnd}
+\newenvironment{utftext}{\CJKspace\CJK@envStart{}{UTF8}{gbsn}}{\CJK@envEnd}
+\makeatother
+\begin{document}
+1 \begin{gbtext}({��}) ����\end{gbtext} 2 \begin{utftext}(中)\end{utftext} 3 \begin{CJK}{UTF8}{gbsn}(中)\end{CJK} 4 {�}t� K.
+\end{document}

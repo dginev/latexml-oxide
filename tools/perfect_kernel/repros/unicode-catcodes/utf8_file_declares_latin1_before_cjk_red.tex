@@ -1,0 +1,12 @@
+% shape: a UTF-8 file that declares latin1 before CJK: each byte is a Latin-1 letter, so "É" and "œ" err (their second byte
+%        is undefined), as in pdflatex, which prints "BialkÃ©, Ã, Åuvre" with 2 `!`. Without CJK, or with CJK first, a line
+%        that is UTF-8 is read as UTF-8. No paper of 315.
+% expect: "Bialké, É, œuvre", 0 errors
+% status: 2 errors, as with CJK loaded first (row CJKU8LATIN1); no guard rows
+\documentclass{article}
+\usepackage[T1]{fontenc}
+\usepackage[latin1]{inputenc}
+\usepackage{CJK}
+\begin{document}
+Bialké, É, œuvre, été K.
+\end{document}

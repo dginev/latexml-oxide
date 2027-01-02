@@ -66,17 +66,76 @@ fn cjk_lead_octets(lead: u8, args: &[ArgWrap]) -> Tokens {
   }
 }
 
-/// CJK.sty:1049-1055 `\CJK@envStart`: a `{CJK}` in UTF-8, or with no encoding given yet, reads the bytes itself, whatever
-/// encoding is declared after CJK (`[latin1]{inputenc}`: 1911.09969, 2005.03361); not where UTF-8 readers are in force.
-fn read_utf8_in_environment(encoding: &str) -> Result<()> {
+/// The encodings CJK.enc defines beside UTF-8.
+const LEGACY_ENCODINGS: [&str; 21] = [
+  "Bg5", "HK", "Bg5+", "GB", "GBt", "GBK", "JIS", "JIS2", "SJIS", "KS", "CNS1", "CNS2", "CNS3",
+  "CNS4", "CNS5", "CNS6", "CNS7", "CEFX", "CEFY", "EUC-JP", "EUC-TW",
+];
+
+fn is_utf8(encoding: &str) -> bool { encoding.is_empty() || encoding.eq_ignore_ascii_case("utf8") }
+
+/// CJK.sty:1049-1055 `\CJK@envStart`: a `{CJK}` reads the bytes in its own encoding, whatever the document declared. In
+/// UTF-8, or with no encoding given yet, by our readers (`[latin1]{inputenc}`: 1911.09969, 2005.03361), unless UTF-8
+/// readers are in force; in GB, Big5, … as text. One CJK does not know selects nothing (`\CJKenc`, CJK.sty:421-436).
+fn read_bytes_in_environment(encoding: &str) -> Result<()> {
   let encoding = encoding.trim();
-  if lookup_bool("PDFTEX_BYTE_MOUTH")
-    && lookup_bool("EIGHT_BIT_INPUT")
-    && (encoding.is_empty() || encoding.eq_ignore_ascii_case("utf8"))
-  {
-    bind_cjk_utf8_octets(Scope::Local)?;
+  if !lookup_bool("PDFTEX_BYTE_MOUTH") {
+    return Ok(());
+  }
+  // (CJK.sty:1060: `\CJKenc` selects an encoding from here on, :434)
+  assign_value("CJK_ENVIRONMENT", true, Some(Scope::Local));
+  if is_utf8(encoding) {
+    if lookup_bool("EIGHT_BIT_INPUT") {
+      bind_cjk_utf8_octets()?;
+    }
+  } else if is_defined_token(&T_CS!(s!("\\CJK@{encoding}@fontenc"))) {
+    bind_bytes_as_text()?;
   }
   Ok(())
+}
+
+/// Each byte 0x80..0xFE is its own character, for the group: the meanings change, not the catcodes, as a title, an
+/// author or a macro read before `\begin{CJK}` holds the bytes as tokens already (1205.1808, 1406.4477, 1607.00157).
+fn bind_bytes_as_text() -> Result<()> {
+  assign_value("EIGHT_BIT_INPUT", true, Some(Scope::Local));
+  for code in 0x80..=0xFEu8 {
+    let ch = code as char;
+    DefMacro!(T_ACTIVE!(ch), None, sub[_args] { letter_of_byte(code) },
+      scope => Some(Scope::Local), protected => true);
+  }
+  Ok(())
+}
+
+/// A byte as a character: itself, and nothing behind it is taken but the bytes that spell a UTF-8 character with it (a
+/// UTF-8 file that declares GB). The page builder joins such a run anyway (`mouth::decode_byte_mouth_runs`); joined here,
+/// a name reads alike on the page and in the frontmatter checks (1607.00157, 1607.07940, 1002.2039).
+fn letter_of_byte(lead: u8) -> Result<Tokens> {
+  let wanted = match lead {
+    0xC2..=0xDF => 1,
+    0xE0..=0xEF => 2,
+    0xF0..=0xF4 => 3,
+    _ => 0,
+  };
+  let (mut bytes, mut taken) = (vec![lead], Vec::new());
+  while taken.len() < wanted {
+    let byte = peek_token()?
+      .filter(|t| t.code != Catcode::CS)
+      .and_then(|t| u8::try_from(t.get_charcode()).ok())
+      .filter(|b| matches!(b, 0x80..=0xBF));
+    let Some(byte) = byte else { break };
+    bytes.push(byte);
+    taken.extend(read_token()?);
+  }
+  if let Some(ch) = str::from_utf8(&bytes).ok().and_then(|t| t.chars().next()) {
+    // (in a name, the character itself, as `utf8_octets`)
+    return Ok(if ::latexml_core::gullet::in_csname() {
+      Tokens!(T_OTHER!(ch.to_string()))
+    } else {
+      inputenc_sty::utf8_char_tokens(ch)
+    });
+  }
+  unread(Tokens::new(taken));
+  Ok(Tokens!(T_OTHER!((lead as char).to_string())))
 }
 
 /// The second argument of `\begin{CJK}[fontencoding]{encoding}{family}`.
@@ -87,8 +146,9 @@ fn encoding_of(begin: &Whatsit) -> String {
     .unwrap_or_default()
 }
 
-fn bind_cjk_utf8_octets(catcodes: Scope) -> Result<()> {
-  assign_value("EIGHT_BIT_INPUT", false, Some(catcodes));
+/// For the group: CJK.sty's own `\global` (`\CJK@active`) loses the document's letters after `\end{CJK}`.
+fn bind_cjk_utf8_octets() -> Result<()> {
+  assign_value("EIGHT_BIT_INPUT", false, Some(Scope::Local));
   bind_cjk_lead_byte_handlers()?;
   let cjk_at_at_at = T_CS!("\\CJK@@@");
   if lookup_definition(&cjk_at_at_at)?.is_none() {
@@ -109,7 +169,7 @@ fn bind_cjk_utf8_octets(catcodes: Scope) -> Result<()> {
   // mouth the bytes really arrive, so the meanings below need the catcode.
   if lookup_bool("PDFTEX_BYTE_MOUTH") {
     for code in 0x80..=0xF4u8 {
-      assign_catcode(code as char, Catcode::ACTIVE, Some(catcodes));
+      assign_catcode(code as char, Catcode::ACTIVE, Some(Scope::Local));
     }
   }
 
@@ -194,8 +254,17 @@ fn bind_cjk_utf8_octets(catcodes: Scope) -> Result<()> {
 
 LoadDefinitions!({
   // KERNEL_CAPABILITIES K10: CJK is built on pdfTeX's byte model
-  // (CJK.sty:896-968); run the rest of the document under the byte mouth.
-  inputenc_sty::enable_pdftex_byte_mouth()?;
+  // (CJK.sty:896-968); run the rest of the document under the byte mouth. Loading it changes no byte's meaning (only
+  // `\CJK@envStart` does, CJK.sty:1049): an 8-bit encoding declared before it stays (1907.11459).
+  if lookup_bool("EIGHT_BIT_INPUT") {
+    inputenc_sty::read_input_as_bytes();
+  } else {
+    inputenc_sty::enable_pdftex_byte_mouth()?;
+  }
+  // CJK.enc's `\CJKfontenc{GB}{}`, …: the names `\CJKenc` knows an encoding by (CJK.sty:422).
+  for encoding in LEGACY_ENCODINGS {
+    def_macro(T_CS!(s!("\\CJK@{encoding}@fontenc")), None, Tokens!(), None)?;
+  }
   // CJK.sty:76-84 `\CJK@input` (bxcjkjatype.sty:932 `\CJK@input{UTF8.bdg}`)
   // and the `\CJK@namedef` family it feeds (CJK.sty:925-975; `\CJK@active`
   // = `\relax` for LaTeX, CJK.sty:43): the active-byte meanings the raw
@@ -219,9 +288,9 @@ LoadDefinitions!({
   // 1608.00293's `\depedge`); the encoding is read (KNOWN_PERL_ERRORS 1489). `enter_horizontal` keeps a paragraph it
   // starts open after it (tex.web §1091) but starts it, and `\everypar`, at `\begin` (row CJKEVERYPAR).
   DefEnvironment!("{CJK}[]{}{}", "#body", enter_horizontal => true,
-    after_digest_begin => sub[whatsit] { read_utf8_in_environment(&encoding_of(whatsit))?; });
+    after_digest_begin => sub[whatsit] { read_bytes_in_environment(&encoding_of(whatsit))?; });
   DefEnvironment!("{CJK*}[]{}{}", "#body", enter_horizontal => true,
-    after_digest_begin => sub[whatsit] { read_utf8_in_environment(&encoding_of(whatsit))?; });
+    after_digest_begin => sub[whatsit] { read_bytes_in_environment(&encoding_of(whatsit))?; });
   // CJK.sty `\CJKfamily{fam}` selects the CJK font family — a font switch
   // with no XML meaning. (ar5iv-bindings CJK.sty.ltxml:24 expands it to
   // `#1`, which prints the family NAME as body text: kotex's
@@ -265,21 +334,25 @@ LoadDefinitions!({
   // Unicode codepoints there, and setting catcode ACTIVE would cause accented Latin characters
   // (e.g. U+00E9 'é' in "café") to be intercepted as multi-byte CJK lead bytes.
   DefPrimitive!("\\CJK@loadBinding{}", sub[(binding)] {
-    let b = binding.to_string();
-    if b.trim().is_empty() || b.trim().eq_ignore_ascii_case("utf8") {
-      bind_cjk_utf8_octets(Scope::Global)?;
+    if is_utf8(binding.to_string().trim()) {
+      bind_cjk_utf8_octets()?;
     }
     Ok(Vec::new())
   });
   DefPrimitive!("\\CJK@envStart{}{}{}", sub[(_font, enc, family)] {
-    let enc_str = enc.to_string();
-    if enc_str.trim().is_empty() || enc_str.trim().eq_ignore_ascii_case("utf8") {
-      bind_cjk_utf8_octets(Scope::Global)?;
+    let encoding = enc.to_string();
+    read_bytes_in_environment(&encoding)?;
+    if is_utf8(encoding.trim()) {
+      bind_cjk_utf8_octets()?;
     }
     digest(Tokens!(T_CS!("\\CJKfamily"), family))?;
     Ok(Vec::new())
   });
-  def_macro_noop("\\CJKenc{}")?;
+  DefPrimitive!("\\CJKenc{}", sub[(encoding)] {
+    if lookup_bool("CJK_ENVIRONMENT") {
+      read_bytes_in_environment(&encoding.to_string())?;
+    }
+  });
   def_macro_noop("\\CJKfontenc{}{}")?;
   def_macro_noop("\\CJK@envEnd")?;
   def_macro_noop("\\CJKtilde")?;

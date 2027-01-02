@@ -1,0 +1,13 @@
+% mechanism: `\CJKenc` selects the encoding inside `{CJK}` (CJK.sty:421-436, called by `\CJK@envStart`, :1068), here after an
+%            empty one, and back to UTF-8 after GB.
+% oracle: pdflatex, 0 `!`: "1 (马) 李马 A 2 (马) 中文 B"
+% status: RED on main and in 0.8.0 (the last lead byte takes `\end{C`: "JK" in the text)
+% row: errors 0
+% row: warnings 0
+% row: has `<p>1 (Âí) ÀîÂí A 2 (Âí) 中文 B.</p>`
+\documentclass{article}
+\usepackage{CJK}
+\begin{document}
+1 \begin{CJK}{}{gbsn}\CJKenc{GB}({��}) ����\end{CJK} A
+2 \begin{CJK}{GB}{gbsn}({��}) \CJKenc{UTF8}中文\end{CJK} B.
+\end{document}

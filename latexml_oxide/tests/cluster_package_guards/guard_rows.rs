@@ -251,14 +251,14 @@ fn class_lines(log: &str, class: &str) -> usize {
 /// comments (no fragment can match the repro's own header echoed into one) and with every whitespace run collapsed to
 /// one space, as the fragments are written. A row says what the page holds, never how fast it came: the one clock is the
 /// conversion's limit, `secs`.
-fn failures(text: &str, row: &Row, files: &[(&str, &[u8])], secs: u64) -> Vec<String> {
+fn failures(tex: &[u8], row: &Row, files: &[(&str, &[u8])], secs: u64) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
   let (mut log, xml) = match catch_unwind(AssertUnwindSafe(|| {
-    convert_bytes_files_within(text.as_bytes(), files, preload, secs)
+    convert_bytes_files_within(tex, files, preload, secs)
   })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
@@ -386,7 +386,7 @@ fn a_page_row_counts_the_post_processings_diagnostics() {
     );
     let row = parse_row(&text).expect("a row").expect("well formed");
     let printed = |f: &String| f.starts_with("diagnostics: ") || f.starts_with("XML: ");
-    let mut failed = failures(&text, &row, &[], GUARD_TIMEOUT_SECS);
+    let mut failed = failures(text.as_bytes(), &row, &[], GUARD_TIMEOUT_SECS);
     failed.retain(|f| !printed(f));
     failed
   };
@@ -415,7 +415,7 @@ fn a_formula_without_an_end_ends_by_the_conversions_limit() {
     formula.repeat(2)
   );
   let row = parse_row(&text).expect("a row").expect("well formed");
-  let failed = failures(&text, &row, &[], 1);
+  let failed = failures(text.as_bytes(), &row, &[], 1);
   assert!(
     failed
       .iter()
@@ -522,6 +522,22 @@ fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, 
   found
 }
 
+/// Whether a row line of a repro of raw 8-bit bytes is not UTF-8 (a row may hold U+FFFD itself).
+fn has_undecodable_row(tex: &[u8]) -> bool {
+  tex
+    .split(|&b| b == b'\n')
+    .any(|line| std::str::from_utf8(line).is_err() && is_row_line(&String::from_utf8_lossy(line)))
+}
+
+/// The bytes of a repro's code may be in any encoding, those of its rows are UTF-8.
+#[test]
+fn a_row_line_is_utf8_in_a_file_of_raw_bytes() {
+  assert!(!has_undecodable_row(
+    b"% row: has `\xc3\xa9 \xef\xbf\xbd`\n\xe9t\xe9"
+  ));
+  assert!(has_undecodable_row(b"% row: has `\xe9`\n\xe9t\xe9"));
+}
+
 /// Checks every row of `concern`, or of its `part` (of `parts`: every `parts`-th repro), then fails once with each
 /// failing row and its failed expectations.
 fn check_concern(concern: &str, part: usize, parts: usize) {
@@ -536,11 +552,11 @@ fn check_concern(concern: &str, part: usize, parts: usize) {
   for path in repros(concern, "tex").iter().skip(part).step_by(parts) {
     let name = format!("{concern}/{}", path.file_name().unwrap().to_string_lossy());
     let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
-    // A repro in another encoding (`wrongfix_cjk_gb_name_bytes_are_no_mark.tex`) holds no rows.
+    // A repro of raw 8-bit bytes (`cjk_gb_environment_bytes_are_letters.tex`) is converted as it is; its header is UTF-8.
     let text = String::from_utf8_lossy(&bytes);
     let failed = match parse_row(&text) {
       None => continue,
-      Some(_) if std::str::from_utf8(&bytes).is_err() => vec!["the file is not UTF-8".to_string()],
+      Some(_) if has_undecodable_row(&bytes) => vec!["a row line is not UTF-8".to_string()],
       Some(Err(e)) => vec![e],
       Some(Ok(row)) => {
         // A row whose `% requires:` file the host tree lacks is skipped visibly, as `check_requirements` skips.
@@ -582,7 +598,7 @@ fn check_concern(concern: &str, part: usize, parts: usize) {
             .chain(&rhai)
             .map(|(n, t)| (n.as_str(), t.as_bytes())),
         );
-        failures(&text, &row, &files, GUARD_TIMEOUT_SECS)
+        failures(&bytes, &row, &files, GUARD_TIMEOUT_SECS)
       },
     };
     rows += 1;

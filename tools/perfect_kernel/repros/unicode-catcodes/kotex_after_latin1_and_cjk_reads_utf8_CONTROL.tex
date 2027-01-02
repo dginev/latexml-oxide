@@ -1,0 +1,14 @@
+% control: kotex reads the bytes itself, in the whole document: UTF-8 wins over an 8-bit encoding declared before it, also
+%          with CJK between, which leaves that encoding alone.
+% oracle: pdflatex, 1 `!` (the option clash of inputenc), "A été K. 한글 (한) K"
+% requires: kotex.sty
+% row: errors 0
+% row: warnings 0
+% row: has `<p>A été K. 한글 (한) K.</p>`
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\usepackage{CJK}
+\usepackage{kotex}
+\begin{document}
+A {é}té K. 한글 (한) K.
+\end{document}

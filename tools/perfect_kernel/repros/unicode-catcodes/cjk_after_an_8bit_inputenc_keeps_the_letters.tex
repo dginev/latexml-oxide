@@ -1,0 +1,30 @@
+% mechanism: loading CJK changes no byte's meaning, only `{CJK}` does (CJK.sty:1049 `\CJK@envStart`): an 8-bit encoding declared
+%            before it stays, as one declared after it. The file is Latin-1; the lines in `{CJK}{UTF8}` are UTF-8, `{GB}`'s GB.
+% witness: 1907.11459 ("J. Bialk{√©}" lost its √©)
+% oracle: pdflatex, 0 `!`. The GB letters are È©¨ there (row CJKGBBYTES).
+% status: RED on main since an argument that meets `}` is TeX's error (tex.web 395): the 3-byte reader took the `}`
+% row: errors 0
+% row: warnings 0
+% row: has `<title>√âtude √† Li√®ge</title> <creator role="author"> <personname>Jos√© M√ºller</personname> </creator>`
+% row: has `<personname>J. Bialk√©</personname>`
+% row: has `<title><tag close=" ">1</tag>Caf√© d√©j√†</title>`
+% row: has `<p>1 √©t√© K, 2 <emph font="italic">n√©</emph>e Bialk√©, 3 <Math`
+% row: has `</Math> √© fin<note`
+% row: has `</tags>Ren√© ici</note>.</p>`
+% row: has `<toccaption><tag close=" ">1</tag>L√©gende √©t√©</toccaption> <caption><tag close=": ">Figure 1</tag>L√©gende √©t√©</caption>`
+% row: has `<p>4 (‰∏≠) √© Êñá 5 √©t√© 6 (√Ç√≠) 7 √©t√© K.</p>`
+% row: has `<bibblock> Ren√© N√©e, √â. 1999.</bibblock>`
+\documentclass{article}
+\usepackage[latin1]{inputenc}
+\usepackage[encapsulated]{CJK}
+\newcommand\name{Bialk{È}}
+\title{…tude ‡ LiËge}\author{JosÈ M¸ller \and J. Bialk{È}}\date{}
+\begin{document}
+\maketitle
+\section{CafÈ d{È}j‡}
+1 {È}tÈ K, 2 \emph{nÈ}e \name, 3 $x$È$y$ È
+fin\footnote{Ren{È} ici}.
+\begin{figure}x\caption{L{È}gende ÈtÈ}\end{figure}
+4 \begin{CJK}{UTF8}{gbsn}({‰∏≠}) {√©} Êñá\end{CJK} 5 {È}tÈ 6 \begin{CJK*}{GB}{gbsn}({¬Ì})\end{CJK*} 7 {È}tÈ K.
+\begin{thebibliography}{9}\bibitem{a} Ren{È} NÈe, {…}. 1999.\end{thebibliography}
+\end{document}
