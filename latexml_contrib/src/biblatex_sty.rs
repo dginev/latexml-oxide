@@ -288,8 +288,8 @@ const BBL_LISTS: &[&str] = &[
 ];
 
 /// The fields and literal lists biblatex prints with nothing but its own commands behind the value (biblatex.def:441-680).
-/// Left out, as pdflatex errs there too: every title inside `\mkbibemph{…}`. Left out, as the handler or biblatex reads
-/// the value as a key: `pubstate`, `type`, `version`, `language`, `shorthand`.
+/// Left out: a title inside `\mkbibemph{…}`, where a macro that drops its argument errs in pdflatex too (one that puts it
+/// back does not); the keys `pubstate`, `type`, `language`; `shorthand`, expanded early; `version` (row BLXTWOARGTAIL).
 const BBL_UNIT_END_FIELDS: &[&str] = &[
   "addendum",
   "annotation",
