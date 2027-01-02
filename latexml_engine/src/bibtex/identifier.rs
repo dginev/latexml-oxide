@@ -276,6 +276,7 @@ fn prints_nothing(token: &Token) -> Result<bool> {
   } else if is("\\fontsize") {
     2
   } else if is("\\color")
+    || is("\\fcolorbox")
     || is("\\pagecolor")
     || is("\\fontfamily")
     || is("\\fontseries")
@@ -289,6 +290,11 @@ fn prints_nothing(token: &Token) -> Result<bool> {
     return Ok(layout(token));
   };
   read_optional(None)?;
+  if is("\\fcolorbox") {
+    // (the frame's colour, then the ground's with a model of its own: xcolor.sty:822)
+    read_arg(ExpansionLevel::Off)?;
+    read_optional(None)?;
+  }
   for _ in 0..operands {
     read_arg(ExpansionLevel::Off)?;
   }
@@ -302,9 +308,10 @@ fn group_step(token: &Token) -> i32 {
 }
 
 /// [`expand_once_partial`] of a token [`read_markup`] read. A command with an optional argument waits under its `\protect`
-/// (LaTeX's `\@protected@testopt`); an author's own around an address is wanted open, and is expanded as if typeset.
+/// (LaTeX's `\@protected@testopt`); an author's own around an address is wanted open, and is expanded as if typeset. So is
+/// `\textcolor` ([`is_protected_behind_protect`]); any other protected command stays closed.
 fn expand_unexecuted(token: Token) -> Result<bool> {
-  if expand_once_partial(token)? {
+  if expand_once_if(token, is_protected_behind_protect)? {
     return Ok(true);
   }
   let protect = T_CS!("\\protect");
