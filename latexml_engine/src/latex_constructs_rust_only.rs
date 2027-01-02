@@ -37,19 +37,21 @@ use crate::{
   prelude::*,
 };
 
-/// The last command of a list copy, short of arguments: TeX writes the copy, where a command it leaves as written reads
+/// A command of a list copy, short of arguments: TeX writes the copy, where a command it leaves as written reads
 /// nothing; digested, it would read the `}` after the copy.
 struct ShortCommand {
   /// Where the command stands in the copy, and where the arguments it has end.
-  start:   usize,
-  end:     usize,
+  start:       usize,
+  end:         usize,
   /// The arguments it lacks: all a macro may take (tex.web §476) where its definition does not say.
-  missing: usize,
+  missing:     usize,
   /// Whether an argument it lacks is no text (a key, an address, a length): the command prints nothing without it.
-  no_text: bool,
+  no_text:     bool,
   /// Whether it looks for a star or an option first (`\@protected@testopt`, latex.ltx:1249; a binding's is robust in
   /// LaTeX), so that a write leaves it.
-  peeks:   bool,
+  peeks:       bool,
+  /// Whether its option is open: `\caption[On \cite[a]{b}]{…}` ends its `[short]` at the first `]` (latex.ltx:17391).
+  open_option: bool,
 }
 
 /// A line end is an ordinary space to TeX (tex.web §348), in an environment's name too; our space token holds the
@@ -88,6 +90,8 @@ const ALIAS_STEPS: usize = 9;
 pub(crate) const NOTHING_WRITTEN: &str = "lx@nothing@written";
 /// The tokens the write of a copy may read, over twice its own, before it counts as endless.
 const WRITE_READS: usize = 4000;
+/// The value that says the end of a copy was reached ([`end_is_read_as_argument`]).
+const END_REACHED: &str = "lx@end@reached";
 /// The value that says a simulated write ends in the `\par` of an extra `}`.
 const WRITE_CUT_AT_END: &str = "lx@write@cut@at@end";
 
@@ -131,6 +135,9 @@ fn bracket_end(text: &[Token], at: usize) -> usize {
 fn argument_group_end(text: &[Token], at: usize) -> Option<usize> {
   tokens_group_end(text, past_spaces(text, at))
 }
+
+/// Whether `token` begins an option, as `\@ifnextchar[` tells it, by meaning (latex.ltx:1249-1260).
+fn opens_an_option(token: &Token) -> bool { token.defined_as(&T_OTHER!("[")) }
 
 /// The last command of `copy`, itself or in the group that ends it, where it is short of arguments.
 fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
@@ -230,9 +237,75 @@ fn short_last_command(copy: &[Token]) -> Result<Option<ShortCommand>> {
       missing,
       no_text,
       peeks,
+      open_option: false,
     }));
   }
   Ok(None)
+}
+
+/// Each command of `copy`, its place and the place of a `[` that no `]` closes, where one stands before the next command.
+fn commands_before_an_open_bracket(copy: &[Token]) -> Vec<(usize, usize)> {
+  let mut commands = Vec::new();
+  let (mut at, mut command) = (0, None);
+  while at < copy.len() {
+    if let Some(end) = tokens_group_end(copy, at) {
+      at = end;
+      continue;
+    }
+    if copy[at].is_active_or_cs() {
+      command = Some(at);
+    } else if opens_an_option(&copy[at]) {
+      let end = bracket_end(copy, at);
+      if end > at {
+        at = end;
+        continue;
+      }
+      commands.extend(command.take().map(|start| (start, at)));
+    }
+    at += 1;
+  }
+  commands
+}
+
+/// The first of `commands` that reads its open `[` as an option, and with it all that follows (2605.28969). Whether one
+/// does is asked by running it ([`end_is_read_as_argument`]): in `On \xx [0,1)` and `\left[0,1\right)` it is text.
+fn command_with_an_open_option(
+  copy: &[Token],
+  commands: &[(usize, usize)],
+) -> Result<Option<ShortCommand>> {
+  for (n, &(start, bracket)) in commands.iter().enumerate() {
+    // (up to the next such command: an argument that ends before it, as of `\def\til#1,{…}`, is no open option)
+    let next = commands[n + 1..].first().map_or(copy.len(), |next| next.0);
+    if end_is_read_as_argument(&copy[..=bracket])? && end_is_read_as_argument(&copy[..next])? {
+      // (a binding's command is robust in LaTeX)
+      let peeks = lookup_aliased_definition(&copy[start])?.is_some_and(|defn| {
+        let first = defn
+          .get_parameters()
+          .and_then(|ps| ps.get_parameters().first());
+        defn.get_origin().is_binding_made()
+          || first.is_some_and(|first| first.optional || first.testopt)
+      });
+      return Ok(Some(ShortCommand {
+        start,
+        end: copy.len(),
+        missing: 1,
+        no_text: true,
+        peeks,
+        open_option: true,
+      }));
+    }
+  }
+  Ok(None)
+}
+
+/// Whether a command of `text` takes what follows it into an argument, so that it is never run: TeX's own question after
+/// a `[` (latex.ltx:1249-1260), asked with the arguments a macro may take before the mark.
+fn end_is_read_as_argument(text: &[Token]) -> Result<bool> {
+  let mut tokens = text.to_vec();
+  tokens.extend(std::iter::repeat_n(T_CS!("\\lx@empty"), MACRO_ARGUMENTS));
+  tokens.push(T_CS!("\\lx@mark@end@reached"));
+  let run = digest_list_copy(&tokens, || lookup_bool(END_REACHED))?;
+  Ok(run.is_some_and(|run| run.read != Some(true)))
 }
 
 /// The definition a call of `cs` runs, through the macros that are another name for one command (natbib's `\cite`).
@@ -285,10 +358,18 @@ fn write_is_cut_at_its_end(copy: &[Token], short: &ShortCommand) -> Result<bool>
   if dropped_by_the_write().contains(command) {
     return Ok(true);
   }
-  if short.peeks
-    || robust_inner(command).is_some()
-    || lookup_expandable(command, Some(false))?.is_none()
+  let robust = robust_inner(command).is_some();
+  let expands = lookup_expandable(command, Some(false))?;
+  // (the kernel's own macro, not robust: `\footnote[3]`, latex.ltx:17649)
+  if short.open_option
+    && !robust
+    && expands
+      .as_ref()
+      .is_some_and(|defn| defn.get_origin() == DefinitionOrigin::Pool)
   {
+    return Ok(true);
+  }
+  if short.peeks || robust || expands.is_none() {
     return Ok(false);
   }
   let mut write = vec![T_CS!("\\lx@simulated@write"), T_BEGIN!()];
@@ -329,24 +410,91 @@ fn list_text_is_written() -> Result<bool> {
   )
 }
 
-/// Completes the list copy of a heading or a caption for digestion: `\lx@empty` for each argument its last command lacks,
-/// `\unskip` for the space an `\xspace` then adds; without a key or a length it prints nothing. A macro that reads the `}`
-/// in TeX's write too keeps its Error, unless nothing is written (OD #1219; 2605.24621, 2103.06332, 1805.10679).
+/// `copy` digested as a list copy in a run undone whole, `read` asked at its end; `None` inside another such run.
+fn digest_list_copy<T>(
+  copy: &[Token],
+  read: impl FnOnce() -> T,
+) -> Result<Option<SpeculativeDigest<T>>> {
+  let mut tokens = vec![T_BEGIN!(), T_CS!("\\lx@toc@copy@neutralize")];
+  tokens.extend_from_slice(copy);
+  tokens.push(T_END!());
+  digest_speculatively(Tokens::new(tokens), |_| read())
+}
+
+/// The Errors `copy` raises digested as a list copy.
+fn errors_of_list_copy(copy: &[Token]) -> Result<Option<usize>> {
+  let run = digest_list_copy(copy, || ())?;
+  Ok(run.map(|run| run.read.map_or(usize::MAX, |()| run.errors)))
+}
+
+/// `copy` with `\lx@empty` for each argument `short` lacks and `\unskip` for the space an `\xspace` then adds; without
+/// the command where it prints nothing without its key or length, and with the end of a formula its open option cut.
+fn completed_list_copy(copy: &[Token], short: &ShortCommand) -> Vec<Token> {
+  let mut completed = copy.to_vec();
+  if short.no_text {
+    completed.splice(short.start..short.end, [T_CS!("\\unskip")]);
+    if short.open_option {
+      completed.push(T_CS!("\\lx@end@cut@formula"));
+    }
+  } else {
+    let stand_ins = std::iter::repeat_n(T_CS!("\\lx@empty"), short.missing);
+    completed.splice(short.end..short.end, stand_ins.chain([T_CS!("\\unskip")]));
+  }
+  completed
+}
+
+/// Completes the list copy of a heading or a caption for digestion where a command short of arguments makes it err
+/// (2605.28969), else gives it the heading's own end (2606.27172, 2207.03136). A macro that reads the `}` in TeX's write
+/// too keeps its Error, unless nothing is written (OD #1219; 2605.24621, 2103.06332, 1805.10679).
 pub(crate) fn complete_list_copy(
   copy: &mut Vec<Token>,
   has_entry: impl FnOnce() -> Result<bool>,
 ) -> Result<()> {
-  let Some(short) = short_last_command(copy)? else {
-    return Ok(());
-  };
-  if has_entry()? && list_text_is_written()? && write_is_cut_at_its_end(copy, &short)? {
+  let mut commands: Vec<ShortCommand> = short_last_command(copy)?.into_iter().collect();
+  let before_brackets = commands_before_an_open_bracket(copy);
+  if commands.is_empty() && before_brackets.is_empty() {
     return Ok(());
   }
-  if short.no_text {
-    copy.splice(short.start..short.end, [T_CS!("\\unskip")]);
-  } else {
-    let stand_ins = std::iter::repeat_n(T_CS!("\\lx@empty"), short.missing);
-    copy.splice(short.end..short.end, stand_ins.chain([T_CS!("\\unskip")]));
+  let mut best = None;
+  if let Some(mut errors) = errors_of_list_copy(copy)? {
+    if errors > 0 {
+      commands.extend(command_with_an_open_option(copy, &before_brackets)?);
+    }
+    if commands.is_empty() {
+      return Ok(());
+    }
+    for short in commands {
+      if errors == 0 {
+        break;
+      }
+      let completed = completed_list_copy(copy, &short);
+      if let Some(left) = errors_of_list_copy(&completed)?
+        && left < errors
+      {
+        errors = left;
+        best = Some((short, completed));
+      }
+    }
+    if best.is_none() {
+      // (`\@@numbered@section`'s end of the title: `\@@par` and the last glue it drops)
+      copy.extend([T_CS!("\\lx@empty"), T_CS!("\\unskip")]);
+    }
+  } else if let Some(short) = commands.into_iter().next() {
+    let completed = completed_list_copy(copy, &short);
+    best = Some((short, completed));
+  }
+  if let Some((short, mut completed)) = best {
+    let written = has_entry()? && list_text_is_written()?;
+    if written && write_is_cut_at_its_end(copy, &short)? {
+      return Ok(());
+    }
+    if written && short.open_option {
+      // (the write expands what the cut option holds: its undefined command is TeX's Error too)
+      completed.extend([T_CS!("\\lx@errors@of@write"), T_BEGIN!()]);
+      completed.extend_from_slice(&copy[short.start + 1..]);
+      completed.push(T_END!());
+    }
+    *copy = completed;
   }
   Ok(())
 }
@@ -546,8 +694,16 @@ LoadDefinitions!({
     complete_list_copy(&mut copy, || caption_has_entry(empty_short))?;
     Ok(Tokens::new(copy))
   });
+  DefPrimitive!("\\lx@mark@end@reached", {
+    assign_value(END_REACHED, true, Some(Scope::Global));
+  });
+  DefMacro!("\\lx@end@cut@formula", r"\ifmmode\ifinner$\else$$\fi\fi");
+  // The write of a cut option in the document itself: expanded for its Errors, within the document's own limits.
+  DefPrimitive!("\\lx@errors@of@write{}", sub[(copy)] {
+    with_unexpandable_protect(|| do_expand_partially(copy))?;
+  });
   // `write_is_cut_at_its_end`'s write: the copy expanded as a `\protected@write` does (latex.ltx:9547-9556), marked where
-  // the `\par` TeX puts before an extra `}` ends it.
+  // the `\par` TeX puts before an extra `}` ends it. Only for a run undone: past its read budget it fails.
   DefPrimitive!("\\lx@simulated@write{}", sub[(copy)] {
     let budget = read_budget(WRITE_READS + 2 * copy.len());
     let written = with_unexpandable_protect(|| do_expand_partially(copy));

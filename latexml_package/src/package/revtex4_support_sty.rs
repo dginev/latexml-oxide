@@ -809,28 +809,56 @@ pub(crate) fn define_float_repair() -> Result<()> {
   Ok(())
 }
 
-/// The bibliography style REVTeX writes when the document names none:
-/// `\bibliographystyle{\@bibstyle}` at the end of the document
-/// (revtex4-1.cls:7113-7120, revtex4-2.cls:7134-7141), `\@bibstyle` set by the
-/// society's `.rtx` — `apsrev\substyle@post` (aps4-1.rtx:630, aps4-2.rtx:667;
-/// REVTeX 4.0's apsrev.bst), `aipauth`/`aipnum\substyle@post` by citation style
-/// (aip4-1.rtx:617-640). Recorded for the `.bib` reader only (pre_bibtex.rs
-/// `new_from_gullet` reads the style's `MACRO`s: apsrev's `prl`, `jan`, …), not
-/// as `BIBSTYLE`, which also decides the bibliography's numbering. `post` is the
-/// version's `\substyle@post` ("4-1", "4-2", or "" for REVTeX 4.0). Witness
-/// 2603.22119 (revtex4-1, no `\bibliographystyle`).
-pub(crate) fn record_implicit_bibstyle(post: &str) {
-  assign_value("lx@aux@bibstyle@last", true, Some(Scope::Global));
-  let authoryear = lookup_string("revtex_cite_style") == "authoryear";
-  let style = match lookup_string("revtex_society").as_str() {
-    "rmp" => s!("apsrmp{post}"),
-    "" | "aps" => s!("apsrev{post}"),
-    // (REVTeX 4.0 knows no aip: aps.rtx:568)
-    _ if post.is_empty() => s!("apsrev"),
-    "aip" if authoryear => s!("aipauth{post}"),
-    "aip" => s!("aipnum{post}"),
-    _ => return,
+/// The society's file decides how a REVTeX paper cites: numbers, but `rmp` by author and year (apsrmp4-2.rtx:235-258,
+/// apsrmp4-1.rtx:226-249, rmp.rtx:195-196; 2406.19728, 1810.11473, 1305.4807), and AIP's and SOR's as the last option
+/// says, else the journal (aip4-2.rtx:695, :716-747, aip4-1.rtx:614-645, sor4-2.rtx:611-649; 2104.01496, 1306.2167).
+pub(crate) fn declare_journal_citations(post: &str) -> Result<()> {
+  let (society, journal) = selected_journal(post)?;
+  let given = selected_options()?;
+  let switch = given
+    .iter()
+    .rev()
+    .find(|option| {
+      matches!(
+        option.as_str(),
+        "numerical" | "author-year" | "author-numerical"
+      )
+    })
+    .map_or(journal == "jor", |option| option != "numerical");
+  // (aip4-2.rtx:149-152, :722-725: by author and year in the `.bst`, by number on the page)
+  let numbered = given.iter().any(|option| option == "author-numerical");
+  let (author_year, style) = match society.as_str() {
+    "aps" if journal == "rmp" => (true, "apsrmp"),
+    "aip" | "sor" if switch => (!numbered, "aipauth"),
+    "aip" => (false, "aipnum"),
+    "aapm" => (false, "aapmrev"),
+    // (SOR's `sornum4-2.bst` is in no TeX tree: the macros of `apsrev`)
+    _ => (false, "apsrev"),
   };
+  record_implicit_bibstyle(&s!("{style}{post}"));
+  if !author_year {
+    return Ok(());
+  }
+  RawTeX!(r"\bibpunct{(}{)}{;}{a}{,}{,}");
+  if society == "aps" {
+    RawTeX!(r"\let\cite\citep \@ifnum{\NAT@merge>\@ne}{\let\NAT@merge\@ne}{}");
+  } else {
+    // (aip4-2.rtx:733 `\let\NAT@sort\z@`)
+    assign_value("CITE_SORTCITES", false, Some(Scope::Global));
+  }
+  if !post.is_empty() {
+    assign_value("CITE_COMPRESS", false, Some(Scope::Global));
+  }
+  Ok(())
+}
+
+/// The bibliography style REVTeX writes when the document names none: `\bibliographystyle{\@bibstyle}` at the end of the
+/// document (revtex4-1.cls:7113-7120, revtex4-2.cls:7134-7141), set by the society's file. Recorded for the `.bib`
+/// reader only (pre_bibtex.rs `new_from_gullet` reads the style's `MACRO`s: apsrev's `prl`, `jan`, …), not as
+/// `BIBSTYLE`, which also decides the bibliography's numbering. Witness 2603.22119 (revtex4-1, no
+/// `\bibliographystyle`).
+fn record_implicit_bibstyle(style: &str) {
+  assign_value("lx@aux@bibstyle@last", true, Some(Scope::Global));
   assign_value("lx@implicit@bibstyle", pin(style), Some(Scope::Global));
 }
 
@@ -993,7 +1021,7 @@ pub(crate) fn define_section_numbers(post: &str) -> Result<()> {
 /// the journal. REVTeX 4.0 processes them in declaration order, each `\def\@journal` replacing the last
 /// (revtex4.cls:4010-4023, :4160 `\ProcessOptions\relax`), `aps` and `osa` emptying it.
 pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
-  let given = crate::shipped_class::class_options()?;
+  let given = selected_options()?;
   let named = |option: &str| given.iter().any(|g| g == option);
   if post.is_empty() {
     // The declaration order, `aps` and `osa` emptying the journal, the `osa` ones changing the society.
@@ -1038,6 +1066,7 @@ pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
       "pra prb prc prd pre prl prab prper rmp prx prapplied prmaterials prfluids physrev"
     },
     (_, "aip") => "jcp pop rsi jap apl apm cha pof bmf rse jmp adv sd jor cp",
+    (_, "sor") => "jor",
     _ => "",
   };
   let journal = given
@@ -1050,6 +1079,17 @@ pub(crate) fn selected_journal(post: &str) -> Result<(String, String)> {
     .cloned()
     .unwrap_or_default();
   Ok((society, journal))
+}
+
+/// The options a REVTeX class reads: those of the file being loaded (`\@ptionlist{\@currname.\@currext}`,
+/// revtex4-2.cls:6221, :6245; revtex4.cls:4160 `\ProcessOptions`), so none where a class built on it passes none.
+fn selected_options() -> Result<Vec<String>> {
+  let file = Expand!(Tokens!(
+    T_CS!("\\@currname"),
+    T_OTHER!("."),
+    T_CS!("\\@currext")
+  ));
+  Ok(processed_options(&file.to_string()))
 }
 
 /// REVTeX's `\@fnsymbol` as the society file defines it: aps4-2.rtx:100-121 and aps.rtx:61-77 (fifteen), aps4-1.rtx:71-90
