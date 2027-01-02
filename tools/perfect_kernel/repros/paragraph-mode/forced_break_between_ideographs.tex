@@ -1,0 +1,27 @@
+% mechanism: `forced_break_parts_two_words.tex` in scripts written without spaces: none after an ideograph, kana or their
+%          punctuation; one after a Latin word (a4) and in Korean (a8), which has spaces
+% witness: none known
+% oracle:  pdflatex 0 `!`; the line ends at each break
+% engines: rust MAIN1839 "word中文" and "한국사람" too
+% status:  RED (MAIN1839: a4, a8) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% requires: CJKutf8.sty
+% row:     page `a1=中文中文; a2=中文，中文; a3=中文。中文; a4=word 中文; a5=中文word; a6=（中）文; a7=かなカナ; a8=한국 사람;`
+\documentclass{article}
+\usepackage{CJKutf8}
+\begin{document}
+\begin{CJK}{UTF8}{gbsn}
+a1=中文\linebreak 中文;
+a2=中文，\break 中文;
+a3=中文。\linebreak 中文;
+a4=word\break 中文;
+a5=中文\break word;
+a6=（中）\break 文;
+\end{CJK}
+\begin{CJK}{UTF8}{min}
+a7=かな\break カナ;
+\end{CJK}
+\begin{CJK}{UTF8}{mj}
+a8=한국\break 사람;
+\end{CJK}
+\end{document}

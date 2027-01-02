@@ -1,0 +1,31 @@
+% mechanism: the space of a forced break (`paragraph-mode/forced_break_parts_two_words.tex`) has no width and is no glue, so the
+%          rows of panels stay: a `\linebreak` ends one (`\lx@float@linebreak`), and words get one space, also where the glue
+%          before the `\linebreak` moves behind its penalty
+% witness: 1503.07490, 2010.06608, 2212.03198 (panels)
+% oracle:  pdflatex 0 `!`; Figures 1 to 3 one panel per row; the line ends at each break of Figure 4
+% engines: rust MAIN1839 "a2=onetwo;", the panels the same; its Figure 2 (`\break`) is one row of two, unlike pdflatex's
+% status:  RED (MAIN1839: a2) -> GREEN (BREAKGLUE)
+% preload: ar5iv.sty
+% row:     count 2 `<break class="ltx_break"/> <rule class="ltx_figure_panel`
+% row:     has `<p xml:id="S0.F4.1">a1=one two; a2=one two; a3=one two;</p>`
+\documentclass{article}
+\begin{document}
+\begin{figure}
+\rule{0.3\textwidth}{1cm}\linebreak
+\rule{0.3\textwidth}{1cm}
+\caption{A line break.}
+\end{figure}
+\begin{figure}
+\rule{0.3\textwidth}{1cm}\break
+\rule{0.3\textwidth}{1cm}
+\caption{A break.}
+\end{figure}
+\begin{figure}
+\begin{minipage}{0.3\textwidth}\rule{1cm}{1cm}\end{minipage}\linebreak\begin{minipage}{0.3\textwidth}\rule{1cm}{1cm}\end{minipage}
+\caption{Two minipages.}
+\end{figure}
+\begin{figure}
+a1=one \linebreak two; a2=one\linebreak two; a3=one \break two;
+\caption{Words.}
+\end{figure}
+\end{document}
