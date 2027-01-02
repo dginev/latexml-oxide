@@ -1780,7 +1780,7 @@ pub(crate) fn given_footnote_number(
     });
   };
   let given = given.revert()?;
-  let Some(number) = read_footnote_number(&given)? else {
+  let Some((number, still_open)) = read_footnote_number(&given)? else {
     return Ok(FootnoteNumber::default());
   };
   let hold = util::logger::DiagnosticsHold::begin();
@@ -1793,8 +1793,10 @@ pub(crate) fn given_footnote_number(
   )?;
   let ahead = read_footnote_number(&given);
   assign_register("\\c@footnote", saved.into(), None, Vec::new())?;
-  let from_counter = ahead? != Some(number);
+  let from_counter = ahead?.map(|(ahead, _)| ahead) != Some(number);
   hold.discard();
+  // (a conditional opened in the bracket takes its `\fi` behind it, `\footnotemark[\iftrue 2]\fi`)
+  unread_vec(still_open);
   Ok(FootnoteNumber {
     digits: Some(Tokens::new(ExplodeText!(&number.to_string()))),
     from_counter,
@@ -1808,7 +1810,8 @@ pub(crate) fn given_footnote_number(
 /// was read either, TeX's 0 with its "Missing number, treated as zero" (2407.13730, 2606.19583). Any other is none, its
 /// diagnostics dropped: the mark's digestion as given reports them, once (review probes rev78o2 valerr, val). A blank
 /// `[]` is none: arxstspdf.cls:1912's `\freefootnotetext[]` is a note with no mark (1011.1160).
-pub fn read_footnote_number(given: &Tokens) -> Result<Option<i64>> {
+/// Second: what opens the conditionals left open again.
+pub fn read_footnote_number(given: &Tokens) -> Result<Option<(i64, Vec<Token>)>> {
   if given
     .unlist_ref()
     .iter()
@@ -1820,7 +1823,7 @@ pub fn read_footnote_number(given: &Tokens) -> Result<Option<i64>> {
   let relax = lookup_meaning(&T_RELAX!());
   let mut scanned = given.clone().unlist();
   scanned.push(T_RELAX!());
-  let ((value, prints_nothing), _rest) = read_braced(Tokens::new(scanned), || {
+  let ((value, prints_nothing), still_open) = read_braced(Tokens::new(scanned), || {
     let value = read_number()?.value_of();
     while let Some(token) = read_x_token(None, false, None)? {
       let silent = token.get_catcode() == Catcode::SPACE
@@ -1839,7 +1842,7 @@ pub fn read_footnote_number(given: &Tokens) -> Result<Option<i64>> {
     return Ok(None);
   }
   hold.commit();
-  Ok(Some(value))
+  Ok(Some((value, still_open)))
 }
 
 /// The note a binding sends to an insertion of its own, not `\footins`: `\lx@note@series` names it for the next
