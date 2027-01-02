@@ -463,6 +463,7 @@ fn convert(request: &BibConversionRequest) -> Option<BibConversion> {
       Some(BibListing {
         keys: made.keys,
         silent: made.silent,
+        keyed: made.keyed,
         heads,
       })
     });
@@ -488,6 +489,7 @@ fn convert(request: &BibConversionRequest) -> Option<BibConversion> {
       latexml_engine::pre_bibtex::take_biber_list().map(|keys| BibListing {
         keys,
         silent: Vec::new(),
+        keyed: Vec::new(),
         heads: None,
       })
     });

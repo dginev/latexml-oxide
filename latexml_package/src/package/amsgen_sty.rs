@@ -59,11 +59,25 @@ LoadDefinitions!({
   if !is_defined("\\lx@kernel@ifstar") {
     Let!("\\lx@kernel@ifstar", "\\@ifstar");
   }
-  TeX!(
-    r"
-  \def\lx@amsgen@ifstar#1#2{\new@ifnextchar *{\def\reserved@a*{#1}\reserved@a}{#2}}
-  \def\@ifstar{\ltx@ifpackageloaded{amsgen}\lx@amsgen@ifstar\lx@kernel@ifstar}"
-  );
+  // One expansion step, as the kernel's (Perl latex_constructs.pool.ltxml:5663): an `S` cell expands what it reads, a
+  // longtable's `\caption` in it (1811.02197). amsgen's two `\def`s take one `#` of each `##`, the star's branch both.
+  DefMacro!("\\lx@amsgen@ifstar {}{}", sub[(if_star, if_not)] {
+    let next = read_token()?;
+    if let Some(next) = &next {
+      let_i(&T_CS!("\\@let@token"), next, None);
+    }
+    let stored = |branch: Tokens| Ok::<_, Error>(branch.pack_parameters()?.substitute_parameters(&[]));
+    if next == Some(T_OTHER!("*")) {
+      return stored(stored(if_star)?);
+    }
+    let mut result = stored(if_not)?.unlist();
+    if let Some(next) = next {
+      retract_scanned_brace(&next);
+      result.push(next);
+    }
+    Ok(Tokens::new(result))
+  }, peeks_by_futurelet => true);
+  TeX!(r"\def\@ifstar{\ltx@ifpackageloaded{amsgen}\lx@amsgen@ifstar\lx@kernel@ifstar}");
   DefRegister!("\\ex@" => Dimension::from_str("1pt")?);
   // Just fake it...
   // Hmm.... how should we detect whether there"\s already punctuation?
