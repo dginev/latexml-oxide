@@ -1268,6 +1268,36 @@ fn lst_clear_class_words(class: &str, digit_suffix: bool) {
   }
 }
 
+/// The key list that undoes what `language={}` leaves of the document's classes: the words of its `emph`s and `texcs`, and a
+/// style of its own for the n-th keywords, by default the first's (`\lst@InstallFamily`, lstmisc.sty:543). A key holds its last
+/// value only, so the classes are asked. The values stand in braces: a `]` would end the optional argument they go into.
+pub fn lst_class_reset() -> String {
+  let words = match lookup_value("LST_WORD_LIST") {
+    Some(Stored::Strings(list)) => list,
+    _ => Rc::from([]),
+  };
+  let mut classes: Vec<String> = (words.iter())
+    .filter_map(|word| {
+      let class = with(*word, |word| lookup_value(&s!("LST_WORDS@{word}@class")))?.to_string();
+      match class.strip_prefix("emph") {
+        Some("") => Some(s!(",emph={{}}")),
+        Some(number) => Some(s!(",emph={{[{number}]{{}}}}")),
+        None => (class == "texcss").then(|| s!(",texcs={{}}")),
+      }
+    })
+    .collect();
+  classes.sort();
+  classes.dedup();
+  for number in 2..=9 {
+    if with_value(&s!("LST_CLASSES@keywords{number}@begin"), |begin| {
+      matches!(begin, Some(Stored::Tokens(_)))
+    }) {
+      classes.push(s!(",keywordstyle={{[{number}]keywordstyle}}"));
+    }
+  }
+  classes.concat()
+}
+
 /// Perl: lstAddClassWords — add words to a class.
 fn lst_add_class_words(class: &str, words: &Option<Tokens>, prefix: Option<&str>) {
   // Every word given a class, once each: a language's come again with each `language=` (`lst_clear_language`).
@@ -4780,8 +4810,10 @@ LoadDefinitions!({
 
   // TeX CS keywords
   DefMacro!("\\lst@@texcs [Number] Until:\\end", sub [args] {
-    assign_value("LST@TEXCS", Stored::Bool(true), None);
     let words = args[1].clone().owned_tokens();
+    // (none with an empty list: lstmisc.sty:747 `\ifx\@empty\lst@texcs`)
+    let any = words.as_ref().is_some_and(|words| !words.is_empty());
+    assign_value("LST@TEXCS", Stored::Bool(any), None);
     lst_set_class_words("texcss", &words, Some("\\"));
     Tokens!()
   });

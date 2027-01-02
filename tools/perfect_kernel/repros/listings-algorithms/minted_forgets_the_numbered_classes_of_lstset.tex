@@ -1,0 +1,19 @@
+% mechanism: a key like `emph` holds its last value only, so `emph={}` after `emph=[2]{mye2}` hides the second class of words:
+%            the reset asks the classes themselves (`lst_class_reset`, listings_sty.rs); `keywordstyle=[2]` alike.
+% witness: none known; a review's shape
+% oracle:  minted.sty reads no listings key; pdflatex of TeX Live 2025 needs the minted program (2 `!`)
+% engines: rust MAIN1834 and SINGLES19 before this: `mye2` bold, `range` red
+% status:  RED (SINGLES19 a6dd8486c) -> GREEN (SINGLES19, round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     has `<text class="ltx_lst_identifier" font="typewriter" xml:id="lstnumberx1.1">mye2</text>`
+% row:     has `>range</text>`
+% row:     lacks `#FF0000`
+\documentclass{article}
+\usepackage{listings,xcolor,minted}
+\lstset{emph=[2]{mye2},emphstyle=[2]\bfseries,emph={},keywordstyle=[2]\color{red},keywordstyle=\bfseries}
+\begin{document}
+\begin{minted}{python}
+mye2 = range(3)
+\end{minted}
+\end{document}

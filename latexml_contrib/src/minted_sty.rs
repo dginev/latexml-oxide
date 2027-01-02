@@ -15,7 +15,7 @@
 //!
 //! ## minted's options
 //!
-//! Every minted listing starts from `MINTED_LST_RESET` (minted's and fancyvrb's defaults), so a document's `\lstset`
+//! Every minted listing starts from `MINTED_LST_RESET` (minted's, fancyvrb's and listings' defaults), so a document's `\lstset`
 //! for its `{lstlisting}`s reaches none. Its `lx@pygments` key makes listings read `escapeinside` and `mathescape` as
 //! Pygments does (minted.sty:1005-1019; pygments/formatters/latex.py `LatexEmbeddedLexer`, `format_unencoded`): an
 //! escape outside strings (in a comment only without `mathescape`), `$…$` only in a comment. So `return $ y#$_{1}$#`
@@ -84,7 +84,7 @@
 //! mintinline_reads_an_argument_newline_as_a_space_and_hands_a_miss_to_lstinline}`. (OD #157)
 use latexml_package::{
   package::listings_sty::{
-    listings_read_raw_file, lst_group_opener_keys, lst_process_display_scoped,
+    listings_read_raw_file, lst_class_reset, lst_group_opener_keys, lst_process_display_scoped,
     lst_process_display_with, lst_scoped,
   },
   prelude::*,
@@ -101,18 +101,93 @@ use crate::minted_frozencache::Gobble;
 /// 2401.13034, 2405.21060). Guards `perfect_kernel_batch77q::minted_body_ignores_the_document_listings_escapes`,
 /// `perfect_kernel_batchenvtrk2::{minted_strings_show_no_visible_spaces,
 /// minted_ignores_the_document_showstringspaces}`,
-/// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`. The first two lines are listings' own
-/// defaults (listings_sty.rs's `\lstset`): minted has no such key, so a document's reached it (2605.08604's `literate`, 267
-/// Errors; 2406.07944's Python strings). Repro `listings-algorithms/minted_starts_from_the_defaults_of_listings`.
-const MINTED_LST_RESET: &str = "language={},literate={},emph={},identifierstyle={},keywordstyle=\\bfseries,\
-                                commentstyle=\\itshape,stringstyle={},print=true,linerange={},title={},caption={},\
-                                label={},name={},\
-                                mathescape=false,escapechar={},escapeinside={},texcl=false,\
-                                showstringspaces=false,showspaces=false,showtabs=false,numbers=none,frame=none,\
-                                firstnumber=auto,stepnumber=1,numbersep=12pt,numberfirstline=false,gobble=0,\
-                                firstline=1,lastline=9999999,xleftmargin=0pt,xrightmargin=0pt,resetmargins=false,\
-                                breaklines=false,breakindent=0pt,breakautoindent=true,tabsize=8,framerule=0.4pt,\
-                                framesep=3pt,basicstyle=\\lx@minted@setupfont,lx@pygments=true";
+/// `perfect_kernel_batchmintedkeys::minted_ignores_the_document_listings_layout`. minted has no such key as the others,
+/// which are listings' own defaults (listings_sty.rs's `\lstset`): a document's reached it (2605.08604's `literate` and
+/// black `backgroundcolor`, 267 Errors; 2406.07944's Python strings). Every key the listings binding reads is here or in
+/// [`MINTED_LST_CHARACTERS`]. Repros `listings-algorithms/minted_{starts_from_the_defaults_of_listings,keeps_its_own_look}`.
+const MINTED_LST_RESET: &[(&str, &str)] = &[
+  ("literate", ""),
+  ("classoffset", "0"),
+  ("keywordstyle", "\\bfseries"),
+  ("ndkeywordstyle", "keywordstyle"),
+  ("identifierstyle", ""),
+  ("commentstyle", "\\itshape"),
+  ("stringstyle", ""),
+  ("tagstyle", ""),
+  ("directivestyle", "keywordstyle"),
+  ("texcsstyle", "keywordstyle"),
+  ("sensitive", ""),
+  ("extendedchars", "false"),
+  ("print", "true"),
+  ("linerange", ""),
+  ("firstline", "1"),
+  ("lastline", "9999999"),
+  ("showlines", "false"),
+  ("title", ""),
+  ("caption", ""),
+  ("label", ""),
+  ("name", ""),
+  ("escapeinside", ""),
+  ("escapebegin", ""),
+  ("escapeend", ""),
+  ("texcl", "false"),
+  ("showstringspaces", "false"),
+  ("showspaces", "false"),
+  ("tabsize", "8"),
+  ("formfeed", "\\bigbreak"),
+  ("gobble", "0"),
+  ("numbers", "none"),
+  ("firstnumber", "auto"),
+  ("stepnumber", "1"),
+  ("numberfirstline", "false"),
+  ("numberblanklines", "true"),
+  ("breaklines", "false"),
+  ("frame", "none"),
+  ("framerule", "0.4pt"),
+  ("framesep", "3pt"),
+  ("aboveskip", "\\medskipamount"),
+  ("belowskip", "\\medskipamount"),
+  ("backgroundcolor", ""),
+  ("rulecolor", ""),
+  ("linebackgroundcolor", ""),
+  ("basicstyle", "\\lx@minted@setupfont"),
+  ("lx@pygments", "true"),
+];
+
+/// The class of each character (`\lst@SelectStdCharTable`, listings.sty:879-946), which these keys set between them
+/// (`mathescape` and `escapechar` take theirs out of the letters): all are given back once one of them has another value.
+const MINTED_LST_CHARACTERS: &[(&str, &str)] = &[
+  ("mathescape", "false"),
+  ("escapechar", ""),
+  (
+    "alsoletter",
+    "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ@$\\_",
+  ),
+  ("alsodigit", "0123456789"),
+  ("alsoother", "!\"#\\%&'()*+,-./:;<=>?[\\\\]^\\{|\\}~"),
+];
+
+/// The part of the reset that changes anything here, as a key list: a key that has its default is left out, so a document
+/// without an `\lstset` pays for none. `language={}` always: it drops the words and delimiters any other key added.
+fn minted_lst_reset() -> String {
+  let holds = |(key, default): &(&str, &str)| {
+    with_value(&s!("LST@{key}"), |value| {
+      value.map_or(default.is_empty(), |value| value.eq_text(default))
+    })
+  };
+  let characters = match MINTED_LST_CHARACTERS.iter().all(holds) {
+    true => &[],
+    false => MINTED_LST_CHARACTERS,
+  };
+  let mut reset = s!("language={{}}{}", lst_class_reset());
+  for (key, default) in characters
+    .iter()
+    .chain(MINTED_LST_RESET.iter().filter(|key| !holds(key)))
+  {
+    reset.push_str(&s!(",{key}={{{default}}}"));
+  }
+  reset
+}
 
 /// What a minted key does to the listings substrate. minted's keys are its own (minted.sty v3 :906-1037, minted2.sty
 /// v2.9 :638-731, the union of minted 2, to 2023/12/18, and minted 3, from 2024/09/22); each is either a listings key of the same name
@@ -606,7 +681,7 @@ fn minted_options(lang: Option<&Tokens>, inline: bool, own: &[Option<&Tokens>]) 
   Tokens::new(opts)
 }
 
-/// The listings keys a minted listing runs under: `<MINTED_LST_RESET>,language=<lang>,<its options as listings keys>`;
+/// The listings keys a minted listing runs under: `<minted_lst_reset>,language=<lang>,<its options as listings keys>`;
 /// `inline`: `\setmintedinline`'s scopes apply; `display`: the minted whose display it is.
 fn minted_lst_keys(
   lang: Option<&Tokens>,
@@ -614,7 +689,8 @@ fn minted_lst_keys(
   display: Option<MintedVersion>,
   own: &[Option<&Tokens>],
 ) -> Vec<Token> {
-  let mut kv: Vec<Token> = TokenizeInternal!(MINTED_LST_RESET).unlist();
+  let mut kv: Vec<Token> =
+    mouth::tokenize_internal(TeXString::assembled(minted_lst_reset())).unlist();
   kv.extend(
     Tokenize!(if minted_default_upquote() {
       ",upquote=true"
@@ -811,6 +887,12 @@ LoadDefinitions!({
   DeclareOption!("chapter", "");
   // minted reads its options as keys; the handler is not left defined for a later package's `chapter` option.
   let_i(&T_CS!("\\ds@chapter"), &T_RELAX!(), None);
+  // csquotes' active `"` prints itself on a line fancyvrb sets (csquotes.sty:2451-2452 adds `\@verbatimquotes` to
+  // `\FV@CatCodes`), so in an escape of minted's code too; the key is set in every minted listing's group (2303.07142).
+  DefMacro!(
+    "\\lst@@lx@pygments Until:\\end",
+    r"\ifdefined\@verbatimquotes\@verbatimquotes\fi"
+  );
   // INCOMPLETE IMPLEMENTATION — mostly stubs that allow content-preservation
   def_macro_noop("\\DeleteFile[]{}")?;
   DefMacro!("\\MintedPygmentize", "pygmentize");
@@ -887,12 +969,6 @@ LoadDefinitions!({
   // aliases) route to `\lstinline[language=<lang>]`, NOT `\verb`: `\verb` is
   // delimiter-based, so the common `\mintinline{lang}{code}` BRACE form read `{` as
   // the delimiter and ran past the closing `}` (garbled code + unbalanced-group
-  // csquotes' active `"` prints itself on a line fancyvrb sets (csquotes.sty:2451-2452 adds `\@verbatimquotes` to
-  // `\FV@CatCodes`), so in an escape of minted's code too; the key is set in every minted listing's group (2303.07142).
-  DefMacro!(
-    "\\lst@@lx@pygments Until:\\end",
-    r"\ifdefined\@verbatimquotes\@verbatimquotes\fi"
-  );
   // errors that broke following content); `\lstinline` accepts braces and, given the
   // language, highlights the snippet. Language matching is case-insensitive and an unknown
   // language (e.g. `lean4`) is a silent no-op, so minted's Pygments lexer name passes
@@ -1111,7 +1187,7 @@ LoadDefinitions!({
           Tokens!(T_OTHER!("lstlisting")),
           None,
         )?;
-        // Feed `<MINTED_LST_RESET>,language=<lang>,<opts>` to `\lstset`. The language activates the
+        // Feed `<minted_lst_reset>,language=<lang>,<opts>` to `\lstset`. The language activates the
         // listings language pack for keyword/string/comment highlighting; matching
         // is case-insensitive and an unknown language (e.g. `lean4`) is a silent
         // no-op, so passing minted's Pygments lexer name verbatim degrades to the

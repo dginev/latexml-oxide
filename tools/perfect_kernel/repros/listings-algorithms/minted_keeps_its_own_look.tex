@@ -1,0 +1,33 @@
+% mechanism: a minted listing starts from the defaults of every listings key our binding reads (`minted_lst_reset`,
+%            minted_sty.rs): no colour, number, escape code, style or word class of the document's `\lstset` reaches it,
+%            while minted's own `bgcolor` and the `{lstlisting}` after it keep theirs.
+% witness: 2605.08604 (`\lstset{backgroundcolor=\color{codebg}}`: six listings near-black on black, 6 Errors)
+% oracle:  minted.sty reads no listings key; pdflatex of TeX Live 2025 needs the minted program (2 `!` a listing)
+% engines: rust MAIN1834 and SINGLES19 before this: yellow behind both listings, a red frame, lines 1 and 2 numbered, XX, red `foo`
+% status:  RED (SINGLES19 a6dd8486c) -> GREEN (SINGLES19, round 1)
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     count 1 `framecolor="#FF0000"`
+% row:     lacks `XX`
+% row:     count 1 `backgroundcolor="#FFFF00"`
+% row:     count 1 `backgroundcolor="#00FF00"`
+% row:     count 1 `#FF0000`
+% row:     count 3 `<tag>`
+% row:     has `<text font="typewriter bold" xml:id="lstnumberx3.5">E</text>`
+\documentclass{article}
+\usepackage{listings,xcolor,minted}
+\lstset{backgroundcolor=\color{yellow},rulecolor=\color{red},numberblanklines=false,escapebegin=\color{red},escapeend=XX,
+  ndkeywordstyle=\color{red},tagstyle=\color{red},directivestyle=\color{red},alsoletter={.},mathescape=true}
+\begin{document}
+\begin{minted}[linenos,escapeinside=||]{python}
+x = range(3)
+
+y = |\textbf{E}|
+\end{minted}
+\begin{minted}[bgcolor=green]{c}
+#define foo 9
+\end{minted}
+\begin{lstlisting}
+z
+\end{lstlisting}
+\end{document}
