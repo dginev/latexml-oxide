@@ -285,6 +285,23 @@ impl Resolver {
     let mut team_columns: Vec<usize> = Vec::new();
     // the columns of a line below boxes whose people hold a school of their own
     let mut schooled: Vec<usize> = Vec::new();
+    let texts_once = std::cell::OnceCell::new();
+    // (whether line `n` is printed word for word under another name too, in a column another name opens or under another line
+    // of its own: no names row, 1603.09533's "Media Informatics and Multimedia Systems"; read on first need)
+    let repeated = |n: usize| {
+      let texts: &Vec<String> =
+        texts_once.get_or_init(|| lines.iter().map(|l| events_text(&l.events)).collect());
+      let first = |n: usize| lines.iter().position(|l| l.column == lines[n].column);
+      (0..lines.len()).any(|m| {
+        m != n
+          && texts[m] == texts[n]
+          && match (first(m), first(n)) {
+            (Some(a), Some(b)) if a != b => m != a && texts[a] != texts[b],
+            (Some(a), _) => m != a && texts[m - 1] != texts[n - 1],
+            _ => false,
+          }
+      })
+    };
     // (a lead-in line whose names are on the next line of its column, which their first creator prints before it — the
     // line offered to the next line, which gives it back as the row's affiliation unless it reads as names: `lead_in`)
     let mut pending_lead: Option<Lead> = None;
@@ -562,13 +579,23 @@ impl Resolver {
               )
             })
             .is_some_and(|e| matches!(e.kind, EventKind::Sep(SepKind::Word(_))));
+          // (a blank line, the row before or a mark on a name is evidence a repeated line keeps)
+          let marked = |e: &&Event| {
+            matches!(
+              e.kind,
+              EventKind::Mark | EventKind::Note | EventKind::Contact
+            )
+          };
+          let repeats = || {
+            !read_line.after_blank && !continued && !line.events.iter().any(marked) && repeated(n)
+          };
           let names_line = led_names[n]
             || !only_contacts
               && !address_line
               && ((column_first && !shared_column)
               // (every line of a class whose `\\` parts names, `Policy::break_parts_names`: webofc's)
               || policy.break_parts_names
-              || later_line_is_names(
+              || (later_line_is_names(
                 read_line,
                 continued,
                 under_affiliation && (line.shared.is_none() || further && !opens_with_a_word),
@@ -581,7 +608,7 @@ impl Resolver {
                 policy.author_lines
                   && !institution(&events_text(&line.events))
                   && below().next().is_some_and(|t| institution(&t)),
-              ));
+              ) && !repeats()));
           // (a lead-in line under the names row prints the next names' `before`, theirs on the line or the next one (DG
           // 2026-12-18; Perl: the last name's affiliation, Base_Utility.pool.ltxml:719-726): 2106.10165, 1110.1237,
           // 1411.6449, 2208.10034, 2501.03974, math9801080; OXIDIZED_DESIGN_DIVERGENCES #1322)
