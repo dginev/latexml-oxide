@@ -495,6 +495,22 @@ fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, 
   found
 }
 
+/// Whether a row line of a repro of raw 8-bit bytes is not UTF-8 (a row may hold U+FFFD itself).
+fn has_undecodable_row(tex: &[u8]) -> bool {
+  tex
+    .split(|&b| b == b'\n')
+    .any(|line| std::str::from_utf8(line).is_err() && is_row_line(&String::from_utf8_lossy(line)))
+}
+
+/// The bytes of a repro's code may be in any encoding, those of its rows are UTF-8.
+#[test]
+fn a_row_line_is_utf8_in_a_file_of_raw_bytes() {
+  assert!(!has_undecodable_row(
+    b"% row: has `\xc3\xa9 \xef\xbf\xbd`\n\xe9t\xe9"
+  ));
+  assert!(has_undecodable_row(b"% row: has `\xe9`\n\xe9t\xe9"));
+}
+
 /// Checks every row of `concern`, or of its `part` (of `parts`: every `parts`-th repro), then fails once with each
 /// failing row and its failed expectations.
 fn check_concern(concern: &str, part: usize, parts: usize) {
@@ -513,13 +529,7 @@ fn check_concern(concern: &str, part: usize, parts: usize) {
     let text = String::from_utf8_lossy(&bytes);
     let failed = match parse_row(&text) {
       None => continue,
-      Some(_)
-        if text
-          .lines()
-          .any(|l| is_row_line(l) && l.contains('\u{FFFD}')) =>
-      {
-        vec!["a row line is not UTF-8".to_string()]
-      },
+      Some(_) if has_undecodable_row(&bytes) => vec!["a row line is not UTF-8".to_string()],
       Some(Err(e)) => vec![e],
       Some(Ok(row)) => {
         // A row whose `% requires:` file the host tree lacks is skipped visibly, as `check_requirements` skips.
