@@ -212,17 +212,14 @@ LoadDefinitions!({
           return Ok(Tokens!());
         }
         // What it defines is hoisted out of the group of the first use (a section title), as an autoloaded package's is;
-        // `\globaldefs` also kept its scratch `\x` and the group's catcodes (1807.06490, 1612.06332, 1704.00424).
-        // (`#` marks the parameters of what it defines in an `{alltt}` too)
+        // `\globaldefs=1` also kept its scratch `\x` and the group's catcodes (1807.06490, 1612.06332, 1704.00424).
         let before = snapshot_top_frame_keys();
-        let hash = lookup_catcode('#').unwrap_or(Catcode::PARAM);
-        assign_catcode('#', Catcode::PARAM, Some(Scope::Local));
         // inside a provide-only load (a fallback class's own first use) its guard is kept
         let _provide_only =
           (!definition::origin::provide_only()).then(definition::origin::ProvideOnlyGuard::new);
-        let defined =
-          definition::origin::with_origin(definition::origin::DefinitionOrigin::Binding, define);
-        assign_catcode('#', hash, Some(Scope::Local));
+        let defined = hyperref_sty::with_preamble_catcodes(|| {
+          definition::origin::with_origin(definition::origin::DefinitionOrigin::Binding, define)
+        });
         hoist_top_frame_package_load(before);
         defined?;
         Ok(Tokens!())
