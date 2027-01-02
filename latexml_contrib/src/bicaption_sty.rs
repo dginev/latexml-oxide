@@ -4,8 +4,8 @@ use latexml_package::prelude::*;
 LoadDefinitions!({
   InputDefinitions!("bicaption", noltxml => true, extension => Some(Cow::Borrowed("sty")));
   // The second text is stored for `\caption@@make` (bicaption.sty:197-236, :266-272), which our `\caption` does not call:
-  // here it is a second `\caption`; a `\captionbox` and a sub-caption have one, which holds both texts. `bi-lang` shows
-  // one of the two, `bi-swap` exchanges them (:214-235, :268-272).
+  // here it is a second `\caption`. A `\captionbox`, a sub-caption and a floatrow box (`\lx@setfloatcapt`) hold one, which
+  // has both texts. `bi-lang` shows one of the two, `bi-swap` exchanges them (:214-235, :268-272).
 
   // Package: one `\caption`, one step. So the second begins with the counter and caption's flags (`float_captions.rs`)
   // the first found: after a sub-caption or `\ContinuedFloat`, and in a longtable, neither steps (caption.sty:557-588).
@@ -24,11 +24,13 @@ LoadDefinitions!({
 \long\def\lx@bicaption#1#2#3#4{%
   \lx@bicaption@lang1{\bicaption@cmd[{#1}]{#2}}%
   {\lx@bicaption@lang2{\bicaption@getlabel{#2}\bicaption@cmd[{#3}]{#4\caption@thelabel}}%
+  {\ifx\lx@setfloatcapt\lx@kernel@setfloatcapt\expandafter\@secondoftwo\else\expandafter\@firstoftwo\fi
+    {\bicaption@cmd[{#1}]{#2\space#4}}%
   {\lx@bicaption@if\lx@bicaption@caption
     {\edef\lx@bicaption@again{\lx@bicaption@setflags{\lx@bicaption@flags}%
        \@ifundefined{@captype}{}{\noexpand\setcounter{\@captype}{\arabic{\@captype}}}}%
      \caption[{#1}]{#2}\lx@bicaption@again\caption[{#3}]{#4}}%
   {\lx@bicaption@if\lx@bicaption@star{\caption*{#2}\caption*{#4}}%
-  {\bicaption@cmd[{#1}]{#2\space#4}}}}}}"
+  {\bicaption@cmd[{#1}]{#2\space#4}}}}}}}"
   );
 });
