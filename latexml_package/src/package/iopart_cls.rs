@@ -49,11 +49,16 @@ LoadDefinitions!({
   take_page_of_copy()?;
 });
 
-/// Is a footnote's `[…]` a number, as the kernel's note reads it (`read_footnote_number`)? A look alone: the
-/// `\setcounter` of the class's `\@xfootnote` (iopart.cls:306) reads it again and reports.
+/// Does the `\setcounter` of the class's `\@xfootnote` (iopart.cls:306) find a number at the front of a footnote's `[…]`:
+/// the kernel's (`read_footnote_number`), or a numeric register and what goes on from it, `\value{footnote}-1`, which calc
+/// evaluates (calc.sty:60)? A look alone, silent: `\setcounter` reads it again and reports.
 fn is_footnote_number(given: &Tokens) -> Result<bool> {
   let hold = util::logger::DiagnosticsHold::begin();
-  let number = latexml_engine::latex_constructs::read_footnote_number(given)?;
+  let mut number = latexml_engine::latex_constructs::read_footnote_number(given)?.is_some();
+  if !number && let (Some(first), _) = read_braced(given.clone(), read_non_blank_non_call)? {
+    number = lookup_definition(&first)?
+      .is_some_and(|definition| matches!(definition.register_type(), Some(RegisterType::Number)));
+  }
   hold.discard();
-  Ok(number.is_some())
+  Ok(number)
 }

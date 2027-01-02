@@ -1,0 +1,16 @@
+% witness: none (1303.3219 for the restart; FOOTMARKSCAN's review)
+% mechanism: iopart's `\footnote[n]` is `\setcounter{footnote}{n}` (iopart.cls:306), under calc an integer expression
+%   (calc.sty:60): a mark that begins with a register and goes on is the number calc computes
+% oracle:  pdflatex with iopart.cls (not in TeX Live; 1112.1160's copy) 0 `!`: the third note has the first one's mark, the
+%          fourth the second's (iopart counts from 1, so one higher than here)
+% engines: rust MAIN1836 the same, 0.8.0 = the third note without a mark, the fourth 3; perl not run
+% expect:  0 errors, 0 warnings; the marks 1, 2, 1, 2
+% status:  GREEN (MAIN1836, FOOTMARKSCAN); RED on FOOTMARKSCAN's first round (the third note lost its mark)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<p>A<note mark="1" role="footnote" xml:id="footnote1"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>first</note> B<note mark="2" role="footnote" xml:id="footnote2"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags>second</note> again<note mark="1" role="footnote" xml:id="footnote1a"><tags> <tag>1</tag> <tag role="refnum">1</tag> <tag role="typerefnum">footnote 1</tag> </tags>first again</note> C<note mark="2" role="footnote" xml:id="footnote2a"><tags> <tag>2</tag> <tag role="refnum">2</tag> <tag role="typerefnum">footnote 2</tag> </tags>next</note>; 2.</p>`
+\documentclass{iopart}
+\usepackage{calc}
+\begin{document}
+A\footnote{first} B\footnote{second} again\footnote[\value{footnote}-1]{first again} C\footnote{next}; \arabic{footnote}.
+\end{document}
