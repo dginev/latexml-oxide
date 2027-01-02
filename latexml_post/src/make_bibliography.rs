@@ -15,7 +15,7 @@
 //! 7. Optionally split by initial letter
 
 use latexml_core::common::{
-  cleaners::{class_token, substr},
+  cleaners::{class_token, normalize_bib_key, substr},
   xml::name_is,
 };
 use libxml::tree::Node;
@@ -96,6 +96,8 @@ pub struct BibListing {
   pub keys:   Vec<String>,
   /// The works the style read and lists not (IEEEtran's `@IEEEtranBSTCTL`): not missing.
   pub silent: Vec<String>,
+  /// The works whose text the style starts with their `key` field.
+  pub keyed:  Vec<String>,
   /// The `ltx:bibitem`s of the style's `\\bibitem[label]{key}`s, without text.
   pub heads:  Option<PostDocument>,
 }
@@ -284,6 +286,8 @@ struct BibEntryData {
   bibentry:     Option<Node>,
   /// The `ltx:tags` its BibTeX style labels it with ([`BibListing`]).
   style_tags:   Option<Node>,
+  /// Whether its BibTeX style starts its text with its `key` field.
+  key_heads:    bool,
   /// The entry's position in the database (`.bib` order; `usize::MAX` when it has none): BibTeX's order for the
   /// entries no citation places in an unsorted style ([`order_entry_keys`]).
   db_index:     usize,
@@ -664,6 +668,7 @@ impl MakeBibliography {
         citations,
         bibentry: Some(bibentry.clone()),
         style_tags: None,
+        key_heads: false,
         db_index,
       });
     }
@@ -912,6 +917,7 @@ impl MakeBibliography {
                     citations:    Vec::new(),
                     bibentry:     None,
                     style_tags:   None,
+                    key_heads:    false,
                     db_index:     usize::MAX,
                   });
                 entry.cited_key = Some(bibkey.to_string());
@@ -1273,8 +1279,6 @@ impl MakeBibliography {
     }
 
     let mut skip_first_block = false;
-    // Author-year only: keep the first block but drop its (redundant) year field.
-    let mut drop_first_block_year = false;
     match effective_style {
       _ if given_label.is_some() => {
         tags.push(NodeData::Element {
@@ -1342,7 +1346,6 @@ impl MakeBibliography {
         // below is its port. Perl's own role="authors" tag likewise truncates at
         // >2 (L433-437), so the full-list label was internally inconsistent.
         skip_first_block = false;
-        drop_first_block_year = true;
         let suffix = entry.suffix.as_deref().unwrap_or("");
         let authors = PostDocument::findnodes_foreign("ltx:bib-name[@role='author']", bibentry);
         let mut refnum_children: Vec<NodeData> = if let Some(names) = given_names(bibentry) {
@@ -1399,6 +1402,12 @@ impl MakeBibliography {
       tags.retain(|tag| kept.iter().any(|role| has_role(tag, role)));
       tags.splice(0..0, given.into_iter().map(NodeData::XmlNode));
     }
+    // The year the label shown says, whoever made it: a number (natbib with ieeetr, `[super]`: 2512.00205, 2602.11060)
+    // and a letter alone ("Twin [a]") say none. Asked of both tags, as a key may hold digits ("WMO2021").
+    let label_year = (*style == CitationStyle::AuthorYear)
+      .then(|| tag_text(&tags, "year"))
+      .flatten()
+      .filter(|year| tag_text(&tags, "refnum").is_some_and(|label| label.contains(year.as_str())));
     if !tags.is_empty() {
       children.push(NodeData::Element {
         tag:        "ltx:tags".to_string(),
@@ -1414,7 +1423,7 @@ impl MakeBibliography {
       entry,
       bibentry,
       skip_first_block,
-      drop_first_block_year,
+      label_year.as_deref(),
       &mut dropped_year,
     );
     if let Some(year) = dropped_year {
@@ -1711,7 +1720,7 @@ impl MakeBibliography {
     entry: &BibEntryData,
     bibentry: &Node,
     skip_first: bool,
-    drop_first_year: bool,
+    drop_first_year: Option<&str>,
     dropped_year: &mut Option<String>,
   ) -> Vec<NodeData> {
     let format_type = entry.format_type();
@@ -1726,26 +1735,42 @@ impl MakeBibliography {
 
       let mut items: Vec<NodeData> = Vec::new();
       for field_spec in block_spec {
-        // Author-year: the refnum label already reads "Author (Year)", so the
-        // first block repeating the year would print it twice in the one entry.
-        // Perl avoids that by dropping the whole block (and with it the author
-        // list); we keep the block and drop only the redundant field. Matches
-        // the biblatex author-year path already shipped here, whose entries
-        // render as `[Smith (2020)]  John Smith  “A study of things” …` —
-        // label carries the year, author block does not. See OXIDIZED_DESIGN #71.
-        if drop_first_year && i == 0 && field_spec.class == "year" {
+        // The head of an entry without an author is its key where the style prints it there (`BibListing::keyed`;
+        // 2609.13555, 2602.20222), not where it only sorts by it (2609.35104's 40 digits).
+        if i == 0
+          && field_spec.class == "year"
+          && entry.key_heads
+          && let Some(key) = PostDocument::findnodes_foreign("ltx:bib-key", bibentry).first()
+          && PostDocument::findnodes_foreign("ltx:bib-name[@role='author']", bibentry).is_empty()
+        {
+          if !items.is_empty() {
+            push_unit_text(&mut items, ", ");
+          }
+          items.push(NodeData::Element {
+            tag:        "ltx:text".to_string(),
+            attributes: Some(HashMap::from_iter([(
+              "class".to_string(),
+              "ltx_bib_key".to_string(),
+            )])),
+            children:   field_content(key),
+          });
+        }
+        // Author-year: a label that reads "Author (Year)" says the year, so the first block leaves it out. Perl drops
+        // the whole block, and with it the author list (KNOWN_PERL_ERRORS #61, 2607.21432); biblatex's author-year
+        // entries read "[Smith (2020)] John Smith …" too.
+        if i == 0
+          && field_spec.class == "year"
+          && let Some(said) = drop_first_year
+        {
           let nodes = PostDocument::findnodes_foreign(
             field_spec.xpath.trim_start_matches('!').trim(),
             bibentry,
           );
-          if !nodes.is_empty() {
-            year_left_out = Some(node_data_text(&apply_formatter(
-              doc,
-              field_spec.formatter,
-              &nodes,
-            )));
+          let year = node_data_text(&apply_formatter(doc, field_spec.formatter, &nodes));
+          if said.contains(year.trim_matches([' ', '(', ')'])) {
+            year_left_out = (!nodes.is_empty()).then_some(year);
+            continue;
           }
-          continue;
         }
         let (nodes_found, negated) = {
           let xpath = field_spec.xpath.trim_start_matches('!').trim();
@@ -1965,8 +1990,15 @@ impl Processor for MakeBibliography {
         .or(cite_order);
       if let Some(listing) = &style_listing {
         let mut tags = listing.tags();
+        let keyed: HashSet<String> = listing
+          .keyed
+          .iter()
+          .map(|key| normalize_bib_key(key))
+          .collect();
         for entry in entries.values_mut() {
-          entry.style_tags = tags.remove(&entry.bib_key.to_lowercase());
+          let key = entry.bib_key.to_lowercase();
+          entry.style_tags = tags.remove(&key);
+          entry.key_heads = keyed.contains(&key);
         }
         if is_biblatex_bibliography() {
           let order = order_entry_keys(&entries, cite_order.as_ref());
@@ -4618,6 +4650,7 @@ fn clone_entry(e: &BibEntryData) -> BibEntryData {
     citations:    e.citations.clone(),
     bibentry:     e.bibentry.clone(),
     style_tags:   e.style_tags.clone(),
+    key_heads:    e.key_heads,
     db_index:     e.db_index,
   }
 }
@@ -4648,7 +4681,16 @@ fn has_role(data: &NodeData, role: &str) -> bool {
     if attributes.get("role").is_some_and(|given| given == role))
 }
 
-/// Create a bibblock element with xml:space="preserve".
+/// The text of the tag of the role `role` among `tags`.
+fn tag_text(tags: &[NodeData], role: &str) -> Option<String> {
+  tags.iter().find_map(|tag| match tag {
+    NodeData::XmlNode(node) if node.get_attribute("role").as_deref() == Some(role) => {
+      Some(node.get_content())
+    },
+    _ => has_role(tag, role).then(|| node_data_text(std::slice::from_ref(tag))),
+  })
+}
+
 /// The text of formatted content (a field's `apply_formatter` result), elements flattened.
 fn node_data_text(nodes: &[NodeData]) -> String {
   nodes
@@ -4661,6 +4703,7 @@ fn node_data_text(nodes: &[NodeData]) -> String {
     .collect()
 }
 
+/// Create a bibblock element with xml:space="preserve".
 fn make_bibblock(class: &str, content: &[NodeData]) -> NodeData {
   let mut attrs = HashMap::default();
   attrs.insert("xml:space".to_string(), "preserve".to_string());

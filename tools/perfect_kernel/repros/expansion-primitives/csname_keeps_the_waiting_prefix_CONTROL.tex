@@ -1,0 +1,55 @@
+% What the local `\relax` of `\csname` must leave alone: a waiting `\global`, `\long` or `\protected` reaches the
+%   assignment after the name (tex.web §1211); `\chardef` and its family define with the prefix (§1224); `\csname` is no
+%   assignment, so a waiting `\afterassignment` token stays (1511.01113, reledmac.sty's `\protected@csxdef`); a name
+%   already `\relax` outside, and the same level.
+% oracle:  pdflatex 0 `!`, the row below
+% engines: rust (0.8.0) n=N, as its `\newcommand` took the prefix; (MAIN1815) as pdflatex
+% expect:  0 errors, pdflatex's letters
+% status:  GREEN (no-regression control)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `PREFIX: a=5; b=[x]; c=N; d=D; e=D; FAMILY: f=D; g=D; h=D; i=D; j=D; AFTER: k=01; l=01; m=1; LEVEL: n=R; o=D; p=2; q=U; r=U; EXPL: s=DU; COUNTERS: t=7; u=4; v=3;`
+\documentclass{article}
+\usepackage{etoolbox}
+\makeatletter
+\def\u#1{\ifcsname #1\endcsname D\else U\fi}
+\def\R#1{\expandafter\ifx\csname q@#1\endcsname\relax R\else N\fi}
+\gdef\all{}
+\def\add#1{\xdef\all{\all\space#1}}
+\def\test#1#2{#2\add{#1=\u{q@#1};}}
+\newcount\cc \newcounter{ka}\newtheorem{thm}{T}
+\begin{document}
+\add{PREFIX:}
+{\global\expandafter\def\csname q@a\endcsname{5}}\add{a=\csname q@a\endcsname;}
+{\long\global\expandafter\edef\csname q@b\endcsname#1{[#1]}}\add{b=\csname q@b\endcsname{x};}
+{\protected\global\expandafter\def\csname q@c\endcsname{5}}\add{c=\R{c};}
+\test{d}{{\global\expandafter\let\csname q@d\endcsname\empty}}
+\test{e}{{\global\@namedef{q@e}{0}}}
+\add{FAMILY:}
+\test{f}{{\global\expandafter\chardef\csname q@f\endcsname=`A }}
+\test{g}{{\global\expandafter\mathchardef\csname q@g\endcsname="141 }}
+\test{h}{{\global\expandafter\countdef\csname q@h\endcsname=77 }}
+\test{i}{{\global\expandafter\font\csname q@i\endcsname=cmr10 }}
+\test{j}{{\global\expandafter\futurelet\csname q@j\endcsname\empty a}}
+\add{AFTER:}% early, then late
+\def\late{\gdef\y{1}}
+\gdef\y{0}{\afterassignment\late\csname q@k\endcsname\global\let\w\y\cc=1 }\add{k=\w\y;}
+\gdef\y{0}{\afterassignment\late\value{q@l}\xdef\w{\y}}\add{l=\w\y;}
+{\protected@csxdef{q@m}{1}}\add{m=\csname q@m\endcsname;}
+\add{LEVEL:}
+\csname q@n\endcsname{\global\expandafter\newcommand\csname q@n\endcsname{0}}\add{n=\R{n};}
+\test{o}{\global\expandafter\newcommand\csname q@o\endcsname{0}}
+{\global\expandafter\newcommand\csname q@p\endcsname{1}}\expandafter\newcommand\csname q@p\endcsname{2}\add{p=\csname q@p\endcsname;}
+\test{q}{{\csname q@q\endcsname}}
+\test{r}{{\globaldefs=-1 \global\expandafter\newcommand\csname q@r\endcsname{0}}}
+\add{EXPL:}
+\ExplSyntaxOn
+{\cs_gset_eq:cc{q@s}{q@ss}}\add{s=\u{q@s}\u{q@ss};}
+\ExplSyntaxOff
+\add{COUNTERS:}
+{\global\value{ka}=7 }\add{t=\the\value{ka};}
+\setcounter{thm}{4}{\global\cc=\value{thm}}\add{u=\the\cc;}
+{\global\edef\z{\value{q@v}}}\newcounter{q@v}\setcounter{q@v}{3}\add{v=\the\z;}
+
+\all
+\end{document}

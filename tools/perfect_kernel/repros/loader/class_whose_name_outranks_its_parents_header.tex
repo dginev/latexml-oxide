@@ -1,0 +1,46 @@
+% mechanism: `own_file.rs` `header_route`: a header that names a class TeX Live lacks is borne out by no line, so the file's name counts
+%   before it: autart.cls was made from elsart.cls and keeps "This is file `elsart.cls'" (OD 1560)
+% witness: 2606.06896 (autartmod.cls, read after the elsart binding since 1794: 1 Error, references in another order)
+% shape of: 2606.06896
+% oracle:  pdflatex 0 `!`, "A title / Ann Able / Univ One, Town / PROOF. Clear. / Acknowledgements / We thank X."
+% engines: rust MAIN1803 0 errors, elsart's "Proof."
+% expect:  0 errors: autart's "PROOF."; the address the title block's note of an autart.cls (OD 1074)
+% status:  GREEN (RED on MAIN1803)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<title font="bold">PROOF.</title>`
+% row:     has `<note role="address">Univ One, Town</note>`
+\begin{filecontents*}[overwrite,noheader]{autartmod.cls}
+%% The file autart.cls has been obtained by making minor
+%% modifications to the style file elsart.cls.
+
+%%
+%% This is file `elsart.cls',
+%% generated with the docstrip utility.
+%%
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesClass{autartmod}[2024/03/18 a journal's class, changed]
+\LoadClass{article}
+\newenvironment{frontmatter}{\begin{center}}{\end{center}}
+\def\title#1{{\Large#1\par}}
+\def\author{\@ifnextchar[{\author@optarg}{\author@optarg[]}}
+\def\author@optarg[#1]#2{#2\par}
+\def\address{\@ifnextchar[{\address@optarg}{\address@optarg[]}}
+\def\address@optarg[#1]#2{\textit{#2}\par}
+\def\Elproofname{PROOF.}
+\newenvironment{pf}{\par\noindent{\bfseries\Elproofname}\ }{\par}
+\def\ack{\section*{Acknowledgements}}
+\let\endack\par
+\def\half{{\textstyle\frac{1}{2}}}
+\def\Rset{\mathbf{R}}
+\end{filecontents*}
+\documentclass{autartmod}
+\begin{document}
+\begin{frontmatter}
+\title{A title}
+\author{Ann Able}
+\address{Univ One, Town}
+\end{frontmatter}
+\begin{pf}Clear.\end{pf}
+\begin{ack}We thank X.\end{ack}
+\end{document}

@@ -4246,12 +4246,14 @@ pub(super) fn source_text(path: &str) -> Option<String> {
   })
 }
 
-/// The code of each line of `text`, its `%` comment dropped; a line ends at CR or LF, as in TeX (2402.17342's
-/// sn-jnl.cls has CR-only ends).
+/// The code of each line of `text`, its `%` comment dropped (`\%` begins none); a line ends at CR or LF, as in TeX
+/// (2402.17342's sn-jnl.cls has CR-only ends).
 pub(super) fn source_code_lines(text: &str) -> impl Iterator<Item = &str> {
-  text
-    .split(['\n', '\r'])
-    .map(|line| line.split('%').next().unwrap_or(""))
+  let escaped = |code: &str| code.bytes().rev().take_while(|&b| b == b'\\').count() % 2 == 1;
+  text.split(['\n', '\r']).map(move |line| {
+    let mut codes = line.match_indices('%').map(|(at, _)| &line[..at]);
+    codes.find(|code| !escaped(code)).unwrap_or(line)
+  })
 }
 
 /// The request a `\ProvidesPackage`/`\ProvidesClass` answers, as `(\@currpath\@currname, \@currext)`
