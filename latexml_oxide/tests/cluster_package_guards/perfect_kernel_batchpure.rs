@@ -63,7 +63,8 @@ fn assert_creators((log, xml): (String, String), expected: &[&str]) {
 
 /// 0707.3527's iaus `\author[]{M.Das$^1$, …}` over `\affiliation{$^1$Raman Research Institute…}`: the label of an
 /// affiliation each creator holds is consumed (ruling 3), and a mark of the run no contact answers (`Cy Cole$^{1,*}$`'s
-/// ∗) is a mark-only note. Red (REGFIX): `<personname>Ann Able<sup>1</sup></personname>`.
+/// ∗) is a mark-only note. Red (REGFIX): `<personname>Ann Able<sup>1</sup></personname>`. `Town A\break` ends in the
+/// space `Town A \break` ends in (KNOWN_PERL_ERRORS #1789).
 #[test]
 fn a_label_of_a_held_affiliation_is_consumed() {
   let run = convert_files_with(
@@ -72,9 +73,9 @@ fn a_label_of_a_held_affiliation_is_consumed() {
     Some(PRELOAD),
   );
   assert_creators(run, &[
-    r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A, Town A</contact></creator>"#,
+    r#"<creator role="author"><personname>Ann Able</personname><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A, Town A </contact></creator>"#,
     r#"<creator before=" " role="author"><personname>Bob Baker</personname><contact name="Affiliation: " role="affiliation"><sup>2</sup>Univ B, Town B</contact></creator>"#,
-    r#"<creator before=" " role="author"><personname>Cy Cole</personname><note mark="∗" role="footnotemark"/><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A, Town A</contact></creator>"#,
+    r#"<creator before=" " role="author"><personname>Cy Cole</personname><note mark="∗" role="footnotemark"/><contact name="Affiliation: " role="affiliation"><sup>1</sup>Univ A, Town A </contact></creator>"#,
   ]);
 }
 
