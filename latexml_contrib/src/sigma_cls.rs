@@ -86,9 +86,18 @@ LoadDefinitions!({
     "\\Keywords{}",
     "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Key words:~}]{#1}"
   );
+  // (the edition is the copy's: 2000 in math-ph0306056's, 2010 in 1402.3541's, 2020 in 2103.05078's)
+  let label =
+    crate::shipped_class::shipped_class_label("sigma", "Mathematics Subject Classification")?;
+  RawTeX!(&s!(
+    r"\def\lx@sigma@classification@name{{{}:}}",
+    label
+      .as_deref()
+      .unwrap_or("Mathematics Subject Classification")
+  ));
   DefMacro!(
     "\\Classification{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={2010 Mathematics Subject Classification:~}]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={\\lx@sigma@classification@name~}]{#1}"
   );
   def_macro_noop("\\LastPageEnding")?;
   // sigma.cls:161-178 (0705.3628's copy): the class's theorem set, each with its own counter, `{definition}`,

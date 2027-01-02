@@ -7,7 +7,7 @@ use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 use latexml_package::prelude::*;
 
 use crate::{
-  shipped_class::{class_option_given, shipped_class_text},
+  shipped_class::{class_option_given, shipped_class_label, shipped_class_text},
   siam_numbering::numbered_by_section,
 };
 
@@ -130,9 +130,18 @@ LoadDefinitions!({
   // {AMS} env — siamart190516 L742 same pattern (AMS subject
   // classification). Some older SIAM templates use {AMS} instead of
   // {MSCcodes}. Witness 2306.11286, 2306.13351 (siamart190516).
+  // (siamart.cls `\AMSname`; two copies of siamonline190516.cls add "(2020)": 2108.06375, 2301.12996)
+  let label = shipped_class_label(&class, "AMS subject classifications")?;
+  RawTeX!(&s!(
+    r"\def\AMSname{{{}}}",
+    label.as_deref().unwrap_or("AMS subject classifications")
+  ));
   DefEnvironment!(
     "{AMS}",
-    "<ltx:classification name='AMS subject classifications. ' scheme='AMS'>#body</ltx:classification>"
+    "<ltx:classification name='#name' scheme='AMS'>#body</ltx:classification>",
+    properties => sub[_args] {
+      Ok(stored_map!("name" => s!("{}. ", digest_text(Tokens!(T_CS!("\\AMSname")))?.to_attribute())))
+    }
   );
 
   // {@abssec}{title} — siamonline190516.cls L810 (`\newenvironment{@abssec}[1]`):
