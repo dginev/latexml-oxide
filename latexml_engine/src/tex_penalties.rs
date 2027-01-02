@@ -244,10 +244,10 @@ fn read_text_back(text: &str, run: &mut Vec<char>) -> Back {
 fn holds_url(run: &[char]) -> bool { run.windows(3).any(|signs| signs == ['/', '/', ':']) }
 
 /// Does a forced break after `run` ([`read_back`]) part two words? Not where the run is empty (nothing, or a space,
-/// stands before the break), nor where the break splits one token: a compound or a path (after a dash, `/` or `_`, but
-/// not one standing alone; 0711.2468, hep-ph0403117, 1601.05028), a URL (cmp-lg9806019) or a word of ideographs.
+/// stands before the break), nor where the break splits one token: a compound, a path or an e-mail address (after a dash,
+/// `/`, `_` or `@`, but not one standing alone; 0711.2468, hep-ph0403117, 1601.05028), a URL (cmp-lg9806019) or a word of ideographs.
 fn wants_gap(run: &[char]) -> bool {
-  let joins = |c: &char| matches!(c, '-' | '–' | '—' | '/' | '_');
+  let joins = |c: &char| matches!(c, '-' | '–' | '—' | '/' | '_' | '@');
   match run.first() {
     None => false,
     Some(last) if joins(last) => run.iter().all(joins),
