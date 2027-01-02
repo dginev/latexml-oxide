@@ -1,8 +1,8 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
-//! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory converts
-//! every row's repro as [`convert_bytes_files_then`] does, its concern's `.rhai` bindings and the `.cls`, `.sty`, `.eps` and
-//! `.png` files it names (and its `% folder:` side folders) beside it, under the repro's `% preload:`, checks every row, and fails once,
-//! naming each failing row with all its failed expectations.
+//! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory, or per part
+//! of a large one, converts every row's repro as [`convert_bytes_files_then`] does, its concern's `.rhai` bindings and
+//! the `.cls`, `.sty`, `.eps` and `.png` files it names (and its `% folder:` side folders) beside it, under the repro's
+//! `% preload:`, checks every row, and fails once, naming each failing row with all its failed expectations.
 use std::{
   fmt::Write as _,
   panic::{AssertUnwindSafe, catch_unwind},
@@ -495,8 +495,9 @@ fn side_files<'a>(text: &str, sources: &'a [(String, String)]) -> Vec<(&'a str, 
   found
 }
 
-/// Checks every row of `concern`, then fails once with each failing row and its failed expectations.
-fn check_concern(concern: &str) {
+/// Checks every row of `concern`, or of its `part` (of `parts`: every `parts`-th repro), then fails once with each
+/// failing row and its failed expectations.
+fn check_concern(concern: &str, part: usize, parts: usize) {
   let rhai = texts(concern, &["rhai"]);
   let sources = texts(concern, &["cls", "sty", "eps"]);
   let images: Vec<(String, String)> = repros(concern, "png")
@@ -505,9 +506,9 @@ fn check_concern(concern: &str) {
     .collect();
   let mut rows = 0;
   let mut report = String::new();
-  for path in repros(concern, "tex") {
+  for path in repros(concern, "tex").iter().skip(part).step_by(parts) {
     let name = format!("{concern}/{}", path.file_name().unwrap().to_string_lossy());
-    let bytes = std::fs::read(&path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
+    let bytes = std::fs::read(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()));
     // A repro in another encoding (`wrongfix_cjk_gb_name_bytes_are_no_mark.tex`) holds no rows.
     let text = String::from_utf8_lossy(&bytes);
     let failed = match parse_row(&text) {
@@ -569,44 +570,59 @@ fn check_concern(concern: &str) {
   );
 }
 
-/// One test per concern directory holding rows; [`every_row_has_a_runner`] keeps the list whole.
+/// One test per concern directory holding rows, or one per named part of a large one (`package_bindings::p1`, …: a
+/// test converts its rows one by one, and the longest decides how long a run takes); [`every_row_has_a_runner`] keeps
+/// the list whole.
 macro_rules! concerns {
-  ($($test:ident => $dir:literal),* $(,)?) => {
+  (@tests $test:ident $dir:literal) => {
+    #[test]
+    fn $test() { check_concern($dir, 0, 1); }
+  };
+  (@tests $test:ident $dir:literal $($part:ident)+) => {
+    mod $test {
+      const PARTS: &[&str] = &[$(stringify!($part)),+];
+      $(#[test] fn $part() {
+        let part = PARTS.iter().position(|name| *name == stringify!($part));
+        super::check_concern($dir, part.expect("a part"), PARTS.len());
+      })+
+    }
+  };
+  ($($test:ident => $dir:literal $([$($part:ident)+])?),* $(,)?) => {
     const CONCERNS: &[&str] = &[$($dir),*];
-    $(#[test] fn $test() { check_concern($dir); })*
+    $(concerns!{@tests $test $dir $($($part)+)?})*
   };
 }
 
 concerns! {
   alignment => "alignment",
-  alignment_bindings => "alignment-bindings",
+  alignment_bindings => "alignment-bindings" [p1 p2 p3 p4],
   ams_internals => "ams-internals",
   amstex => "amstex",
   babel_lang => "babel-lang",
   backend_persona => "backend-persona",
-  boxes_groups => "boxes-groups",
-  captions_floats => "captions-floats",
-  class_bindings => "class-bindings",
+  boxes_groups => "boxes-groups" [p1 p2 p3 p4],
+  captions_floats => "captions-floats" [p1 p2 p3 p4 p5 p6 p7 p8],
+  class_bindings => "class-bindings" [p1 p2 p3 p4 p5 p6 p7 p8],
   class_bindings_imsart => "class-bindings/imsart_bfnm",
   class_bindings_neurips => "class-bindings/neurips_ack",
-  cross_references => "cross-references",
-  expansion_primitives => "expansion-primitives",
-  fonts_nfss => "fonts-nfss",
+  cross_references => "cross-references" [p1 p2 p3 p4 p5 p6],
+  expansion_primitives => "expansion-primitives" [p1 p2 p3 p4 p5 p6],
+  fonts_nfss => "fonts-nfss" [p1 p2 p3],
   graphics_post => "graphics-post",
-  graphics_tikz => "graphics-tikz",
-  index_bib => "index-bib",
-  kernel_alignment => "kernel-alignment",
+  graphics_tikz => "graphics-tikz" [p1 p2 p3 p4 p5 p6 p7 p8],
+  index_bib => "index-bib" [p1 p2 p3 p4 p5 p6],
+  kernel_alignment => "kernel-alignment" [p1 p2 p3 p4],
   list_structure => "list-structure",
-  loader => "loader",
+  loader => "loader" [p1 p2 p3],
   luatex_profile => "luatex-profile",
-  listings_algorithms => "listings-algorithms",
-  macro_state => "macro-state",
+  listings_algorithms => "listings-algorithms" [p1 p2 p3 p4 p5 p6],
+  macro_state => "macro-state" [p1 p2 p3 p4],
   math_parse => "math-parse",
-  package_bindings => "package-bindings",
+  package_bindings => "package-bindings" [p1 p2 p3 p4 p5 p6 p7 p8 p9 p10 p11 p12],
   paragraph_mode => "paragraph-mode",
   parameter_conditional => "parameter-conditional",
   rhai_bindings => "rhai-bindings",
-  sectioning_frontmatter => "sectioning-frontmatter",
+  sectioning_frontmatter => "sectioning-frontmatter" [p1 p2 p3 p4 p5 p6 p7 p8],
   sizing => "sizing",
   string_mouth => "string-mouth",
   unicode_catcodes => "unicode-catcodes",

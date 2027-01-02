@@ -133,6 +133,28 @@ expect 1 "fails and is not in known: b m::bad (share 1/2)" "report: a new failur
 flaky='sed -i.orig "s/<testcase name=.two.\/>/<testcase name=\"two\"><flakyFailure type=\"x\"\/><\/testcase>/" texlive-suite-2022-2/junit.xml'
 expect 0 "| 4 | 3 | 1 | 1 | 1 | 0 | 0 |" "report: a flaky test" year 'b m::bad  # x\n' "$flaky"
 expect 0 "| 4 | 3 | 1 | 1 | 1 | 0 | 0 |" "report: a listed flaky test" year 'b m::bad  # x\nc two  # by the load\n' "$flaky"
+# Two parts of a folder of repros, in two shares, are one test.
+parts() { # parts <p1's result> <p2's result>
+  local k name='"guard_rows::f::p1": {"ignored": false}, "guard_rows::f::p2": {"ignored": false}'
+  for k in 1 2; do
+    sed -i.orig "s/\"two\": {/$name, &/" "texlive-suite-2022-$k/tests.json"
+    sed -i.orig "s|</testsuites>|<testsuite name=\"c\"><testcase name=\"guard_rows::f::p$k\">${!k}</testcase></testsuite>&|" \
+      "texlive-suite-2022-$k/junit.xml"
+  done
+}
+red='<failure message=\"x.rs:7: a row\"/>'
+expect 0 "| 5 | 3 | 0 | 2 | 1 | 0 | 0 |" "report: a listed folder, one part failing" \
+  year 'b m::bad  # x\nc guard_rows::f  # old tikz\n' 'parts "" "$red"'
+expect 0 "    x.rs:7: a row x.rs:7: a row" "report: a folder has the messages of its parts" \
+  year 'b m::bad  # x\nc guard_rows::f  # old tikz\n' 'parts "$red" "$red"'
+expect 1 "fails and is not in known: c guard_rows::f (share 2/2)" "report: a new failure in a part" \
+  year 'b m::bad  # x\n' 'parts "" "$red"'
+expect 1 "passes: take it out of known: c guard_rows::f" "report: a listed folder that passes" \
+  year 'b m::bad  # x\nc guard_rows::f  # x\n' 'parts "" ""'
+expect 0 "| 5 | 4 | 1 | 1 | 1 | 0 | 0 |" "report: a listed folder with a flaky part" \
+  year 'b m::bad  # x\nc guard_rows::f  # x\n' "parts '' '<flakyFailure type=\\\"x\\\"/>'"
+expect 1 "1 of the suite's 6 tests have no verdict: c guard_rows::f::p2" "report: a part without a verdict" \
+  year 'b m::bad  # x\n' 'parts "" ""; sed -i.orig "s/guard_rows::f::p2/two2/" texlive-suite-2022-2/junit.xml'
 expect 1 "the results cannot be read: ParseError" "report: a cut verdict file" \
   year 'b m::bad  # x\n' 'echo "<testsuites><test" > texlive-suite-2022-2/junit.xml'
 expect 1 "the results cannot be read: FileNotFoundError" "report: a missing verdict file" \
