@@ -1,0 +1,56 @@
+% witness: 0811.2160 (15 of 200 references shown), 0707.3313 (3 of 65), 1102.1558 (3 of 11), 1504.01464 (0 of 20), 1008.1592
+%          (16 junk items for 56), 2108.10871 (`\DefineInvertedName`, a `\bib*` of the paper's style)
+% oracle:  pdflatex 0 errors, 11 entries: `\bib*{key}{type}{…}`, `\DefineName`, `\DefineJournal` and `\DefinePublisher` store
+%          a record and print nothing (amsrefs.sty:661-702, :1276-1290); an entry takes its fields where a name, journal or
+%          publisher, a `book` or an `xref` gives the key (`\bib@resolve@xrefs` :861-985, `\resolve@inner` :2550-2561)
+% engines: rust MAIN1845 and 0.8.0 = 5 errors (`\DefineName` undefined), 3 junk items, no reference; a `\bib*` alone = 0
+%          errors, the list lost; Perl alike (KNOWN_PERL_ERRORS #1793)
+% expect:  0 errors, 0 warnings; 11 entries with the words of their records, no bibitem
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 11 `<bibentry `
+% row:     lacks `<bibitem`
+% row:     page `[1] A. Aa (2001) Tfirst. Jourfirst.`
+% row:     page `[2] A. Aa (2001) Tbook. In Starproc, E. Edison (Ed.), Starpub, pp. 11–19.`
+% row:     page `[3] A. Aa (1999) Txref. In Starproc, E. Edison (Ed.), Starpub, pp. 21–29.`
+% row:     page `[4] S. Starname and Li L. (2001) Tnames. Starjournal 4.`
+% row:     page `[5] S. Starname (2001) Tpublisher. Starhouse, Startown.`
+% row:     page `[6] A. Aa (2001) Taddress. Starhouse, Owntown.`
+% row:     page `[7] A. Aa (2001) Tconf. Starconf (Confplace), 1998, pp. 1–9.`
+% row:     page `[8] A. Aa (2001) Tpreamble. In Startalk, pp. 3–4.`
+% row:     page `[9] A. Aa (2002) Tlatest. In Newproc, pp. 5–6.`
+% row:     page `[11] (2003) Startalk.`
+% row:     page `[10] p. ordinary (2001) Tplain. preprint.`
+\documentclass{article}
+\usepackage[nobysame]{amsrefs}
+\DefineName{dn}{Starname, Sue}
+\newcommand{\DefineInvertedName}[2]{\bib*{#1}{name}{name={#2}*{inverted={yes}}}}
+\DefineInvertedName{li}{Li, Lian}
+\bib*{talk}{book}{title={Startalk}}
+\begin{document}
+Before \cite{first}, \cite{names}.
+\begin{bibdiv}
+\DefineJournal{dj}{}{Star J.}{Starjournal}
+\begin{biblist}
+\bib{first}{article}{author={Aa, A.}, title={Tfirst}, journal={Jourfirst}, date={2001}}
+\bib*{procs}{book}{title={Starproc}, editor={ed}, publisher={Starpub}, date={2001}}
+\DefineName{ed}{Edison, Ed}
+\DefinePublisher{dp}{SP}{Starhouse}{Startown}
+\bib*{conf}{conference}{title={Starconf}, address={Confplace}, date={1998}}
+\bib{book}{article}{author={Aa, A.}, title={Tbook}, book={procs}, pages={11--19}}
+\bib{xref}{article}{author={Aa, A.}, title={Txref}, xref={procs}, date={1999}, pages={21--29}}
+\bib{names}{article}{author={dn}, author={li}, title={Tnames}, journal={dj}, volume={4}, date={2001}}
+\bib{publisher}{book}{author={dn}, title={Tpublisher}, publisher={dp}, date={2001}}
+\bib{address}{book}{author={Aa, A.}, title={Taddress}, publisher={dp}, address={Owntown}, date={2001}}
+\bib{conference}{article}{author={Aa, A.}, title={Tconf}, conference={conf}, date={2001}, pages={1--9}}
+\bib{preamble}{article}{author={Aa, A.}, title={Tpreamble}, book={talk}, date={2001}, pages={3--4}}
+\bib*{procs}{book}{title={Newproc}, date={2002}}
+\bib{latest}{article}{author={Aa, A.}, title={Tlatest}, book={procs}, pages={5--6}}
+\bib{plain}{article}{author={ordinary, plain}, title={Tplain}, journal={preprint}, date={2001}}
+\bib{citable}{book}{xref={talk}, date={2003}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

@@ -1,5 +1,5 @@
 % witness: 2605.26593, 1410.4173, 2603.21870, 1211.2120, 1305.3405 (`book.note`), 2109.02558, 2210.00383 (the year only in
-%          `book`), 1906.03154 (`book={plain words}`), 1804.07952 (`book={}`), 1506.01311 (`book` in a collection)
+%          `book`), 1804.07952 (`book={}`), 1506.01311 (`book` in a collection)
 % oracle:  pdflatex 0 errors: a `book` or `conference` with a `=` is a key list of its own (`\resolve@inner`,
 %          amsrefs.sty:2550-2561), printed by `innerbook` (:439-454) and `conference` (:434-437); an article that has one
 %          prints as incollection (:821-834)
@@ -11,7 +11,7 @@
 % requires: amsrefs.sty
 % row:     errors 0
 % row:     warnings 0
-% row:     count 14 `<bibentry `
+% row:     count 13 `<bibentry `
 % row:     has `<bib-related role="event" type="event"> <bib-date>1999-06</bib-date> </bib-related> <bib-title>Bookboth</bib-title> <bib-subtitle>Subboth</bib-subtitle> <bib-part role="part">Partboth</bib-part> <bib-edition>2</bib-edition> <bib-publisher>Pubboth</bib-publisher> </bib-related>`
 % row:     lacks `Innerauthor</surname>`
 % row:     lacks `<bib-data role="conference"`
@@ -24,7 +24,6 @@
 % row:     page `Tflat. In Bookflat, pp. 11–19.`
 % row:     page `Ttwotitles. In Booktwo, Booktitletwo, pp. 11–19.`
 % row:     page `Tblank. Jourblank 7, pp. 11–19.`
-% row:     page `Tbraced. pp. 11–19.`
 % row:     page `Tcollart. In Bookcollart, Confcollart pp. 11–19.`
 % row:     page `Ttwice. In Bookright, Pubtwice, pp. 11–19.`
 % row:     page `(2001) Tbook. Pubbook.`
@@ -50,7 +49,6 @@ Before \cite{mss}.
 \bib{twotitles}{incollection}{author={Aa, A.}, title={Ttwotitles}, booktitle={Booktitletwo}, book={title={Booktwo}},
   date={2001}, pages={11--19}}
 \bib{blank}{article}{author={Aa, A.}, title={Tblank}, journal={Jourblank}, conference={}, book={}, volume={7}, date={2001}, pages={11--19}}
-\bib{braced}{article}{author={Aa, A.}, title={Tbraced}, book={{title=Bookbraced}}, date={2001}, pages={11--19}}
 \bib{collart}{collection.article}{author={Aa, A.}, title={Tcollart}, conference={title={Confcollart}},
   book={title={Bookcollart}}, date={2001}, pages={11--19}}
 \bib{twice}{article}{author={Aa, A.}, title={Ttwice}, book={title={Bookwrong}},

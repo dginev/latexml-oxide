@@ -654,3 +654,10 @@ dash range, a run of two kept. revtex4*, achemso, acmart (its own `\setcitestyle
 sort (a label not a number, an undefined key) at once, before the sorted ones (cite.sty:205-230 `\@cite@dump@now`):
 the class `ltx_cite_unsorted_first`. `natbib_numbers_prints_a_label_given` (78j r2; PERL-ORIGIN, KNOWN_PERL_ERRORS
 #1075): in natbib's numbers mode a label with no `(year)` and no `, ` is the number (natbib.sty:811-817, :1005-1012).
+
+`amsrefs_compound_fields`, `amsrefs_compound_journal`, `amsrefs_repeated_fields`, `amsrefs_compound_field_problem`,
+`amsrefs_stored_records`, `amsrefs_record_undefined`, `amsrefs_bibselect_quoted` (AMSREFSCOMPOUND; PERL-ORIGIN,
+KNOWN_PERL_ERRORS #1793): Perl hands the entry's own pairs to the BibTeX pool (amsrefs.sty.ltxml:42-51). `amsrefs_sty.rs`
+`entry_fields` reads each level as amsrefs does (`level_fields`: last value, records, `place`), gives the fields of
+`book={…}` and `conference={…}` names of their own (`book.title`, since the pool re-reads `title` by its name), and turns
+an article that has one into an incollection (amsrefs.sty:821-834); its journal: OXIDIZED_DESIGN_DIVERGENCES #1654.

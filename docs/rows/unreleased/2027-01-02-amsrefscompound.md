@@ -5,7 +5,8 @@ v0.8.1:
   - AMSREFSTRANSLATION — [binding] amsrefs' `translation={journal={…}, …}` and its sisters `reprint`, `partial` and `contribution` stay
     raw data, none of their words printed (Perl and 0.8.0 alike): 517 of 8,371 amsrefs papers have a `translation`, 18 to 21 each
     of the others (2605.26593, 1204.0299, 1808.10243). Cure: one composed `\bib@@field{ltx:bib-note}[role=translation]` each in
-    `amsrefs_sty.rs`, its pieces in the order of the entry's own spec (amsrefs.sty:2539-2549, :2591-2622); red files `s03` to
+    `amsrefs_sty.rs`, its pieces in the order of the entry's own spec (amsrefs.sty:2539-2549, :2591-2622); a
+    value without `=` is the key of a record there too (`record_fields`); red files `s03` to
     `s06` and `s08` of `PLAN_AMSREFSCOMPOUND`, section 7 of `HOSTILE_AMSREFSCOMPOUND`; 3
 
 v0.8.2:
@@ -23,3 +24,5 @@ v0.8.2:
 ## Closes
 
 - AMSREFSCOMPOUND (v0.8.1): `book`, `conference`, `place` and repeated fields are read; the rest is AMSREFSTRANSLATION.
+- AMSREFSBIBSTAR (LONG_TAIL): `\bib*` and the `\Define…` commands store records that names, `journal`, `publisher`, `book`,
+  `conference` and `xref` take their fields from.
