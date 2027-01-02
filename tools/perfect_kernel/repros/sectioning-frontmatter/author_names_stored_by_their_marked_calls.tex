@@ -1,0 +1,19 @@
+% A call that prints a name and its mark is written twice, as the name and as the mark, so it may not run there alone.
+% oracle:  pdflatex 0 errors, marks ∗ † ‡, Xa; Xb; Xc.
+% engines: MAIN080, MAIN1827 and now Xa; Xb; Xc., each name doubled, 1 Warning (row NAMETWICE); the first build of this batch Xa; Xa; Xb.
+% status:  GREEN (MAIN1827) -> RED (first build of PRO12ADRESS) -> GREEN for the order
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 1
+% row:     has `Xa; Xb; Xc.`
+\documentclass{article}
+\makeatletter
+\newcounter{qa}
+\def\au#1#2{#1\footnotemark\stepcounter{qa}\expandafter\gdef\csname q\theqa\endcsname{#2}}
+\makeatother
+\begin{document}
+\title{T}
+\author{\au{Ann Able}{Xa}, \au{Bob Baker}{Xb}, \au{Carl Cole}{Xc}}
+\maketitle
+\csname q1\endcsname; \csname q2\endcsname; \csname q3\endcsname.
+\end{document}

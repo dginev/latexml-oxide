@@ -1,0 +1,19 @@
+% A silent local definition of a line reads what the name's call before it stored: run ahead alone, it reads it undefined.
+% oracle:  pdflatex 0 errors, Able∗, "Univ One Xa"
+% engines: MAIN080, MAIN1827 0 Errors, without "Xa"; the first build of this batch 1 Error (undefined \lastm)
+% status:  GREEN (MAIN1827) -> RED (first build of PRO12ADRESS) -> GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>Ann Able</personname>`
+\documentclass{article}
+\makeatletter
+\def\mk#1{\footnotemark\gdef\lastm{#1}}
+\def\keep{\edef\foo{\lastm}}
+\makeatother
+\begin{document}
+\title{T}
+\author{Ann Able\mk{Xa}\\ \keep Univ One \foo}
+\maketitle
+Body.
+\end{document}
