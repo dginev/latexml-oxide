@@ -2647,6 +2647,15 @@ fn expands_now(defn: &std::rc::Rc<dyn Definition>, fully_expand: bool) -> bool {
     && !scan_stops_at_futurelet_peek(defn)
 }
 
+/// Is `defn` a protected macro whose body begins with `\protect`, as `\textcolor`'s does (color.sty:104)? The operand of a test
+/// (`\if`, `\ifcat`, a relation) and the reader of a bibliography address open it, and no other protected macro; TeX's test
+/// opens them all (tex.web §506, KPE 1780, row PROTECTEDIF).
+pub fn is_protected_behind_protect(defn: &std::rc::Rc<dyn Definition>) -> bool {
+  defn.is_protected()
+    && matches!(defn.get_expansion(), Some(super::definition::ExpansionBody::Tokens(body))
+      if body.unlist_ref().first().is_some_and(|first| first.spelled_as(&T_CS!("\\protect"))))
+}
+
 /// A place in the input ([`input_mark`]): how many mouths enclose it, the current mouth's read position, its
 /// pushback's length then, the mark's serial on the mouth's watch (`PushbackWatch`), and the pushback's last
 /// `MARK_HELD` tokens, the next to read last. `Copy`: a mark holds nothing on the heap, so the marks a ledger keeps (an
@@ -2917,7 +2926,13 @@ fn invoke_expansion(token: Token, defn: &std::rc::Rc<dyn Definition>) -> Result<
 /// before expanding it further (the case changer's l3text checks) steps with
 /// this; a token it leaves alone is still the caller's to handle (unread it
 /// for `read_x_token` to return, stub or resolve).
-pub fn expand_once_partial(token: Token) -> Result<bool> {
+pub fn expand_once_partial(token: Token) -> Result<bool> { expand_once_if(token, |_| false) }
+
+/// [`expand_once_partial`], a macro that `opens` accepts expanded also where it is protected.
+pub fn expand_once_if(
+  token: Token,
+  opens: fn(&std::rc::Rc<dyn Definition>) -> bool,
+) -> Result<bool> {
   let _depth_guard = ExpandDepthGuard::enter()?;
   let defn = with_meaning(&token, |defn_opt| match defn_opt {
     Some(Stored::Token(_)) | Some(Stored::None) | None => None,
@@ -2927,7 +2942,7 @@ pub fn expand_once_partial(token: Token) -> Result<bool> {
   let defn =
     defn.or_else(|| conditional_of(&token).map(|defn| defn as std::rc::Rc<dyn Definition>));
   match defn {
-    Some(defn) if expands_now(&defn, false) => {
+    Some(defn) if expands_now(&defn, opens(&defn)) => {
       invoke_expansion(token, &defn)?;
       Ok(true)
     },
@@ -3037,7 +3052,8 @@ pub fn read_x_token(
         Some(Stored::None) | None => Outcome::Undefined,
         Some(other) => match other.to_definition() {
           Some(defn) => {
-            if expands_now(&defn, fully_expand) {
+            let opens = fully_expand || (for_conditional && is_protected_behind_protect(&defn));
+            if expands_now(&defn, opens) {
               Outcome::Invoke(defn)
             } else {
               Outcome::NonExpandable

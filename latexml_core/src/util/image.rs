@@ -651,33 +651,38 @@ pub fn to_bp(x: &str) -> f64 {
   v * factor
 }
 
-/// Does every key of a graphic's `options` size its box as pdfTeX would (`IMAGE_SIZED`): a key
-/// [`parse_graphicx_options`] applies, or one graphicx leaves the box's size to (`clip`, `draft`, …)? A key it does not
-/// apply (adjustbox's `\includegraphics` export keys, `max width=5cm`), or only for some files (`bb`, `natwidth`:
-/// [`graphicx_ops_for`]), leaves the box unmeasured.
+/// Does every key of a graphic's `options` size the image as pdfTeX would (`IMAGE_SIZED`): a key
+/// [`parse_graphicx_options`] applies, one graphicx leaves its size to (`clip`, `draft`, …), or one of adjustbox's `export`
+/// that only places it? A key it does not apply (`max width=5cm`), or only for some files (`bb`, `natwidth`:
+/// [`graphicx_ops_for`]), leaves the image unmeasured.
 pub fn graphicx_options_sized(options: &str) -> bool {
+  // Each key of adjustbox wraps the image as sized so far (adjustbox.sty:481-489, :719-751, :950-984; graphbox has none of
+  // these names), and a size key after it scales the wrapping box (`\Gin@esetsize`): the image's own size only for a
+  // `width` or `scale` after a shift (`valign`, `raise`) of an image not sized before.
+  let (mut sized, mut shifted, mut shifted_sized, mut spread) = (false, false, false, false);
   options.split(',').all(|option| {
-    let key = option.split_once('=').map_or(option, |(key, _)| key).trim();
-    matches!(
-      key,
-      "" | "width"
-        | "height"
-        | "totalheight"
-        | "scale"
-        | "xscale"
-        | "yscale"
-        | "angle"
-        | "keepaspectratio"
-        | "page"
-        | "viewport"
-        | "trim"
-        | "clip"
-        | "draft"
-        | "final"
-        | "interpolate"
-        | "decodearray"
-        | "quiet"
-    )
+    match option.split_once('=').map_or(option, |(key, _)| key).trim() {
+      "width" | "scale" => {
+        sized = true;
+        !spread && !shifted_sized
+      },
+      "height" | "totalheight" | "xscale" | "yscale" => {
+        sized = true;
+        !spread && !shifted
+      },
+      "valign" | "raise" => {
+        shifted_sized |= sized;
+        shifted = true;
+        true
+      },
+      "left" | "right" | "center" | "inner" | "outer" => {
+        spread = true;
+        true
+      },
+      "" | "angle" | "keepaspectratio" | "page" | "viewport" | "trim" | "clip" | "draft"
+      | "final" | "interpolate" | "decodearray" | "quiet" => true,
+      _ => false,
+    }
   })
 }
 
@@ -2259,6 +2264,35 @@ fn px_to_pt(px: f64) -> f64 { px * 72.27 / 96.0 }
 #[cfg(test)]
 mod candidate_order_tests {
   use super::*;
+
+  /// Which orders of keys leave the image the size its options state, as pdflatex sizes `\includegraphics[…]` with
+  /// adjustbox's `export` (row FIGADJUSTKEYS; 2010.12045).
+  #[test]
+  fn an_alignment_key_leaves_the_image_its_size() {
+    for options in [
+      "width=5cm,trim=1 1 1 1,clip=true",
+      "width=5cm,valign=t,keepaspectratio=true",
+      "valign=t,width=5cm",
+      "raise=2pt,scale=.5",
+      "width=5cm,left=",
+      "width=5cm,right=5cm,valign=c",
+    ] {
+      assert!(graphicx_options_sized(options), "{options}");
+    }
+    for options in [
+      "left=,width=5cm",
+      // (TeX scales the raised box: its height is the strut's, or the image was sized before)
+      "valign=t,height=3cm",
+      "width=5cm,valign=t,totalheight=2cm",
+      "width=5cm,valign=t,scale=.5",
+      "valign=t,width=5cm,raise=2pt,scale=.5",
+      "width=5cm,max width=3cm",
+      // (graphbox's)
+      "width=5cm,align=t",
+    ] {
+      assert!(!graphicx_options_sized(options), "{options}");
+    }
+  }
 
   /// The base-name retry's hits from one directory, listed by it in either order, come out in one: by type in
   /// `\Gin@extensions` order, its uppercase extensions after its lowercase ones (`x.jpg` before `x.PNG`, `x.pdf` before

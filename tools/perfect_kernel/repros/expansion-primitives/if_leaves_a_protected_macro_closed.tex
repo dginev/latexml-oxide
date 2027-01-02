@@ -1,0 +1,22 @@
+% mechanism: `\if` and `\ifcat` read with `get_x_token` (tex.web §506), which opens a protected macro; ours opens only one whose
+%          body begins with `\protect` and drops the others, as Perl does (TeX_Logic.pool.ltxml:44, KPE 1780)
+% witness: synthetic
+% oracle:  pdflatex 0 `!`; its text is the `expect` lines'
+% engines: rust MAIN080, MAIN1826 "A1N A2N A3N A4N A5N A6N A7N A8N A9N", B1 "T", B3 "xT"
+% status:  RED (row PROTECTEDIF; catalog repro, no guard)
+% expect:  0 Errors, 0 Warnings
+% expect:  A1Y A2Y A3Y A4Y A5Y A6Y A7Y A8Y A9Y
+% expect:  B1F B2T B3F B4xT
+\documentclass{article}
+\usepackage{etoolbox}
+\protected\def\pa{a}\protected\def\pe{}\protected\def\pp{\pa}\protected\def\pz#1{#1}
+\NewDocumentCommand\nd{m}{#1}\NewDocumentCommand\no{O{z}m}{#2}
+\newrobustcmd\nr{a}\let\lp\nr
+\ExplSyntaxOn\cs_new_protected:Npn\ep{a}\cs_new:Npn\eif#1{\if_charcode:w a#1 Y\else: N\fi:}\ExplSyntaxOff
+\newcommand\R[1]{\if\relax#1\relax T\else F\fi}
+\begin{document}
+A1\if\pa aY\else N\fi\ A2\if a\pa Y\else N\fi\ A3\ifcat\pa bY\else N\fi\ A4\if\pp aY\else N\fi\ A5\if\pe aaY\else N\fi\ A6\if\pz{aa}Y\else N\fi\
+A7\if\nr aY\else N\fi\ A8\eif{\ep} A9\if\lp aY\else N\fi
+
+B1\R{\pa} B2\R{\pe} B3\R{\nd{x}} B4\R{\no{x}}
+\end{document}

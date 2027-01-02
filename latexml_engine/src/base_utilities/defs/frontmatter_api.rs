@@ -1135,10 +1135,15 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     // `relocate_annotations`; [`BLOCK_CREATOR`], 2009.10916. Left out only once a flush wrote it, `block_creator_written`;
     // the list keeps both indices as entries are added, so this is a read, not a scan over every entry: `TagList`)
     let block_creator = block_creator_written();
+    // (where a note stands before a `\label` in it gives it another label: its call's label, else its author's own)
+    let mut note_home = options.get("_label").filter(|label| !label.is_empty()).cloned();
     let (parent_indices, stub_idx) = with_value_mut("frontmatter", |val_opt| {
       if let Some(&mut Stored::HashTagData(ref mut frnt)) = val_opt {
         let list = frnt.entry(parenttag.clone()).or_default();
         let parent_indices = list.parent_indices(block_creator);
+        if tag == "ltx:note" && note_home.is_none() {
+          note_home = parent_indices.last().and_then(|&at| list.get(at)).and_then(own_label);
+        }
         // IF this item encountered WITHIN another frontmatter
         // we inherit that frontmatter's labels (even override!)
         if let Some(last) = list.last()
@@ -1267,6 +1272,19 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
       }
     });
     let stub_label = stub_label.unwrap_or_default();
+    // A `\label` in a note names the note: it goes to an author who asks for that label, else it stays where it stands,
+    // which its stub keeps (`relocate_annotations`; 1506.01895). Perl loses it, KNOWN_PERL_ERRORS 1204.
+    if tag == "ltx:note" && stub_label.starts_with("LABEL:")
+      && let Some(home) = note_home.filter(|home| *home != stub_label)
+    {
+      with_value_mut("frontmatter", |val_opt| {
+        if let Some(&mut Stored::HashTagData(ref mut frnt)) = val_opt
+          && let Some(mut stub) = frnt.get_mut(&parenttag).and_then(|list| list.get_mut(stub_idx))
+        {
+          stub.attr.insert("_annotations".to_string(), home);
+        }
+      });
+    }
     options.insert("_label".to_string(), stub_label.clone());
     if let Some(printed) = printed
       && !options.contains_key(LABEL_PRINTS)
@@ -1581,6 +1599,16 @@ pub(in crate::base_utilities) fn load() -> Result<()> {
     }
   });
   Ok(())
+}
+
+/// An entry's own label, which its role and number give it (`author:2`), not one it requests.
+fn own_label(entry: &TagData) -> Option<String> {
+  let own = s!("{}:", entry.attr.get("role")?);
+  let labels = entry.attr.get("_annotations")?;
+  labels
+    .split(',')
+    .find(|label| label.starts_with(&own))
+    .map(str::to_string)
 }
 
 /// Whether a name's last word is one its period belongs to: an initial (a single capital, `K`) or a suffix written with
