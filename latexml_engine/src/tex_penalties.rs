@@ -148,7 +148,29 @@ fn wants_gap(run: &Run, read: Back) -> bool {
   } else {
     read
   };
-  read != Back::Splits && !binds_after_break(last)
+  let splits = read == Back::Splits || read == Back::EndsAddress && url_goes_on();
+  !splits && !binds_after_break(last)
+}
+
+/// Does a `\url` come next whose argument opens no address of its own (`\url{http://a.org/relatio}\break\url{nal}`,
+/// 2009.11543)? It is looked at, not read.
+fn url_goes_on() -> bool {
+  let mut next = peek_upcoming_tokens(2, 80, 24);
+  if !next
+    .next()
+    .is_some_and(|token| token.defined_as(&T_CS!("\\url")))
+  {
+    return false;
+  }
+  // (past the delimiter; `\url` prints no space, and a command's code is 256)
+  let mut text: Vec<char> = next
+    .skip(1)
+    .filter(|token| token.get_charcode() != 32)
+    .map_while(|token| char::from_u32(token.get_charcode()).filter(|c| *c != '\u{100}'))
+    .collect();
+  let scheme = text.iter().find(|c| !c.is_alphabetic()) == Some(&':');
+  text.reverse();
+  !scheme && !opens_address(&text, None)
 }
 
 /// Does what comes after the break, looked at and not read, go on with the token `last` ends: a hyphen between a word and
@@ -181,6 +203,8 @@ enum Back {
   Splits,
   /// what shows that it parts two words, whatever stands before
   Parts,
+  /// an address that is over where the break stands: it parts two words unless the address goes on ([`url_goes_on`])
+  EndsAddress,
 }
 
 /// What stands in a run for ink that is no character of it: a formula, an image, a citation, a note's mark.
@@ -241,14 +265,13 @@ impl Run {
     let Some(from) = self.closed else {
       return Back::Splits;
     };
-    let unfinished = self.last_closed
-      && matches!(self.chars[0], '.' | '=' | '?' | '&' | ':' | '#' | '%')
-      // (the break stands right after this address, or after a further piece of it)
-      && (from == 0 || self.broken == Some(from));
-    if unfinished {
+    // (the break stands right after this address, or after a further piece of it)
+    if !self.last_closed || from != 0 && self.broken != Some(from) {
+      Back::Parts
+    } else if matches!(self.chars[0], '.' | '=' | '?' | '&' | ':' | '#' | '%') {
       Back::Splits
     } else {
-      Back::Parts
+      Back::EndsAddress
     }
   }
 }
@@ -263,7 +286,7 @@ fn binds(c: char) -> bool { is_hyphen(c) || matches!(c, '–' | '—' | '/' | '_
 fn opens_address(chars: &[char], before: Option<char>) -> bool {
   match chars {
     [.., '/', '/', ':'] => true,
-    [.., '.', 'w', 'w', 'w'] => !before.is_some_and(char::is_alphanumeric),
+    [.., '.', 'w', 'w', 'w'] => !before.is_some_and(|c| c.is_alphanumeric() && !is_unspaced(c)),
     [rest @ .., '.', '0', '1'] => {
       let digits = rest.iter().rev().take_while(|c| c.is_ascii_digit()).count();
       (4..=9).contains(&digits)
