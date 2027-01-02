@@ -3693,7 +3693,7 @@ pub fn leave_papers_copy_unread() {
 }
 
 /// The binding now loading reads the tree's file whatever name a copy of it has: one whose declaration routes its request
-/// here ([`provided_binding`]) is read neither in that file's place nor after the binding, then or later (2502.02724).
+/// here (`provided_binding`) is read neither in that file's place nor after the binding, then or later (2502.02724).
 pub fn leave_renamed_copy_unread() {
   if let Some(request) = binding_request() {
     assign_value(
