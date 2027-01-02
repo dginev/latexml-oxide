@@ -1,6 +1,6 @@
 //! Guard rows: single-conversion guards written as data, `% row:` lines in their repro's header
 //! (`tools/perfect_kernel/repros/README.md`, "Guard rows"; DG ruling D-35c). One test per concern directory, or per part
-//! of a large one, converts every row's repro as [`convert_bytes_files_then`] does, its concern's `.rhai` bindings and
+//! of a large one, converts every row's repro as [`convert_bytes_files_within`] does, its concern's `.rhai` bindings and
 //! the `.cls`, `.sty`, `.eps` and `.png` files it names (and its `% folder:` side folders) beside it, under the repro's
 //! `% preload:`, checks every row, and fails once, naming each failing row with all its failed expectations.
 use std::{
@@ -11,7 +11,10 @@ use std::{
 
 use latexml::{
   post::{PostOptions, run_post_processing_logged},
-  util::test::{Requirements, convert_bytes_files_then, markup_text, records, warning_count},
+  util::test::{
+    GUARD_TIMEOUT_SECS, Requirements, convert_bytes_files_within, markup_text, records,
+    warning_count,
+  },
 };
 
 /// The repro corpus, read at run time: CI's test shards run from a checkout of the tree.
@@ -246,15 +249,16 @@ fn class_lines(log: &str, class: &str) -> usize {
 
 /// Converts the row's repro, `files` beside it, and returns its failed expectations; the XML is read without its
 /// comments (no fragment can match the repro's own header echoed into one) and with every whitespace run collapsed to
-/// one space, as the fragments are written.
-fn failures(text: &str, row: &Row, files: &[(&str, &[u8])]) -> Vec<String> {
+/// one space, as the fragments are written. A row says what the page holds, never how fast it came: the one clock is the
+/// conversion's limit, `secs`.
+fn failures(text: &str, row: &Row, files: &[(&str, &[u8])], secs: u64) -> Vec<String> {
   let preload = match row.preload.as_deref() {
     Some("none") => None,
     Some(p) => Some(p),
     None => Some(RAW_PRELOAD),
   };
-  let (mut log, xml, ()) = match catch_unwind(AssertUnwindSafe(|| {
-    convert_bytes_files_then(text.as_bytes(), files, preload, |_, _| ())
+  let (mut log, xml) = match catch_unwind(AssertUnwindSafe(|| {
+    convert_bytes_files_within(text.as_bytes(), files, preload, secs)
   })) {
     Ok(run) => run,
     Err(_) => return vec!["the conversion panicked".to_string()],
@@ -382,7 +386,7 @@ fn a_page_row_counts_the_post_processings_diagnostics() {
     );
     let row = parse_row(&text).expect("a row").expect("well formed");
     let printed = |f: &String| f.starts_with("diagnostics: ") || f.starts_with("XML: ");
-    let mut failed = failures(&text, &row, &[]);
+    let mut failed = failures(&text, &row, &[], GUARD_TIMEOUT_SECS);
     failed.retain(|f| !printed(f));
     failed
   };
@@ -398,6 +402,27 @@ fn a_page_row_counts_the_post_processings_diagnostics() {
       "has `Wqzz`: missing",
     ]
   );
+}
+
+/// A row's formula ends by the conversion's own limit, here a second, and the row fails with its Fatal: the limit cuts
+/// the sample of the first formula (100 bar pairs without a reading; its 5,000 trees take 5 s) and is past
+/// when the second begins.
+#[test]
+fn a_formula_without_an_end_ends_by_the_conversions_limit() {
+  let formula = format!("${}b$\n\n", "|a|+".repeat(100));
+  let text = format!(
+    "% preload: none\n% row: errors 0\n\\documentclass{{article}}\n\\begin{{document}}\n{}\\end{{document}}\n",
+    formula.repeat(2)
+  );
+  let row = parse_row(&text).expect("a row").expect("well formed");
+  let failed = failures(&text, &row, &[], 1);
+  assert!(
+    failed.contains(&"Fatal lines: expected 0, found 1".to_string()),
+    "{failed:#?}"
+  );
+  let shown = failed.concat();
+  assert!(shown.contains("Fatal:Timeout:Convert"), "{shown}");
+  assert!(!shown.contains("5000 enumerated"), "{shown}");
 }
 
 /// How a fragment names a no-break space, which the collapsed XML otherwise shows as a space.
@@ -555,7 +580,7 @@ fn check_concern(concern: &str, part: usize, parts: usize) {
             .chain(&rhai)
             .map(|(n, t)| (n.as_str(), t.as_bytes())),
         );
-        failures(&text, &row, &files)
+        failures(&text, &row, &files, GUARD_TIMEOUT_SECS)
       },
     };
     rows += 1;
