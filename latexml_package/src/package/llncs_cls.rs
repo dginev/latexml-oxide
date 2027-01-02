@@ -644,6 +644,24 @@ LoadDefinitions!({
   // (the institutes' count, `\lx@llncs@institute@dispatch`, which llncs.cls:879-881 sets in `\institutename`)
   DefMacro!("\\fnnstart", "0");
 
+  // llncs.cls:527-541, whose body classes built on it patch (llncsstandalone.cls: `\chapter*` to `\section*`, 2607.03631):
+  // it stands in the argument `\lx@kernel@listbody` discards, as the kernel's does (sect04.rs, KNOWN_PERL_ERRORS #240).
+  RawTeX!(r"\def\tableofcontents{\lx@kernel@tableofcontents\lx@kernel@listbody{\chapter*{\contentsname\@mkboth{{\contentsname}}%
+                                                    {{\contentsname}}}
+ \def\authcount##1{\setcounter{auco}{##1}\setcounter{@auth}{1}}
+ \def\lastand{\ifnum\value{auco}=2\relax
+                 \unskip{} \andname\
+              \else
+                 \unskip \lastandname\
+              \fi}%
+ \def\and{\stepcounter{@auth}\relax
+          \ifnum\value{@auth}=\value{auco}%
+             \lastand
+          \else
+             \unskip,
+          \fi}%
+ \@starttoc{toc}\if@restonecol\twocolumn\fi}}");
+
   def_macro_noop("\\calctocindent")?;
   def_macro_noop("\\clearheadinfo")?;
   DefRegister!("\\headlineindent" => Dimension::new(0));
