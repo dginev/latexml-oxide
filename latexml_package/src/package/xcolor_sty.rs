@@ -1079,7 +1079,8 @@ LoadDefinitions!({
   //
   // HOWEVER: color.sty's parse_color does NOT handle xcolor expressions like "red!50!blue".
   // So we must override, but do it carefully to match Perl's behavior.
-  DefPrimitive!("\\color[]{}", sub[(model_opt, spec)] {
+  // (`\lx@color` as in color_sty.rs)
+  DefPrimitive!("\\lx@color[]{}", sub[(model_opt, spec)] {
     let model_str = model_opt
       .and_then(|m| {
         let expanded = xc_expand(m).ok()?;
@@ -1103,6 +1104,7 @@ LoadDefinitions!({
     // Return a reversion-only Tbox so \color appears in tex= attributes
     Ok(vec![color_sty::color_box(&color)?])
   });
+  Let!("\\color", "\\lx@color");
 
   // \set@color
   DefPrimitive!("\\set@color", {

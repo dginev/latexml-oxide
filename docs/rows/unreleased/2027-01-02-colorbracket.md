@@ -22,5 +22,6 @@ v0.8.2:
 ## Notes
 
 - A binding that calls a user command of a colour package calls the document's own where pagecolor.sty, bclogo.sty or the paper
-  redefines it. A box digested again (adjustbox's `\lx@RE@BOXCONTENT`) reads our reversions: what they say is let to ours there.
+  redefines it. A box digested again (adjustbox's `\lx@RE@BOXCONTENT`) reads our reversions: they are written by our own
+  signature (`\lx@color`, `\lx@pagecolor`), and what they say is let to ours there.
 - 2309.17333 still ends inside a group: a `{` of its own (conclusions.tex:29), not a defect of ours.

@@ -189,28 +189,23 @@ pub(crate) fn color_box(color: &Color) -> Result<Digested> {
     })
     .collect::<Vec<_>>()
     .join(",");
-  let reversion = Invocation!("\\color", vec![
-    Some(Tokens::from(T_OTHER!("rgb"))),
-    Some(Tokens::from(T_OTHER!(&*comps)))
-  ]);
-  Ok(Digested::from(Tbox::new(
-    pin!(""),
-    None,
-    None,
-    reversion,
-    SymHashMap::default(),
-  )))
+  colour_command_box("\\lx@color", "\\color", Some("rgb"), &comps)
 }
 
-/// The empty box a background leaves, reverting to the `\pagecolor[model]{spec}` of the real packages. Its arguments are
-/// read by `\lx@pagecolor`'s signature: the document's own `\pagecolor` may have another.
+/// The empty box a background leaves, reverting to the `\pagecolor[model]{spec}` of the real packages.
 pub(crate) fn pagecolor_box(model: Option<&str>, spec: &str) -> Result<Digested> {
-  let mut reversion = Invocation!("\\lx@pagecolor", vec![
+  colour_command_box("\\lx@pagecolor", "\\pagecolor", model, spec)
+}
+
+/// An empty box reverting to `user[model]{spec}`, its arguments written by the signature of `ours`: the document's own
+/// command may have another (beamer's `\color` reads an `<overlay>`, pagecolor.sty's `\pagecolor` no model).
+fn colour_command_box(ours: &str, user: &str, model: Option<&str>, spec: &str) -> Result<Digested> {
+  let mut reversion = Invocation!(T_CS!(ours), vec![
     model.map(|model| Tokens::from(T_OTHER!(model))),
     Some(Tokens::from(T_OTHER!(spec)))
   ])
   .unlist();
-  reversion[0] = T_CS!("\\pagecolor");
+  reversion[0] = T_CS!(user);
   Ok(Digested::from(Tbox::new(
     pin!(""),
     None,
@@ -600,7 +595,9 @@ LoadDefinitions!({
 
   // \color[model]{spec} or \color{name}
   // Perl: returns Box(undef,undef,undef, Invocation(\color, T_OTHER('rgb'), T_OTHER(components)))
-  DefPrimitive!("\\color[]{}", sub[(model_opt, spec)] {
+  // `\lx@color` is ours for what our bindings digest again, as `\lx@pagecolor` below: beamerbaseoverlay.sty:597 or the
+  // paper may give `\color` other arguments.
+  DefPrimitive!("\\lx@color[]{}", sub[(model_opt, spec)] {
     let model_str = model_opt.and_then(|m| do_expand(m).ok()).map(|t| t.to_string());
     let spec_str = do_expand(spec)?.to_string();
     let color = parse_color(model_str.as_deref(), &spec_str);
@@ -615,14 +612,15 @@ LoadDefinitions!({
     // Return an empty Tbox whose reversion produces \color[rgb]{r,g,b} for the tex attribute.
     Ok(vec![color_box(&color)?])
   });
+  Let!("\\color", "\\lx@color");
   // xcolor.sty:762-763 `\color` = `\@ifnextchar[\@undeclaredcolor\@declaredcolor`:
   // the named-color branch `\@declaredcolor#1` (:792) and the modelled branch
   // `\@undeclaredcolor[#1]#2` (:764) are called DIRECTLY by fancyqr.sty:20-22
   // (`\@declaredcolor{tl!50!br}`); both engines bind `\color` monolithically
   // and lacked them (KPE #177). Guard:
   // `perfect_kernel_batch54::color_switch_branches_are_defined`.
-  DefMacro!("\\@declaredcolor{}", "\\color{#1}");
-  DefMacro!("\\@undeclaredcolor[]{}", "\\color[#1]{#2}");
+  DefMacro!("\\@declaredcolor{}", "\\lx@color{#1}");
+  DefMacro!("\\@undeclaredcolor[]{}", "\\lx@color[#1]{#2}");
 
   // \pagecolor[model]{spec}
   // Perl: returns Box(undef,undef,undef, Invocation(\pagecolor, $model, $spec))

@@ -70,6 +70,10 @@ LoadDefinitions!({
     }
   });
   DefPrimitive!("\\lx@adjbox@kept@color", sub[_args] {
+    // (no colour package: adjustbox.sty has said so, and there is no colour to keep)
+    if !is_defined("\\lx@color") {
+      return Ok(Vec::new());
+    }
     let color = match lookup_value("adjbox_kept_font") {
       Some(Stored::Font(font)) => font.color.unwrap_or(color::BLACK),
       _ => color::BLACK,
@@ -81,11 +85,11 @@ LoadDefinitions!({
   // Since adjustbox is adapting the already digested content in \BOXCONTENT,
   // and we encode color & bgcolor in the font, which is already incorporated into the box
   // we need to RE-digest the box, to apply the changed color!
-  // `\color` means the background in `#1` only: the box's own coloured text, digested again, keeps its `\color`, and
-  // the `\pagecolor[model]{spec}` a `\colorbox` in it reverts to is ours, whatever the document's `\pagecolor` reads.
+  // `\color` means the background in `#1` only. In the box digested again, the `\color[rgb]{…}` of its coloured text and the
+  // `\pagecolor[model]{spec}` of a `\colorbox` are ours, whatever the document's commands read.
   DefMacro!(
     "\\@bgcolorbox{}",
-    "{\\let\\lx@adjbox@color\\color\\let\\color\\lx@pagecolor\\hbox{#1\\let\\color\\lx@adjbox@color\\let\\pagecolor\\lx@pagecolor\\lx@RE@BOXCONTENT}}"
+    "{\\let\\color\\lx@pagecolor\\hbox{#1\\let\\color\\lx@color\\let\\pagecolor\\lx@pagecolor\\lx@RE@BOXCONTENT}}"
   );
 
   // Perl L44-48: looks up \collectedbox register, reverts & re-digests the box.
