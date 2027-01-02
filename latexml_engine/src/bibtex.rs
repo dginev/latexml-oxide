@@ -1949,6 +1949,48 @@ pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
   out
 }
 
+/// amsrefs' `Surname, Given, Jr.` (amsrefs.sty:1939-1956) in BibTeX's order `Surname, Jr., Given`, which the pool reads
+/// (KNOWN_PERL_ERRORS #1787; 1908.07672, 0705.0140, 1112.3058, 1403.5191). None leaves a name as it is: of other than three
+/// parts, a list of names (`and`), or in BibTeX's order already (`York, Jr., James W.`), where the given name would be lost.
+pub fn amsrefs_name_as_bibtex(name: &str) -> Option<String> {
+  if split_words(name)
+    .iter()
+    .any(|word| word.eq_ignore_ascii_case("and"))
+  {
+    return None;
+  }
+  let mut cur = CharCursor::new(name);
+  let mut parts: Vec<String> = Vec::new();
+  while !cur.is_done() {
+    let start = cur.pos();
+    skip_balanced(&mut cur, |c| c == ',');
+    parts.push(trim_source(cur.slice_from(start)));
+    cur.next(); // the comma
+  }
+  while parts.last().is_some_and(|part| is_blank_field(part)) {
+    parts.pop();
+  }
+  match parts.as_slice() {
+    [surname, given, jr]
+      if parts.iter().all(|part| !is_blank_field(part))
+        && (!is_generation(given) || is_generation(jr)) =>
+    {
+      Some(format!("{surname}, {jr}, {given}"))
+    },
+    _ => None,
+  }
+}
+
+/// Is a part of a name a word of generation: `Jr.`, `Sr.` or a roman numeral (`V.` with its dot is an initial)?
+fn is_generation(part: &str) -> bool {
+  let word = part.trim_matches(|c| matches!(c, ' ' | '~' | '{' | '}'));
+  let stem = word.strip_suffix('.').unwrap_or(word);
+  matches!(stem.to_ascii_lowercase().as_str(), "jr" | "sr")
+    || (!stem.is_empty()
+      && stem.chars().all(|c| matches!(c, 'I' | 'V' | 'X'))
+      && (stem == word || stem.len() > 1))
+}
+
 /// Perl `ucfirst($s)` — uppercase the first char, an ASCII letter (`change.case$`), leave the rest.
 fn ucfirst(s: &str) -> String {
   let mut chars = s.chars();
@@ -4201,6 +4243,30 @@ mod tests {
         ("year", "1"),
       ])
     );
+  }
+
+  #[test]
+  fn amsrefs_name_order() {
+    for (name, expected) in [
+      ("Lawson, H. Blaine, Jr.", Some("Lawson, Jr., H. Blaine")),
+      (
+        "Lawson, H.~Blaine, {Jr.}, ",
+        Some("Lawson, {Jr.}, H.~Blaine"),
+      ),
+      ("{Vega, de la}, V, III", Some("{Vega, de la}, III, V")),
+      (r"Mac\,Lane, {S, T}, Sr.", Some(r"Mac\,Lane, Sr., {S, T}")),
+      ("York, Jr., James W.", None),
+      ("York, II, James W.", None),
+      ("Smith, V., Jr.", Some("Smith, Jr., V.")),
+      ("Smith, John", None),
+      ("Smith, John,", None),
+      ("Smith, , Jr.", None),
+      ("Smith, John, Jr., MD", None),
+      ("Smith, John, Jr. and Doe, Ann", None),
+      ("Bourbaki", None),
+    ] {
+      assert_eq!(amsrefs_name_as_bibtex(name).as_deref(), expected, "{name}");
+    }
   }
 
   #[test]

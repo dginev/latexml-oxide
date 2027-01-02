@@ -69,7 +69,9 @@ LoadDefinitions!({
   // orchestration drives field dispatch + entry-type prepare/complete
   // and builds the `<ltx:bibentry>` XML.
   DefMacro!("\\bib{}{}{}", sub[args] {
-    use latexml_engine::bibtex::{AMSREFS_PROBLEM, BibEntry, register_entry, parse_amsrefs_keyvals};
+    use latexml_engine::bibtex::{
+      AMSREFS_PROBLEM, BibEntry, amsrefs_name_as_bibtex, parse_amsrefs_keyvals, register_entry,
+    };
     let key = if args[0].is_some() { args[0].to_string() } else { String::new() };
     let entry_type = if args[1].is_some() { args[1].to_string() } else { String::new() };
     // Perl L48: `UnTeX(shift(@rawpairs), 1)`. `untex()` — NOT `to_string()`:
@@ -84,6 +86,11 @@ LoadDefinitions!({
     let mut problems: Vec<String> = Vec::new();
     for (field, value) in parse_amsrefs_keyvals(&raw_kv) {
       if field != AMSREFS_PROBLEM {
+        // the keys of names (amsrefs.sty:223-225)
+        let value = match field.as_str() {
+          "author" | "editor" | "translator" => amsrefs_name_as_bibtex(&value).unwrap_or(value),
+          _ => value,
+        };
         entry.add_raw_field(field, value);
       } else if !problems.contains(&value) {
         problems.push(value);
