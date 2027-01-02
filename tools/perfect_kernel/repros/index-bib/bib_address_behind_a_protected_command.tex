@@ -1,0 +1,30 @@
+% The `.bib` fields behind a protected command: ours reads the argument with the command closed, so the address the command's own
+% body builds or links is lost, and a plain macro that calls itself ends the conversion (row PROTECTEDREADERS).
+% oracle:  pdflatex + bibtex (plainnat) 0 `!`: url and doi as spelled, the isbn as its text (`ISBN 978-6`)
+% engines: rust MAIN1826: no link for 1, 2 and 5 (the value as spelled), "10.1000/3Paper" for 3, the plain address for 4, the link's
+%          address for the number of 6, a Fatal for 7, which takes the whole list; MAIN080 as spelled, ISBN 978-6, no Fatal
+% status:  RED (row PROTECTEDREADERS; catalog repro, no guard)
+% expect:  0 Errors, 7 entries; url https://a.org/1, https://a.org/2, doi 10.1000/3, url http://web.archive.org/web/https://a.org/4,
+% expect:  url https://a.org/s123, ISBN 978-6, doi 10.1000/7
+\begin{filecontents*}[overwrite]{bibprotectedaddress.bib}
+@book{a,author={A. Able},title={One},publisher={P},year={2001},url={\nd{https://a.org/1}}}
+@book{b,author={B. Bent},title={Two},publisher={P},year={2002},url={\named{Lab}{https://a.org/2}}}
+@book{c,author={C. Cole},title={Three},publisher={P},year={2003},doi={\mydoi{10.1000/3}{Paper}}}
+@book{d,author={D. Dell},title={Four},publisher={P},year={2004},url={\arch{https://a.org/4}}}
+@book{e,author={E. Eads},title={Five},publisher={P},year={2005},url={\pre/s123}}
+@book{f,author={F. Ford},title={Six},publisher={P},year={2006},isbn={\isbnlink{978-6}}}
+@book{g,author={G. Gray},title={Seven},publisher={P},year={2007},doi={\self{10.1000/7}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{url,xcolor,natbib,hyperref}
+\NewDocumentCommand\nd{m}{\textcolor{blue}{#1}}
+\protected\def\named#1#2{\href{#2}{#1}}
+\protected\def\mydoi#1#2{\href{https://doi.org/#1}{#2}}
+\protected\def\arch#1{\href{http://web.archive.org/web/#1}{#1}}
+\protected\def\pre{https://a.org}
+\newcommand\isbnlink[1]{\href{https://l.org/#1}{#1}}
+\def\self#1{\self{#1}}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plainnat}\bibliography{bibprotectedaddress}
+\end{document}

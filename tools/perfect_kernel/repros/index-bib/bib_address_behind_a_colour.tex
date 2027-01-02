@@ -1,0 +1,38 @@
+% The `.bib` twin of amsrefs_address_behind_a_colour: the address or number alone, not the colour's name before it. A command that
+% links a number shows the number (e), one that calls itself costs no entry (f), a second link replaces no address (g), and one
+% that runs code stays closed (h).
+% oracle:  pdflatex + bibtex (plainnat) 0 `!`: url and doi as spelled, the isbn as its text
+% engines: rust MAIN1826 right but for c and d (the frame's colours, `\normalshapehttps://a.org/4`); opening every protected
+%          command: the link's address for the isbn and issn of e, a Fatal and no bibliography for f, "http://z.org" for g
+% status:  RED (MAIN1826) -> GREEN (TEXTCOLORPROTECTED)
+% expect:  the `% html:` lines (the .bib is read in post); guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `A. Able One. P. External Links: ISBN 978-1, Document, https://a.org/1`
+% html:     item 2 `B. Bent Two. P. External Links: ISBN 978-2, Document, https://a.org/2`
+% html:     item 3 `C. Cole Three. P. External Links: ISBN 978-3, Document, https://a.org/3`
+% html:     item 4 `D. Dell Four. P. External Links: ISBN 978-4, Document, https://a.org/4`
+% html:     item 5 `E. Eads Five. P. External Links: ISBN 978-5, ISSN 1234-5678`
+% html:     item 6 `F. Ford Six. P. External Links: Document`
+% html:     item 7 `G. Gray Seven. P. External Links: https://a.org/7`
+% html:     item 8 `H. Hill Eight. P. External Links: ISBN 978-8, Document, https://a.org/8`
+\begin{filecontents*}[overwrite]{bibcolouraddress.bib}
+@book{a,author={A. Able},title={One},publisher={P},year={2001},isbn={\textcolor{blue}{978-1}},doi={\textcolor{blue}{10.1000/1}},url={\textcolor{blue}{https://a.org/1}}}
+@book{b,author={B. Bent},title={Two},publisher={P},year={2002},isbn={\colorbox{yellow}{978-2}},doi={\colorbox{yellow}{10.1000/2}},url={\colorbox{yellow}{https://a.org/2}}}
+@book{c,author={C. Cole},title={Three},publisher={P},year={2003},isbn={\fcolorbox{red}{yellow}{978-3}},doi={\fcolorbox{red}{yellow}{10.1000/3}},url={\fcolorbox{red}{yellow}{https://a.org/3}}}
+@book{d,author={D. Dell},title={Four},publisher={P},year={2004},isbn={\normalshape 978-4},doi={\normalshape 10.1000/4},url={\normalshape https://a.org/4}}
+@book{e,author={E. Eads},title={Five},publisher={P},year={2005},isbn={\numlink{978-5}},issn={\numlink{1234-5678}}}
+@book{f,author={F. Ford},title={Six},publisher={P},year={2006},doi={\self{10.1000/6}}}
+@book{g,author={G. Gray},title={Seven},publisher={P},year={2007},url={\two{https://a.org/7}}}
+@book{h,author={H. Hill},title={Eight},publisher={P},year={2008},isbn={\st{978-8}},doi={\st{10.1000/8}},url={\st{https://a.org/8}}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{url,xcolor,natbib,hyperref}
+\protected\def\numlink#1{\href{https://l.org/#1}{#1}}
+\protected\def\self#1{\self{#1}}
+\protected\def\two#1{#1 (see \url{http://z.org})}
+\ExplSyntaxOn\cs_new_protected:Npn\st#1{\tl_set:Nn\l_tmpa_tl{#1}\tl_use:N\l_tmpa_tl}\ExplSyntaxOff
+\begin{document}
+\nocite{*}
+\bibliographystyle{plainnat}\bibliography{bibcolouraddress}
+\end{document}

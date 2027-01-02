@@ -1,0 +1,62 @@
+% mechanism: `\textcolor` and `\colorbox` are `\protected`, and an `\if` or `\ifcat` opens them all the same (tex.web §506): the body
+%          begins with `\protect` (color.sty:104), which the test reads, so the text keeps its colour and the colour's name never
+%          prints. So does `\underline`'s (L). Every other protected command is read as before (row PROTECTEDIF)
+% witness: synthetic; classes test an argument by `\if\relax#1\relax` (2209.03441, 2502.14639)
+% oracle:  pdflatex 0 `!`; its text is the `page` rows' (an "Ω" before the x of a `\colorbox`; "[=*“a”" for Q)
+% engines: rust MAIN080, MAIN1826 "ΩxT" for A1, A2, "redxT" for B1, no line in L1, L2; opening all: N for K5, "it", "n",
+%          "sl", "sc" before the x of K1-K4, Y for K6, "*= *" before the a of Q; putting a command back: no walk W ended, N1-N7 Y
+% status:  RED (MAIN1826) -> GREEN (TEXTCOLORPROTECTED)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A1xT A2xT A3xT A4xT A5F A6xT A7xT`
+% row:     count 11 `<text color="#FF0000">x</text>T`
+% row:     has `A6<text font="typewriter">x</text>T`
+% row:     page `B1xT B2xT B3xT B4N B5F`
+% row:     page `C1 xT C2 xT`
+% row:     page `D1xT`
+% row:     page `E1xT`
+% row:     page `F1xT`
+% row:     page `W1DONE W2DONE W3DONE W4DONE W5DONE`
+% row:     page `K1xT K2xT K3xT K4xT K5Y K6N`
+% row:     lacks `>Y<`
+% row:     has `L1<text class="ltx_underline">x</text>Y`
+% row:     page `L2xaY L3N`
+% row:     page `N6N N7N`
+% row:     lacks `*= *`
+\documentclass{article}
+\usepackage{amsmath,amsthm,etoolbox,xcolor,csquotes,hyperref}
+\newcommand\op[2][z]{#2}\newrobustcmd\en{\ensuremath{x}}
+\newcommand\R[1]{\if\relax#1\relax T\else F\fi}
+\newcommand\C[1]{\ifcat\relax#1\relax T\else F\fi}
+\newtheorem{thm}{T}
+\makeatletter
+\def\eat#1\END{\expandafter\eat@i\if\relax#1\END\else\STOP\END\fi}
+\def\eat@i#1\END{\ifx\STOP#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{DONE}{\eat@rest{#1}}}
+\def\eat@rest#1#2\fi{\fi\eat#1\END}
+\begin{document}
+A1\R{\textcolor{red}{x}} A2\C{\textcolor{red}{x}} A3\R{\textcolor[rgb]{1,0,0}{x}} A4\ifcat\relax\textcolor{red}{x}T\else F\fi\ A5\if!\textcolor{red}{x}!T\else F\fi\
+A6\R{\texttt{x}} A7\R{\colorbox{yellow}{x}}
+
+% (a command closed only by LaTeX's `\@protected@testopt` stays so)
+B1\protected@edef\x{\R{\textcolor{red}{x}}}\x\ B2\protected@edef\x{\R{\op{x}}}\x\ B3\protected@edef\x{\C{\op{x}}}\x\ B4\if a\textcolor{red}{x}Y\else N\fi\
+B5\protected@edef\x{\if a\op{x}T\else F\fi}\x
+
+\begin{tabular}{l}C1 \R{\textcolor{red}{x}}\\ C2 \mbox{\R{\textcolor{red}{x}}}\\\end{tabular}
+
+\begin{figure}\caption{D1\R{\textcolor{red}{x}}}\end{figure}
+\begin{thm}[{E1\R{\textcolor{red}{x}}}]\end{thm}
+\section{F1\R{\textcolor{red}{x}}}
+
+W1\eat\textcolor{red}{x}a\END\ W2\eat\href{http://a.org}{y}\END\ W3\eat~a\END\
+W4\protected@edef\x{\eat\op{x}a\END}\x\ W5\eat\colorbox{red}{x}a\END
+
+K1\R{\itshape x} K2\R{\upshape x} K3\R{\slshape x} K4\R{\scshape x} K5\if\itshape\relax Y\else N\fi\ K6\if\en aY\else N\fi
+
+L1\if\underline{x}\relax Y\else N\fi\ L2\if\underline{x}aY\else N\fi\ L3\if a\underline{x}Y\else N\fi
+
+N1$\if\vert aY\else N\fi$ N2$\ifcat\vert aY\else N\fi$ N3$\if\|aY\else N\fi$ N4$\if\text{a}aY\else N\fi$ N5$\ifcat\text{a}aY\else N\fi$
+
+N6\if\MakeUppercase{a}aY\else N\fi\ N7\if\MakeLowercase{A}aY\else N\fi
+
+Q\R{\enquote{a}}
+\end{document}
