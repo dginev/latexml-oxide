@@ -1812,71 +1812,139 @@ pub fn recase_title_with(
 /// Semiverbatim input before urlencoding or attribute-emitting.
 pub fn process_identifier(s: &str) -> String { s.trim().to_string() }
 
-/// Parse an amsrefs-style keyval string `"key = {value}, key = value, ..."`
+/// The auxiliary properties of the amsrefs value before it (`author={…}*{inverted={yes}}`), as [`parse_amsrefs_keyvals`]
+/// returns them. A name with `_` is no field: `pretty_print` and `\bibentry@create` pass it by.
+pub const AMSREFS_AUX: &str = "_aux";
+/// What rkeyval calls an error in an entry, as [`parse_amsrefs_keyvals`] returns it, for the caller to report.
+pub const AMSREFS_PROBLEM: &str = "_problem";
+
+/// Moves `cur` to the first character outside braces that `stop` accepts, or to the `}` of the group it began in. A `\`
+/// takes the next character with it: `\{` and `\}` are no braces, as in TeX.
+fn skip_balanced(cur: &mut CharCursor, stop: impl Fn(char) -> bool) {
+  let mut depth = 0usize;
+  while let Some(c) = cur.peek() {
+    match c {
+      _ if depth == 0 && (c == '}' || stop(c)) => return,
+      '{' => depth += 1,
+      '}' => depth -= 1,
+      '\\' => {
+        cur.next();
+      },
+      _ => {},
+    }
+    cur.next();
+  }
+}
+
+/// A macro argument as TeX reads it: blanks skipped, then a balanced group (without its braces) or one character.
+fn read_argument(cur: &mut CharCursor) -> String {
+  cur.take_while(|c| c.is_ascii_whitespace());
+  if cur.peek() != Some('{') {
+    return cur.next().map(String::from).unwrap_or_default();
+  }
+  cur.next();
+  let start = cur.pos();
+  skip_balanced(cur, |_| false);
+  let group = cur.slice_from(start).to_string();
+  cur.next(); // the closing `}`
+  group
+}
+
+/// Does `s` start with the control word `\par`, which a blank line is?
+fn starts_with_par(s: &str) -> bool {
+  s.strip_prefix("\\par")
+    .is_some_and(|rest| !rest.starts_with(|c: char| c.is_ascii_alphabetic()))
+}
+
+/// `s.trim()`, keeping the blank of a final `\ `: a bare `\` would take the `}` put behind it.
+fn trim_source(s: &str) -> String {
+  let trimmed = s.trim();
+  let backslashes = trimmed.len() - trimmed.trim_end_matches('\\').len();
+  format!("{trimmed}{}", if backslashes % 2 == 1 { " " } else { "" })
+}
+
+/// Parse an amsrefs-style keyval string `"key = {value}*{aux}, key = value, ..."`
 /// into a list of `(name, value)` pairs. Names are lowercased; values
-/// have their outer `{...}` envelope stripped (if any) and surrounding
-/// whitespace trimmed.
+/// have their outer `{...}` envelope stripped (if any).
 ///
 /// Used by the amsrefs `\bib{key}{type}{keyvals}` stub to populate
 /// `BibEntry::raw_fields` for downstream `\ProcessBibTeXEntry`
 /// dispatch. Mirrors Perl `$keyvals->getPairs` + `lc()` + `UnTeX()`
-/// from `amsrefs.sty.ltxml:42-50`.
+/// from `amsrefs.sty.ltxml:42-50`, but reads as rkeyval.sty:250-430 does (KNOWN_PERL_ERRORS #1785): a `*` right behind a
+/// braced value starts its auxiliary properties ([`AMSREFS_AUX`]; 2210.06595, 2510.11826, 1401.1261, 0907.5283,
+/// 1012.0342, 1304.1015). Each name and value returned is balanced; what rkeyval errs on is an [`AMSREFS_PROBLEM`].
 pub fn parse_amsrefs_keyvals(s: &str) -> Vec<(String, String)> {
-  // `CharCursor`, not `as_bytes()` + an index: see its module docs. This walker
-  // happens to be safe as written (it only ever STOPS at ASCII delimiters, and
-  // an ASCII byte is never a UTF-8 continuation byte), but "happens to be safe"
-  // is the state `recase_title` was in until someone added one `i += 1` —
-  // witness 2605.22125. Scanning by character removes the possibility rather
-  // than relying on every future edit to re-derive the argument.
+  // `CharCursor`, not `as_bytes()` + an index: see its module docs (witness 2605.22125).
   let mut cur = CharCursor::new(s);
   let mut out: Vec<(String, String)> = Vec::new();
-  while !cur.is_done() {
-    // Skip whitespace + commas.
-    cur.take_while(|c| matches!(c, ' ' | '\t' | '\n' | '\r' | ','));
-    if cur.is_done() {
-      break;
-    }
-    // Read key up to `=` (or end / `,`).
-    let key_start = cur.pos();
-    cur.take_while(|c| !matches!(c, '=' | ','));
-    let key = cur.slice_from(key_start).trim().to_ascii_lowercase();
-    if key.is_empty() {
-      // Stray comma or trailing garbage; skip the separator and continue.
-      cur.next();
-      continue;
-    }
-    if cur.peek() != Some('=') {
-      // No `=` — key without value; record empty value.
-      out.push((key, String::new()));
-      continue;
-    }
-    cur.next(); // skip `=`
-    cur.take_while(|c| matches!(c, ' ' | '\t' | '\n' | '\r'));
-    // Value: balanced `{...}` group OR until next top-level `,`.
-    let value: String;
-    if cur.peek() == Some('{') {
-      cur.next(); // the opening brace, excluded from the value
-      let start = cur.pos();
-      let mut depth = 1i32;
-      while let Some(c) = cur.peek() {
-        match c {
-          '{' => depth += 1,
-          '}' => depth -= 1,
-          _ => {},
-        }
-        if depth == 0 {
-          break;
-        }
+  let problem = |what: &str| (AMSREFS_PROBLEM.to_string(), what.to_string());
+  loop {
+    cur.take_while(|c| c.is_ascii_whitespace() || c == ',');
+    match cur.peek() {
+      None => break,
+      // `\rsk@errc`: a suffix behind a blank or a line end, or a second one.
+      Some('*') => {
         cur.next();
-      }
-      value = cur.slice_from(start).to_string();
-      cur.next(); // skip the closing `}`, if present
-    } else {
-      let start = cur.pos();
-      cur.take_while(|c| c != ',');
-      value = cur.slice_from(start).trim().to_string();
+        read_argument(&mut cur);
+        out.push(problem("Invalid key name character `*'"));
+        continue;
+      },
+      // `\rsk@errb`
+      Some('{') => {
+        read_argument(&mut cur);
+        out.push(problem("Missing key name"));
+        continue;
+      },
+      Some('}' | '=') => {
+        cur.next();
+        continue;
+      },
+      // `\rsk@b` passes a blank line by, as a blank.
+      Some('\\') if starts_with_par(cur.rest()) => {
+        cur.next(); // the `\`
+        cur.take_while(|c| c.is_ascii_alphabetic());
+        continue;
+      },
+      Some(_) => {},
     }
+    // `\rsk@cb` takes any other character into the key, a `*` too (`month* = {August}`, 1801.01177).
+    let start = cur.pos();
+    skip_balanced(&mut cur, |c| matches!(c, '=' | ',' | '{'));
+    let key = trim_source(cur.slice_from(start)).to_ascii_lowercase();
+    match cur.peek() {
+      // `\rsk@d` skips each further `=` (`date=={2020}`: 1701.04738, 1410.2459, 1704.00950, 2005.09515, 2108.00982).
+      Some('=') => cur.take_while(|c| c.is_ascii_whitespace() || c == '='),
+      // `\rsk@noequal` keeps the value (`number{1}`, cs0606109); a command (`\bib{…}` behind a lost `}`) is no key.
+      Some('{') => {
+        out.push(problem("Missing equal sign"));
+        if !key.starts_with(|c: char| c.is_alphabetic()) {
+          read_argument(&mut cur);
+          continue;
+        }
+      },
+      _ => {
+        out.push((key, String::new()));
+        continue;
+      },
+    }
+    if cur.peek() != Some('{') {
+      // A bare value, for which rkeyval has no suffix.
+      let start = cur.pos();
+      skip_balanced(&mut cur, |c| c == ',');
+      out.push((key, trim_source(cur.slice_from(start))));
+      continue;
+    }
+    let value = read_argument(&mut cur);
+    let is_blank = is_blank_field(&value);
     out.push((key, value));
+    // rkeyval.sty:44-50 `\star@`: the very next character; :207-210 a blank value drops its properties.
+    if cur.peek() == Some('*') {
+      cur.next();
+      let aux = read_argument(&mut cur);
+      if !is_blank {
+        out.push((AMSREFS_AUX.to_string(), aux));
+      }
+    }
   }
   out
 }
@@ -4043,6 +4111,96 @@ mod tests {
     assert!(parse_amsrefs_keyvals("").is_empty());
     assert!(parse_amsrefs_keyvals("   ").is_empty());
     assert!(parse_amsrefs_keyvals(",,, ,").is_empty());
+  }
+
+  fn pairs(source: &str) -> Vec<(String, String)> { parse_amsrefs_keyvals(source) }
+
+  fn owned(expected: &[(&str, &str)]) -> Vec<(String, String)> {
+    expected
+      .iter()
+      .map(|(k, v)| (k.to_string(), v.to_string()))
+      .collect()
+  }
+
+  #[test]
+  fn parse_kv_suffix_directly_behind_a_braced_value() {
+    let fields = [
+      ("author", "Li, L."),
+      (AMSREFS_AUX, "inverted={yes}"),
+      ("year", "1"),
+    ];
+    for source in [
+      "author={Li, L.}*{inverted={yes}}, year={1}",
+      "author={Li, L.}* \n{inverted={yes}} year={1},",
+    ] {
+      assert_eq!(pairs(source), owned(&fields), "{source}");
+    }
+    // one character is an argument; a blank value drops its suffix; the last field of the entry
+    assert_eq!(
+      pairs("note={}*{language={de}}, title={T}*x"),
+      owned(&[("note", ""), ("title", "T"), (AMSREFS_AUX, "x")])
+    );
+    // no suffix: inside the value, or behind a bare one
+    assert_eq!(
+      pairs("note={See *{this}}, pages={1*}, year=1*{x}"),
+      owned(&[("note", "See *{this}"), ("pages", "1*"), ("year", "1*{x}")])
+    );
+  }
+
+  #[test]
+  fn parse_kv_misplaced_suffix_is_a_problem_and_no_field() {
+    let star = (AMSREFS_PROBLEM, "Invalid key name character `*'");
+    for blank in [" ", "\n  "] {
+      let source = format!("author={{A}}{blank}*{{inverted={{yes}}}}, year={{1}}");
+      assert_eq!(
+        pairs(&source),
+        owned(&[("author", "A"), star, ("year", "1")])
+      );
+    }
+    assert_eq!(
+      pairs("author={A}*{a}*{b}, year={1}"),
+      owned(&[("author", "A"), (AMSREFS_AUX, "a"), star, ("year", "1")])
+    );
+  }
+
+  #[test]
+  fn parse_kv_keys_and_equal_signs_as_rkeyval() {
+    assert_eq!(
+      pairs(r"month* = {May}, \par\par date=={2020}\par , title = = {T}, \parx={1}"),
+      owned(&[
+        ("month*", "May"),
+        ("date", "2020"),
+        ("title", "T"),
+        (r"\parx", "1")
+      ])
+    );
+    let noequal = (AMSREFS_PROBLEM, "Missing equal sign");
+    let nokey = (AMSREFS_PROBLEM, "Missing key name");
+    assert_eq!(
+      pairs(r"number{1}, \bib{b}{article}{title={N}}, {x}, year={1}"),
+      owned(&[
+        noequal,
+        ("number", "1"),
+        noequal,
+        nokey,
+        nokey,
+        nokey,
+        ("year", "1")
+      ])
+    );
+  }
+
+  #[test]
+  fn parse_kv_returns_only_balanced_text() {
+    assert_eq!(
+      pairs(r"title={Half $[0,1\}$ x}, note=a {b, c} d, edition=2\ , year={1}"),
+      owned(&[
+        ("title", r"Half $[0,1\}$ x"),
+        ("note", "a {b, c} d"),
+        ("edition", r"2\ "),
+        ("year", "1"),
+      ])
+    );
   }
 
   #[test]

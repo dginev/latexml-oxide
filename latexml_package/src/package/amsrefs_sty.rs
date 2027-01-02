@@ -69,7 +69,7 @@ LoadDefinitions!({
   // orchestration drives field dispatch + entry-type prepare/complete
   // and builds the `<ltx:bibentry>` XML.
   DefMacro!("\\bib{}{}{}", sub[args] {
-    use latexml_engine::bibtex::{BibEntry, register_entry, parse_amsrefs_keyvals};
+    use latexml_engine::bibtex::{AMSREFS_PROBLEM, BibEntry, register_entry, parse_amsrefs_keyvals};
     let key = if args[0].is_some() { args[0].to_string() } else { String::new() };
     let entry_type = if args[1].is_some() { args[1].to_string() } else { String::new() };
     // Perl L48: `UnTeX(shift(@rawpairs), 1)`. `untex()` — NOT `to_string()`:
@@ -81,8 +81,22 @@ LoadDefinitions!({
       args[2].clone().owned_tokens().unwrap_or_default().untex()
     } else { String::new() };
     let mut entry = BibEntry::new(key.clone(), entry_type);
+    let mut problems: Vec<String> = Vec::new();
     for (field, value) in parse_amsrefs_keyvals(&raw_kv) {
-      entry.add_raw_field(field, value);
+      if field != AMSREFS_PROBLEM {
+        entry.add_raw_field(field, value);
+      } else if !problems.contains(&value) {
+        problems.push(value);
+      }
+    }
+    if !problems.is_empty() {
+      let message = s!("Package rkeyval Error: {} in \\bib{{{key}}}", problems.join("; "));
+      // amsrefs reads no uncited entry of a database (`\selective@bibdef`), and we do not know yet which are cited.
+      if lookup_bool(&library_entry(&key)) {
+        Warn!("latex", "(rkeyval)", message);
+      } else {
+        Error!("latex", "(rkeyval)", message);
+      }
     }
     register_entry(&key, entry);
     // Emit `\ProcessBibTeXEntry{<key>}` to drive bibtex.rs orchestration.
@@ -139,7 +153,7 @@ LoadDefinitions!({
             .unwrap_or_else(|_| bytes.iter().map(|&b| b as char).collect());
           for record in amsrefs_database_records(&text) {
             if !select_all && let Some(key) = amsrefs_record_key(&record) {
-              assign_value(&s!("BIBENTRY_LIBRARY:{}", key.to_lowercase()), true, Scope::Global);
+              assign_value(&library_entry(&key), true, Scope::Global);
             }
             records.push_str(&record);
             records.push('\n');
@@ -329,7 +343,7 @@ LoadDefinitions!({
 
 /// The records of an amsrefs database (`.ltb`) that `\ReadBibLoop` (amsrefs.sty:1348-1369) executes: it `\read`s
 /// the file a record at a time — a line, extended while its braces are open — and executes the records whose first
-/// token is `\bib`; a record that starts with `\endinput` ends the file. `%` comments are dropped as TeX reads them.
+/// token is `\bib`; a record that starts with `\endinput` ends the file. A `%` comment is cut to its `%`.
 fn amsrefs_database_records(text: &str) -> Vec<String> {
   let mut records = Vec::new();
   let mut record = String::new();
@@ -346,7 +360,11 @@ fn amsrefs_database_records(text: &str) -> Vec<String> {
             code.push(next);
           }
         },
-        '%' => break,
+        // kept, so that the mouth joins the lines: `{Foo%` and `bar}` is "Foobar", and `}%` and `*{…}` a suffix
+        '%' => {
+          code.push(c);
+          break;
+        },
         '{' => {
           depth += 1;
           code.push(c);
@@ -381,5 +399,10 @@ fn amsrefs_record_key(record: &str) -> Option<String> {
   let rest = record.strip_prefix("\\bib")?.trim_start();
   let rest = rest.strip_prefix('*').unwrap_or(rest).trim_start();
   let rest = rest.strip_prefix('{')?;
-  rest.find('}').map(|end| rest[..end].trim().to_string())
+  rest
+    .find('}')
+    .map(|end| rest[..end].replace("%\n", "").trim().to_string())
 }
+
+/// The state value that marks a database entry, which the list prints only when it is cited (latexml_post).
+fn library_entry(key: &str) -> String { s!("BIBENTRY_LIBRARY:{}", key.trim().to_lowercase()) }
