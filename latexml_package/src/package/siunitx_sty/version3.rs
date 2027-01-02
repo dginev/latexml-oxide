@@ -12,7 +12,10 @@ use super::{
     SIX_LOAD_COMPAT1, add_si_column, define_unparsed_cell, no_cell_formula, read_si_cell,
   },
 };
-use crate::{prelude::*, shipped_class::shipped_file_text};
+use crate::{
+  prelude::*,
+  shipped_class::{shipped_copy_text, shipped_file_text, stand_in_request},
+};
 
 mod angles;
 mod complex;
@@ -153,6 +156,16 @@ fn take_the_requests_options() -> Result<()> {
   Ok(())
 }
 
+/// Was siunitx asked for as a copy of its version 2 under a name of its own? Every other file that declares siunitx is read
+/// as TeX reads it, with what the paper put in it: a version 3 copy, or a small file of its own that names siunitx by mistake.
+/// The mark is version 2's number reader, in no version 3 (siunitx-v2.sty; 2.5c, 1308.6282; 2.8b, 2012.10996).
+fn is_a_renamed_version_2_copy() -> Result<bool> {
+  Ok(
+    stand_in_request()? != "siunitx"
+      && shipped_copy_text("sty")?.is_some_and(|text| text.contains("siunitx_number_in_parse")),
+  )
+}
+
 /// siunitx.sty:9115 `\ProcessKeyOptions`, for the next call alone, reads the keys of siunitx.
 const KEYS_OF_SIUNITX: &str = r#"\ExplSyntaxOn
 \cs_new_eq:NN \lxs_process_key_options: \ProcessKeyOptions
@@ -164,7 +177,9 @@ LoadDefinitions!({
   raw_tex(input::OPTIONS)?;
   // The tree's file, not an old copy the paper ships (1308.6282), under its own name or another (2502.02724's
   // siunitx-v2.sty, 2303.06742, 2211.05927), whose version 2 code the hooks do not fit.
-  leave_renamed_copy_unread();
+  if is_a_renamed_version_2_copy()? {
+    leave_renamed_copy_unread();
+  }
   let file = if papers_own_copy("siunitx.sty").is_some() {
     raw_tex(input::NAME)?;
     "siunitx/siunitx"
