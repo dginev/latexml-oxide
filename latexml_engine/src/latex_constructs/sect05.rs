@@ -2180,10 +2180,11 @@ pub(crate) fn load() -> Result<()> {
       // Perl latex_constructs.pool.ltxml:1168 lets `\centering` to `\relax`, which the
       // `\begin` of a `\begin{centering}` inside the titlepage then takes for an undefined
       // environment (Perl :193-207, LaTeX's `\@ifundefined`), an Error pdflatex never
-      // raises: the real `{titlepage}` leaves `\centering` alone. A no-op macro keeps the
+      // raises: the real `{titlepage}` leaves `\centering` alone. A macro keeps the
       // neutralization and the environment defined. Witnesses hep-th9703192,
-      // cond-mat9607110, hep-lat0402021 (run 336, ~1,078 papers).
-      Let!("\\centering", "\\@empty");
+      // cond-mat9607110, hep-lat0402021 (run 336, ~1,078 papers). In a `p` cell its `\\` ends
+      // a line, not the row (latex.ltx:15402-15411; 1911.07313).
+      Let!("\\centering", "\\lx@titlepage@centering");
       // A cover the document lays out (not a `\maketitle` deposit's, which builds no `ltx:titlepage`): the kernel
       // `\title` and `\author` called in it also run the class's own refused printing ones (`titlepage_class_call`).
       if !lookup_bool("lx_depositing_frontmatter_fields") && !lookup_bool("lx_titlepage_cover") {
@@ -2235,6 +2236,9 @@ pub(crate) fn load() -> Result<()> {
   );
 
   Let!("\\lx@kernel@titlepage", "\\titlepage");
+  // `\centering` in a `{titlepage}`: the `\let\\` of LaTeX's alone (sect06.rs, robust for the same reason: a plain macro
+  // ends the row in an `S` cell), no alignment.
+  DefMacro!("\\lx@titlepage@centering", "\\let\\\\\\@normalcr", robust => true);
   Tag!("ltx:titlepage", auto_close => true);
 
   // `\maybe@end@title` is a Rust-only addition (not in Perl); defined in
