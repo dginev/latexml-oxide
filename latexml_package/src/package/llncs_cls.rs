@@ -633,6 +633,7 @@ LoadDefinitions!({
 
   DefMacro!("\\andname", "and");
   DefMacro!("\\chaptername", "Chapter");
+  DefMacro!("\\contentsname", "Table of Contents");
   DefMacro!("\\contriblistname", "List of Contributors");
   DefMacro!("\\lastandname", ", and");
   DefMacro!("\\noteaddname", "Note added in proof");
