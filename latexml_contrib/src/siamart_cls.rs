@@ -7,7 +7,7 @@ use latexml_core::definition::origin::{DefinitionOrigin, OriginGuard};
 use latexml_package::prelude::*;
 
 use crate::{
-  shipped_class::{class_option_given, shipped_class_text},
+  shipped_class::{class_option_given, shipped_class_label, shipped_class_text},
   siam_numbering::numbered_by_section,
 };
 
@@ -15,6 +15,9 @@ LoadDefinitions!({
   // (the binding's name, siamart or siamonline, for its title block below)
   let class = Expand!(Tokens!(T_CS!("\\@currname"))).to_string();
   LoadClass!("OmniBus");
+  // siamart220329.cls:1116-1121: the headings of `{keywords}`, here, and of the codes' environments below, which
+  // `{@abssec}` ends with a period
+  DefMacro!("\\lx@keywords@name", "Key words.\\lx@nobreakspace");
   // siamonline220329.cls:508-528 (2408.02805): `\maketitle` marks the title block's notes in `\fnsymbol` and resets the
   // counter after it.
   latexml_package::engine::latex_constructs::declare_fnsymbol_title_block(&class, None)?;
@@ -121,15 +124,24 @@ LoadDefinitions!({
   // (frontmatter section). Mirror as keywords-like classification block.
   DefEnvironment!(
     "{MSCcodes}",
-    "<ltx:classification scheme='MSC'>#body</ltx:classification>"
+    "<ltx:classification name='MSC codes. ' scheme='MSC'>#body</ltx:classification>"
   );
 
   // {AMS} env — siamart190516 L742 same pattern (AMS subject
   // classification). Some older SIAM templates use {AMS} instead of
   // {MSCcodes}. Witness 2306.11286, 2306.13351 (siamart190516).
+  // (siamart.cls `\AMSname`; two copies of siamonline190516.cls add "(2020)": 2108.06375, 2301.12996)
+  let label = shipped_class_label(&class, "AMS subject classifications")?;
+  RawTeX!(&s!(
+    r"\def\AMSname{{{}}}",
+    label.as_deref().unwrap_or("AMS subject classifications")
+  ));
   DefEnvironment!(
     "{AMS}",
-    "<ltx:classification scheme='AMS'>#body</ltx:classification>"
+    "<ltx:classification name='#name' scheme='AMS'>#body</ltx:classification>",
+    properties => sub[_args] {
+      Ok(stored_map!("name" => s!("{}. ", digest_text(Tokens!(T_CS!("\\AMSname")))?.to_attribute())))
+    }
   );
 
   // {@abssec}{title} — siamonline190516.cls L810 (`\newenvironment{@abssec}[1]`):
@@ -191,11 +203,11 @@ LoadDefinitions!({
     );
     DefEnvironment!(
       "{AM}",
-      "<ltx:classification scheme='AMS'>#body</ltx:classification>"
+      "<ltx:classification name='AMS subject classification. ' scheme='AMS'>#body</ltx:classification>"
     );
     DefEnvironment!(
       "{MSCcode}",
-      "<ltx:classification scheme='MSC'>#body</ltx:classification>"
+      "<ltx:classification name='MSC code. ' scheme='MSC'>#body</ltx:classification>"
     );
     DefEnvironment!(
       "{ACM}",

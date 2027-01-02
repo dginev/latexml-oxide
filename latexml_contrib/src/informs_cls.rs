@@ -263,7 +263,7 @@ LoadDefinitions!({
   DefMacro!("\\ARTICLEABSTRACT{}", "\\begin{abstract}#1\\end{abstract}");
   DefMacro!(
     "\\KEYWORDS{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Key words:~}]{#1}"
   );
   DefMacro!(
     "\\MANUSCRIPTNO{}",

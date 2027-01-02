@@ -360,8 +360,12 @@ LoadDefinitions!({
     "\\ifx.#1.\\else\\xdef\\@subjclassyear{#1}\\fi\\lx@ams@subjclass@setname{#1}{#2}\\global\\let\\lx@ams@subjclass@given\\@empty\
      \\lx@msc@year{#1}\\lx@ams@subjclass@add{#2}",
     short => true);
+  // amsart prints the last call alone (amsart.cls:555-556); an earlier one, kept here, is named by its own edition.
   DefMacro!("\\lx@ams@subjclass@add{}{}",
-    "\\lx@add@classification[scheme={#1 Mathematics Subject Classification},name={\\subjclassname:~}]{#2}");
+    "\\gdef\\lx@ams@subjclass@last{#1}\\lx@add@classification[scheme={#1 Mathematics Subject Classification},\
+     name={\\lx@ams@subjclass@label{#1}:~}]{#2}");
+  RawTeX!(r"\def\lx@ams@subjclass@label#1{\def\lx@ams@subjclass@this{#1}%
+\ifx\lx@ams@subjclass@this\lx@ams@subjclass@last\subjclassname\else#1 Mathematics Subject Classification\fi}");
 
   // amsart.cls:723-725 `\@setcopyright` prints the copyright only with a year (`\ifx\@empty\copyrightyear\else`; and
   // only with a series logo, `\ifx\@empty\@serieslogo`, which the frontmatter keeps as metadata): a class's
@@ -382,8 +386,9 @@ LoadDefinitions!({
   }
 
   def_macro_noop("\\pagespan{}{}")?; // ?
-  DefMacro!("\\PII{}",  "\\lx@add@classification[scheme=PII]{#1}");
-  DefMacro!("\\ISSN{}", "\\lx@add@classification[scheme=ISSN]{#1}");
+  // (amsart.cls:123 prints `\@PII` with no label)
+  DefMacro!("\\PII{}",  "\\lx@add@classification[scheme=PII,name={}]{#1}");
+  DefMacro!("\\ISSN{}", "\\lx@add@classification[scheme=ISSN,name={}]{#1}");
 
   DefMacro!("\\currentvolume", None, "");
   DefMacro!("\\currentissue", None, "");

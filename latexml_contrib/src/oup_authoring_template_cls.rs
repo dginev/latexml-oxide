@@ -10,7 +10,7 @@ use latexml_package::{
   prelude::*,
 };
 
-use crate::shipped_class::{class_code_contains, shipped_class_text};
+use crate::shipped_class::{class_code_contains, class_option_given, shipped_class_text};
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
@@ -100,12 +100,25 @@ LoadDefinitions!({
   // 2611.28383's copy :1229 `\newcommand\keywords[2][Keywords]`: each call prints its list under its heading (TL 2025's
   // :1091 `\def\keywords#1`, under "Key words:"); OmniBus's took the `[` for a bare {keywords} environment (a Fatal).
   // The class's own default written out, `[Keywords]`, is the bare form.
+  // (:1098-1106 "Key words:", and "KEYWORDS:" under `traditional`; 2611.28383's copy prints its "Keywords")
+  let shipped = shipped_class_text("oup-authoring-template")?;
+  let heading = if shipped
+    .as_deref()
+    .is_some_and(|text| class_code_contains(text, r"\newcommand\keywords[2][Keywords]"))
+  {
+    "Keywords:"
+  } else if class_option_given("traditional")? {
+    "KEYWORDS:"
+  } else {
+    "Key words:"
+  };
+  RawTeX!(&s!(r"\def\lx@oup@keywords@name{{{heading}}}"));
   RawTeX!(
-    r"\def\keywords{\@ifnextchar[\lx@oup@keywords{\lx@add@classification[scheme=keywords]}}
+    r"\def\keywords{\@ifnextchar[\lx@oup@keywords{\lx@add@classification[scheme=keywords,name={\lx@oup@keywords@name~}]}}
 \def\lx@oup@keywords@default{Keywords}
 \def\lx@oup@keywords[#1]#2{\def\lx@oup@keywords@head{#1}%
   \ifx\lx@oup@keywords@head\lx@oup@keywords@default\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
-  {\lx@add@classification[scheme=keywords]{#2}}{\lx@add@classification[name={#1}]{#2}}}"
+  {\lx@add@classification[scheme=keywords,name={\lx@oup@keywords@name~}]{#2}}{\lx@add@classification[name={#1}]{#2}}}"
   );
   // oup-authoring-template.cls:39 `\newif\if@numbib \@numbibtrue` (2407.13283's copy; TL 2025's :39 the same), the
   // numbered-references switch a paper sets (3 papers of the inventory).
@@ -117,7 +130,6 @@ LoadDefinitions!({
   // sampled copies) or "Significance statement" (2312.04714's :1107, 7 copies; 18 papers: 2306.17210); the newer
   // copies take the heading as a first argument, `\boxedtext{heading}{text}` (2604.25257's :1271-1272, 44 of the 65
   // sampled copies). The heading leads the note's text, bold, as the box prints it.
-  let shipped = shipped_class_text("oup-authoring-template")?;
   let has = |needle: &str| {
     shipped
       .as_deref()

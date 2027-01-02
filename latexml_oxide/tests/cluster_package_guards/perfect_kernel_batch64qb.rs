@@ -166,10 +166,12 @@ fn jmlr2e_keywords_as_command() {
     &xml,
     "classification",
     &["scheme=\"keywords\""],
-    "<classification scheme=\"keywords\">Message Passing, Decimation</classification>",
+    "<classification name=\"Keywords: \" scheme=\"keywords\">Message Passing, Decimation</classification>",
   );
   assert_eq!(
-    xml.matches("<classification scheme=\"keywords\">").count(),
+    xml
+      .matches("<classification name=\"Keywords: \" scheme=\"keywords\">")
+      .count(),
     2,
     "{xml}"
   );

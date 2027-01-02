@@ -245,7 +245,7 @@ fn cas_sc_classification_lines_and_orcid() {
   let xml = clean!("class-bindings/cas_sc_classification_lines.tex");
   assert!(
     xml.contains(
-      r#"<classification scheme="keywords"> graphs ,trees <text font="italic" xml:id="id1">2010 MSC: </text>05C75 </classification>"#
+      r#"<classification name="Keywords: " scheme="keywords"> graphs ,trees <text font="italic" xml:id="id1">2010 MSC: </text>05C75 </classification>"#
     ),
     "{xml}"
   );

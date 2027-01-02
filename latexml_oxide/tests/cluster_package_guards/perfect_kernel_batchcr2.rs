@@ -100,7 +100,7 @@ fn revtex3_minipage_address_keeps_contact_order() {
     "<abstract inlist=\"toc\" name=\"Abstract\" xml:id=\"abstract1\">\n    <p xml:id=\"abstract1.1\">We study an extended Hubbard zebraword model.</p>\n  </abstract>",
   ]);
   assert_eq!(elements(&xml, "classification"), vec![
-    "<classification name=\"PACS:\u{a0}\" scheme=\"pacs\">PACS numbers: 05.40.+j</classification>",
+    "<classification name=\"PACS numbers:\u{a0}\" scheme=\"pacs\">05.40.+j</classification>",
   ]);
 }
 

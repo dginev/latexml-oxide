@@ -23,7 +23,7 @@ fn revtex3_minipage_address_first_one_run() {
     "<abstract inlist=\"toc\" name=\"Abstract\" xml:id=\"abstract1\">\n    <p xml:id=\"abstract1.1\">We study a zebraword model.</p>\n  </abstract>",
   ]);
   assert_eq!(elements(&xml, "classification"), vec![
-    "<classification name=\"PACS:\u{a0}\" scheme=\"pacs\">PACS numbers: 05.40.+j</classification>",
+    "<classification name=\"PACS numbers:\u{a0}\" scheme=\"pacs\">05.40.+j</classification>",
   ]);
 }
 
