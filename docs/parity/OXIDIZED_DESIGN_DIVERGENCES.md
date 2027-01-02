@@ -12861,13 +12861,13 @@ its test in an `\xdef` (ifthen.sty:101-110), and the group it opened met the `\e
 ### 587. A MetaPost figure gets the fonts its TeX names mean (Perl: the figure fails to convert)
 
 MetaPost sets text as `(S) cmmi10 9.96265 fshow` and holds the font only under `prologues:=3`: dvips downloads it (`%*Font:`,
-`finclude.pro`), pdfTeX sets it by `\font` (`supp-pdf.mkii:903`). Ghostscript alone stops at `/undefined in cmmi10`, or puts
-Courier for CMR10 (`:=1`, `:=2`). Ours (`latexml_post/src/postscript_fonts.rs`) draws a copy that binds, before its `%%Page:`,
-each TeX name whose font the figure does not hold to the program, encoding, slant and width of its `pdftex.map` entry. A font
-that cannot be had (a virtual one, 0905.3137) draws nothing, with one `Warning:imageprocessing:missing_font` a figure, and
-that picture is not cached. Witnesses gr-qc0001079, math0102124, cs0005010 (`:=0`), 1212.6641, 1506.05620, 1903.06016 (encoded
-fonts), 0706.1004, 0912.5413 (`:=1`), 1002.1097, 1012.3999 (`:=2`); guards `postscript_fonts::tests`,
-`a_picture_that_lacks_a_font_is_warned_of_each_time`, repros `graphics-post/metapost_labels_*.tex`.
+`finclude.pro`), pdfTeX sets it by `\font` (`supp-pdf.mkii:903`). Ghostscript stops at `/undefined in cmmi10` or puts Courier.
+Ours (`latexml_post/src/postscript_fonts.rs`) draws a copy that binds, before its `%%Page:`, each TeX name whose font the figure
+does not hold to its `pdftex.map` entry, or else to the font of that name that Ghostscript has. A font that cannot be had (a
+virtual one, 0905.3137) draws nothing, with one `Warning:imageprocessing:missing_font` a figure, and the picture is not cached.
+Witnesses gr-qc0001079, math0102124, cs0005010 (`:=0`), 1212.6641, 1506.05620, 1903.06016 (encoded), 0706.1004, 0912.5413
+(`:=1`), 1002.1097, 1012.3999 (`:=2`); guards `postscript_fonts::tests`, `a_picture_that_lacks_a_font_is_warned_of_each_time`,
+`ghostscript_is_asked_once_for_each_font`, repros `graphics-post/metapost_labels_*.tex`.
 
 ### 588. Under the ar5iv preload, `\url`/`\href` are hyperref's when nothing defined them (Perl: undefined)
 

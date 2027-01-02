@@ -11,7 +11,7 @@
 //! A font that cannot be had (a virtual one: 0905.3137, 0909.0252) draws nothing, with a Warning.
 //! OXIDIZED_DESIGN #587; witnesses gr-qc0001079 (`foliation.ps`), math0102124 (`sch.13`).
 use std::{
-  collections::HashMap,
+  collections::{HashMap, HashSet},
   path::{Path, PathBuf},
   sync::OnceLock,
 };
@@ -138,64 +138,123 @@ fn program_name(program: &str) -> Option<&str> {
     .next()
 }
 
+/// The words of a PostScript text: `/` begins one and a brace is one, also with no space before it (`/FontName/CMR10`,
+/// `/s{cmr10 20 fshow}def`).
+fn words(text: &str) -> impl Iterator<Item = &str> {
+  text.split_ascii_whitespace().flat_map(|mut rest| {
+    std::iter::from_fn(move || {
+      let end = if rest.starts_with(['{', '}']) {
+        1
+      } else {
+        (rest.bytes().skip(1))
+          .position(|b| matches!(b, b'/' | b'{' | b'}'))
+          .map_or(rest.len(), |at| at + 1)
+      };
+      let (word, more) = rest.split_at(end);
+      rest = more;
+      (!word.is_empty()).then_some(word)
+    })
+  })
+}
+
 /// What a MetaPost figure says of its fonts, in the same words whatever `prologues` was.
 #[derive(Default)]
 struct FigureFonts<'a> {
-  /// The TeX names its drawing sets text in (`(S) futri8r 8.2491 fshow`), each once.
-  used:  Vec<&'a str>,
-  /// What its prolog makes of a name: `/futri8r /Utopia-Italic def`, or `/Y` of `/X fcp … /Y exch definefont`.
-  bound: HashMap<&'a str, &'a str>,
-  /// The fonts it holds, by the `/FontName` of their programs: its `%%BeginResource:` comments may state others.
-  held:  Vec<&'a str>,
+  /// The TeX names of its `%*Font:` comments, which dvips reads, and of its drawing, each once.
+  names:  Vec<&'a str>,
+  /// The names of the comments.
+  listed: HashSet<&'a str>,
+  /// The names its drawing sets text in: `(S) futri8r 8.2491 fshow`, or a listed one that a procedure holds.
+  used:   HashSet<&'a str>,
+  /// The PostScript font its prolog makes a name: `/futri8r /Utopia-Italic def`.
+  bound:  HashMap<&'a str, &'a str>,
+  /// The font another is made of: `/X` of `/X fcp … /Y exch definefont`, by `/Y`.
+  copies: HashMap<&'a str, &'a str>,
+  /// The fonts it holds: by the `/FontName` of their programs (its `%%BeginResource:` comments may state others), and,
+  /// where it calls `definefont`, each name that something is done with (`/Foo 8 dict dup begin … definefont`).
+  held:   HashSet<&'a str>,
 }
 
 impl<'a> FigureFonts<'a> {
+  /// How far a font is followed to the one it is made of: MetaPost makes one copy; an untrusted file may make a ring.
+  const COPIES: usize = 4;
+
   fn read(figure: &'a str) -> Self {
     let mut fonts = FigureFonts::default();
-    let words: Vec<&str> = figure.split_ascii_whitespace().collect();
-    let literal = |word: &'a str| word.strip_prefix('/');
-    let mut copied = None;
-    for four in words.windows(4) {
-      match *four {
-        [text, name, _, "fshow"] if text.ends_with(')') => {
-          if !fonts.used.contains(&name) {
-            fonts.used.push(name);
-          }
-        },
-        ["/FontName", name, ..] => fonts.held.extend(literal(name)),
-        [name, "fcp", ..] => copied = literal(name),
-        [name, "exch", "definefont", _] => {
-          if let (Some(name), Some(copied)) = (literal(name), copied) {
-            fonts.bound.insert(name, copied);
-          }
-        },
-        [name, font, "def", _] => {
-          if let (Some(name), Some(font)) = (literal(name), literal(font)) {
-            fonts.bound.insert(name, font);
-          }
-        },
-        _ => {},
+    let header = (figure.split(['\n', '\r']))
+      .take_while(|line| line.is_empty() || line.starts_with('%'))
+      .filter_map(|line| line.strip_prefix(FONT_COMMENT));
+    for name in header.filter_map(|font| font.split_ascii_whitespace().next()) {
+      if fonts.listed.insert(name) {
+        fonts.names.push(name);
       }
+    }
+    let words: Vec<&str> = words(figure).collect();
+    let literal = |word: &'a str| word.strip_prefix('/');
+    let (mut copied, mut keys, mut defines_fonts) = (None, HashSet::new(), false);
+    for four in words.windows(4) {
+      if let [text, name, _, "fshow"] = *four {
+        // (`(three)cmr10 20 fshow` has no space)
+        let (text, name) = match name.rsplit_once(')') {
+          Some((_, name)) => (")", name),
+          None => (text, name),
+        };
+        if text.ends_with(')') && !name.is_empty() {
+          fonts.uses(name);
+        }
+      }
+      if let [before, name, ..] = *four
+        && before != FONT_COMMENT
+        && fonts.listed.contains(name)
+      {
+        fonts.uses(name);
+      }
+      defines_fonts |= four[0] == "definefont";
+      let (Some(name), next) = (literal(four[0]), four[1]) else {
+        continue;
+      };
+      match (next, literal(next)) {
+        (_, Some(font)) if name == "FontName" => {
+          fonts.held.insert(font);
+        },
+        (_, Some(font)) if four[2] == "def" => {
+          fonts.bound.insert(name, font);
+        },
+        ("fcp", _) => copied = Some(name),
+        ("exch", _) if four[2] == "definefont" && copied.is_some() => {
+          fonts.copies.extend(copied.take().map(|font| (name, font)));
+        },
+        (_, Some(_)) | ("def" | "findfont", _) => {},
+        _ => {
+          keys.insert(name);
+        },
+      }
+    }
+    if defines_fonts {
+      fonts.held.extend(keys);
     }
     fonts
   }
 
-  /// The PostScript font the figure itself would set the TeX name `name` in, `name` where it binds none.
-  fn own(&self, name: &'a str) -> &'a str {
-    let mut font = name;
-    for _ in 0..self.bound.len() {
-      match self.bound.get(font) {
-        Some(next) => font = next,
-        None => break,
-      }
+  fn uses(&mut self, name: &'a str) {
+    if self.used.insert(name) && !self.listed.contains(name) {
+      self.names.push(name);
     }
-    font
+  }
+
+  /// The PostScript font the figure itself sets the TeX name `name` in, `name` where it binds none.
+  fn own(&self, name: &'a str) -> &'a str { self.bound.get(name).copied().unwrap_or(name) }
+
+  /// The font `name` is set in and those it is made of.
+  fn chain(&self, name: &'a str) -> impl Iterator<Item = &'a str> {
+    std::iter::successors(Some(self.own(name)), |font| self.copies.get(font).copied())
+      .take(Self::COPIES)
   }
 
   /// The TeX names whose fonts the figure does not hold.
   fn wanted(&self) -> Vec<&'a str> {
-    (self.used.iter().copied())
-      .filter(|name| !self.held.contains(&self.own(name)))
+    (self.names.iter().copied())
+      .filter(|name| !self.chain(name).any(|font| self.held.contains(font)))
       .collect()
   }
 }
@@ -326,17 +385,24 @@ fn download_prolog<'a>(
 ) -> Option<(String, Vec<&'a str>)> {
   let map = font_map()?;
   let mut prolog = String::from("%%BeginProcSet: latexml-dvips-fonts\n");
-  let (mut loaded, mut missing) = (Vec::new(), Vec::new());
+  let (mut loaded, mut unmapped) = (Vec::new(), Vec::new());
   for name in wanted {
-    let entry = map.get(name);
-    let own = fonts.own(name);
-    if let Some(code) = entry.and_then(|entry| font_code(name, entry, &mut loaded)) {
-      prolog.push_str(&code);
-    } else if own == *name || !crate::graphics::Graphics::ghostscript_has(own) {
-      if missing.is_empty() {
-        prolog.push_str(EMPTY_FONT);
-      }
-      prolog.push_str(&format!("/{name} /LX-none def\n"));
+    match (map.get(name)).and_then(|entry| font_code(name, entry, &mut loaded)) {
+      Some(code) => prolog.push_str(&code),
+      None => unmapped.push((*name, fonts.chain(name).last().unwrap_or(name))),
+    }
+  }
+  // A font of Ghostscript's own (Times-Roman) is drawn as the figure has it.
+  let asked: Vec<&str> = unmapped.iter().map(|(_, font)| *font).collect();
+  let had = crate::graphics::Graphics::ghostscript_has(&asked);
+  if had.contains(&false) {
+    prolog.push_str(EMPTY_FONT);
+  }
+  let mut missing = Vec::new();
+  for ((name, _), had) in unmapped.iter().zip(had) {
+    let font = if had { fonts.own(name) } else { "LX-none" };
+    prolog.push_str(&format!("/{name} /{font} def\n"));
+    if !had {
       missing.push(*name);
     }
   }
@@ -345,6 +411,24 @@ fn download_prolog<'a>(
   }
   prolog.push_str("%%EndProcSet\n");
   Some((prolog, missing))
+}
+
+/// The font names of a file as a message shows them: the first few, each cut short and without control characters.
+fn shown(names: &[&str]) -> String {
+  const NAMES: usize = 8;
+  let short = |name: &&str| -> String {
+    let mut chars = name.chars().filter(|c| !c.is_control());
+    let mut short: String = chars.by_ref().take(40).collect();
+    if chars.next().is_some() {
+      short.push('…');
+    }
+    short
+  };
+  let mut list: Vec<String> = names.iter().take(NAMES).map(short).collect();
+  if names.len() > NAMES {
+    list.push(format!("{} more", names.len() - NAMES));
+  }
+  list.join(", ")
 }
 
 /// A converted figure's temporary copy, removed when dropped (on every return and unwinding panic)
@@ -396,15 +480,17 @@ pub(crate) fn with_downloaded_fonts(source: &str, dest: &str) -> Option<FontCopy
   if wanted.is_empty() {
     return None;
   }
-  let (prolog, missing) = download_prolog(&fonts, &wanted, &bytes)?;
+  let (prolog, mut missing) = download_prolog(&fonts, &wanted, &bytes)?;
+  // (a font that the header lists and no text uses is no loss)
+  missing.retain(|name| fonts.used.contains(name));
   let insert_at = fonts_place(&bytes);
   if !missing.is_empty() {
     Warn!(
       "imageprocessing",
       "missing_font",
-      "Graphics: the text {} sets in {} is left out of its image: no Type 1 font for it in pdftex.map",
+      "Graphics: the text {} sets in {} is left out of its image: no usable Type 1 font for it by pdftex.map",
       source,
-      missing.join(", ")
+      shown(&missing)
     );
   }
   let parent = Path::new(dest).parent().unwrap_or_else(|| Path::new("."));
@@ -445,6 +531,34 @@ mod tests {
                  /XHQDKX-Utopia-Regular-Slant_167 exch definefont pop\n\
                  /futri8r /XHQDKX-Utopia-Regular-Slant_167 def\n /ptmri /ptmri def\n";
     assert_eq!(wanted(&format!("{holds}{drawing}")), "ptmri");
+    // The forms without a space, and dvips's list: a procedure may set the text (`(macro) s`).
+    let close = "%!PS\n%*Font: cmr7 7 7 20:f\n%*Font: cmr8 7 7 20:f\n/s{cmr7 20 fshow}def\n\
+                 /FontName/CMSY10 def/cmsy10/CMSY10 def\n(a)cmsy10 9 fshow\n(b)cmex10 9 fshow\n(macro) s\n";
+    assert_eq!(wanted(close), "cmr7 cmr8 cmex10");
+    let fonts = FigureFonts::read(close);
+    assert!(fonts.used.contains("cmr7") && !fonts.used.contains("cmr8"));
+  }
+
+  /// An untrusted figure may bind its names in a ring, and hold any bytes in them: a font is followed a few steps, and a
+  /// message shows a few names, cut short.
+  #[test]
+  fn a_ring_of_fonts_ends_and_a_message_stays_short() {
+    let figure: String = (0..50)
+      .map(|i| {
+        let next = (i + 1) % 50;
+        format!("/n{i} /n{next} def\n/n{next} fcp\n/n{i} exch definefont pop\n(a) n{i} 9 fshow\n")
+      })
+      .collect();
+    let fonts = FigureFonts::read(&figure);
+    assert_eq!(fonts.copies.len(), 50);
+    assert_eq!(fonts.names.len(), 50);
+    assert!((fonts.names.iter()).all(|name| fonts.chain(name).count() <= FigureFonts::COPIES));
+    assert_eq!(shown(&["ptmri", "a\u{1b}[31mb"]), "ptmri, a[31mb");
+    assert_eq!(
+      shown(&["x".repeat(99).as_str()]),
+      format!("{}…", "x".repeat(40))
+    );
+    assert!(shown(&["n"; 60_000]).ends_with("n, 59992 more"));
   }
 
   /// Ours are bound past the figure's own prolog and setup, which bind the same names.
@@ -712,6 +826,51 @@ mod tests {
     let same =
       format!("/Times-Italic findfont 30 scalefont setfont 5 15 moveto (Velo) show\n{kept}");
     assert!(ours == drawn(&metapost(&["cmmi10"], &same), true));
+  }
+
+  /// Each label whose font the figure can show is shown, with no Warning: one that Ghostscript has, bound to itself or not
+  /// at all; one the figure makes by `definefont`, or holds as `/FontName/X`; one that only dvips's list names, its text
+  /// set by a procedure. Seen in the picture: ink where each label stands.
+  #[test]
+  fn a_label_whose_font_the_figure_can_show_is_never_left_out() {
+    if !can_draw(&["pdftex.map", "cmmi10.pfb", "cmsy7.pfb"]) {
+      return;
+    }
+    let _ = latexml_core::util::logger::init(log::LevelFilter::Info);
+    log::set_max_level(log::LevelFilter::Info);
+    let program = pfb_to_pfa(&tree_file("cmsy7.pfb").unwrap()).unwrap();
+    let program = program.replace("/FontName /CMSY7 def", "/FontName/CMSY7 def");
+    assert!(program.contains("/FontName/CMSY7 def"));
+    let boxes = "/Foo 8 dict dup begin /FontType 3 def /FontMatrix [.001 0 0 .001 0 0] def /FontBBox [0 0 0 0] def\n\
+                 /Encoding 256 array 0 1 255 {1 index exch /A put} for def\n\
+                 /BuildChar {pop pop 600 0 setcharwidth 50 0 400 600 rectfill} def end definefont pop\n";
+    let prolog = format!(
+      "{program}\n{boxes}/Times-Roman /Times-Roman def\n/foo /Foo def\n/held /CMSY7 def\n\
+       /s {{cmmi10 30 fshow}} def\n/fshow {{exch findfont exch scalefont setfont show}} bind def\n%%EndProlog\n"
+    );
+    let figure = metapost(
+      &["cmmi10"],
+      "5 15 moveto (T) Times-Roman 30 fshow\n45 15 moveto (H) Helvetica 30 fshow\n\
+       85 15 moveto (f) foo 30 fshow\n125 15 moveto (N) held 30 fshow\n165 15 moveto (S) s\n",
+    )
+    .replace("%%EndProlog\n", &prolog);
+    latexml_core::util::logger::bind_log();
+    let image = drawn(&figure, true);
+    let warnings = latexml_core::util::logger::flush_log();
+    let pixels = &image[image.len() - 400 * 120..];
+    let inked = |x: usize| {
+      (20..90).any(|y| {
+        pixels[y * 400 + 2 * x..y * 400 + 2 * x + 60]
+          .iter()
+          .any(|&p| p < 99)
+      })
+    };
+    let labels = [5, 45, 85, 125, 165].map(inked);
+    assert_eq!(
+      labels, [true; 5],
+      "Times-Roman, Helvetica, foo, held, cmmi10"
+    );
+    assert_eq!(warnings, "");
   }
 
   /// A figure of `prologues:=1` or `:=2` shows the letters that the same drawing shows with `:=0`, those of its TeX names,

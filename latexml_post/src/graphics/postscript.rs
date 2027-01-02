@@ -1,6 +1,10 @@
 //! A PostScript figure (EPS, PS) drawn as dvips draws it, by one Ghostscript call.
 
-use std::path::Path;
+use std::{
+  collections::{BTreeMap, BTreeSet},
+  path::Path,
+  sync::Mutex,
+};
 
 use latexml_core::util::image::{
   GraphicContent, GraphicxOp, crop_window, graphic_content, read_postscript_boxes,
@@ -115,18 +119,75 @@ impl Graphics {
     })
   }
 
-  /// Whether Ghostscript itself has the PostScript font `font` (Times-Roman), or would put another in its place.
-  pub(crate) fn ghostscript_has(font: &str) -> bool {
-    if font.contains(|c: char| !c.is_ascii_graphic() || "(){}<>[]/%".contains(c)) {
-      return false;
+  /// For each of `fonts`, whether Ghostscript itself has that PostScript font (Times-Roman), or would put another in its
+  /// place. It is asked once for each name in the process.
+  pub(crate) fn ghostscript_has(fonts: &[&str]) -> Vec<bool> {
+    static KNOWN: Mutex<BTreeMap<String, bool>> = Mutex::new(BTreeMap::new());
+    Self::known_fonts(fonts, &KNOWN, Self::ask_ghostscript)
+  }
+
+  /// [`Self::ghostscript_has`], its answers kept in `known` and had from `ask`, which gets the names not in it yet, each
+  /// once. Without an answer a font counts as not had, and the next figure asks again.
+  fn known_fonts(
+    fonts: &[&str],
+    known: &Mutex<BTreeMap<String, bool>>,
+    ask: impl FnOnce(&[&str]) -> Option<Vec<bool>>,
+  ) -> Vec<bool> {
+    // (held while Ghostscript answers: the other workers wait for the answer instead of asking too)
+    let mut known = known.lock().unwrap_or_else(|e| e.into_inner());
+    let new: BTreeSet<&str> = (fonts.iter().copied())
+      .filter(|font| !known.contains_key(*font))
+      .filter(|font| (font.chars()).all(|c| c.is_ascii_graphic() && !"(){}<>[]/%".contains(c)))
+      .collect();
+    let new: Vec<&str> = new.into_iter().collect();
+    if !new.is_empty()
+      && let Some(answers) = ask(&new)
+    {
+      known.extend(new.iter().map(|font| font.to_string()).zip(answers));
     }
-    std::process::Command::new(gs_program())
-      .args(["-q", "-dNODISPLAY", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-c"])
-      .arg(format!(
-        "/{font} /Font resourcestatus {{pop pop (yes) print}} if"
-      ))
-      .output()
-      .is_ok_and(|out| out.stdout == b"yes")
+    (fonts.iter())
+      .map(|font| known.get(*font).copied().unwrap_or(false))
+      .collect()
+  }
+
+  /// One run of Ghostscript, of 30 s at most like a drawing's, that says of each font whether it has it.
+  fn ask_ghostscript(fonts: &[&str]) -> Option<Vec<bool>> {
+    use std::{
+      io::{Read, Write},
+      process::{Command, Stdio},
+    };
+    let mut gs = Command::new(gs_program())
+      .args(["-q", "-dNODISPLAY", "-dNOPAUSE", "-dBATCH", "-dSAFER", "-"])
+      .stdin(Stdio::piped())
+      .stdout(Stdio::piped())
+      .stderr(Stdio::null())
+      .spawn()
+      .ok()?;
+    let _on_exit = latexml_core::watchdog::kill_pid_on_exit(gs.id(), false);
+    let program: String = (fonts.iter())
+      .map(|font| format!("/{font} /Font resourcestatus {{pop pop (1)}} {{(0)}} ifelse print\n"))
+      .collect();
+    let (stdin, stdout) = (gs.stdin.take(), gs.stdout.take());
+    let (send, answer) = std::sync::mpsc::channel();
+    // (written and read apart: each pipe holds 64 KB)
+    let started = std::thread::Builder::new().spawn(move || {
+      let wrote = stdin.map(|mut pipe| pipe.write_all(program.as_bytes()));
+      drop(wrote);
+    });
+    let reader = std::thread::Builder::new().spawn(move || {
+      let mut out = Vec::new();
+      let read = stdout.and_then(|mut pipe| pipe.read_to_end(&mut out).ok());
+      let _ = send.send(read.map(|_| out));
+    });
+    let out = (started.is_ok() && reader.is_ok())
+      .then(|| answer.recv_timeout(std::time::Duration::from_secs(30)))
+      .and_then(|out| out.ok().flatten());
+    if out.is_none() {
+      let _ = gs.kill();
+    }
+    let _ = gs.wait();
+    let out = out.filter(|out| out.len() == fonts.len())?;
+    Some(out.iter().map(|b| *b == b'1').collect())
   }
 
   /// Run Ghostscript with the arguments `what` adds, its image installed at `dest`.
@@ -282,6 +343,42 @@ pub(super) mod tests {
       .map(|(name, _)| dir.join("out").join(name))
       .unwrap_or_else(|| panic!("no image: {out}"));
     (image, out)
+  }
+
+  /// Ghostscript is asked once for all the new names of a figure, and for none a second time; where it gives no answer the
+  /// next figure asks again. A name that is no plain word never reaches it.
+  #[test]
+  fn ghostscript_is_asked_once_for_each_font() {
+    let known = Mutex::new(BTreeMap::new());
+    let asked = std::cell::RefCell::new(Vec::new());
+    let ask = |answers: bool| {
+      let asked = &asked;
+      move |fonts: &[&str]| {
+        asked.borrow_mut().push(fonts.len());
+        answers.then(|| fonts.iter().map(|f| f.ends_with('0')).collect())
+      }
+    };
+    let names: Vec<String> = (0..300).map(|i| format!("Foo{i}")).collect();
+    let names: Vec<&str> = names
+      .iter()
+      .map(String::as_str)
+      .chain(["Foo0", "a(b"])
+      .collect();
+    assert_eq!(
+      Graphics::known_fonts(&names, &known, ask(false)),
+      [false; 302]
+    );
+    for _ in 0..200 {
+      let had = Graphics::known_fonts(&names, &known, ask(true));
+      assert_eq!(had.iter().filter(|had| **had).count(), 31);
+      assert!(had[0] && !had[1] && had[300] && !had[301]);
+    }
+    Graphics::known_fonts(&["Foo1", "Bar0"], &known, ask(true));
+    assert_eq!(*asked.borrow(), [300, 300, 1]);
+    if ghostscript_or_skip() {
+      let fonts = ["Times-Roman", "No-Such-Font", "Symbol"];
+      assert_eq!(Graphics::ghostscript_has(&fonts), [true, false, true]);
+    }
   }
 
   /// A figure drawn the old way, or another window of the file, is never served from the cache.
