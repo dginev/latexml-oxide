@@ -18,7 +18,8 @@ one that adds unrelated errors muddies the signal.
 
 **1 — Pin the canary.** Run `tools/first_error.sh <paper.log>` to get the first
 non-cascade error class with source context. That line (or a stable substring of
-it) is your canary pattern — everything below preserves it.
+it) is your canary pattern — everything below preserves it. A fault without an error line (a lost word, a heading that
+should not be there) has the wrong place on the **page** as its canary, and the test made from it reads the page too.
 
 **2 — Coarse bisection.** `tools/bisect_repro.sh <arxiv_id> [canary]` does
 window-bisection from the first-error line. It narrows to the offending region

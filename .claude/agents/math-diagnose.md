@@ -41,4 +41,6 @@ intended reading, in the `tests/parse/<phenomenon>.tex` style; (2) the deciding
 mechanism with `file:line` (lexer, grammar rule, semantic pruning); (3) a fix plan
 (where, what, why it generalizes), its risk, and the golden rows it would change;
 (4) open questions for the user, if any; (5) the command that reproduces each
-reading you report. Conclusions only.
+reading you report; (6) other wrong readings you saw on the way, not studied: one line
+each with the formula and today's reading, or "none". Give today's reading from the MathML of
+the page as well as from the XMath: a right tree can still come out wrong. Conclusions only.

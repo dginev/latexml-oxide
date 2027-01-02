@@ -102,3 +102,5 @@ without re-deriving anything — and one that survives scrutiny.
 5. **Decisions for the user** — each as a question with your recommended answer, when the choice is theirs.
 6. **Next step** — the concrete action that follows: a brief for a payload writer (files, mechanism, guard, A/B), a
    measurement for perf-measure, a probe for root-causer, or "no action" with the reason.
+7. **Seen on the way** — each defect in the code, and each statement in our docs, comments or pull requests that your
+   evidence contradicts, one line with `file:line` and the evidence, or "none". The main session turns these into rows.

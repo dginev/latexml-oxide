@@ -37,6 +37,8 @@ Rules:
   paths; do not work around it.
 - Never run `env`, `printenv` without a name, `set` or `systemctl --user show-environment`, and never grep their
   output: the shell exports secrets.
+- A fault or a false statement you meet outside the task is not studied and not left out: one line each at the end of your
+  reply, with the input or `file:line` that shows it.
 - A number or verdict you report is a claim the caller will re-verify: name the exact
   command that reproduces it. If blocked, say what is established, the blocker, and
   the smallest step that would unblock it.

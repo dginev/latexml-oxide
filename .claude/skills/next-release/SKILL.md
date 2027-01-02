@@ -42,6 +42,9 @@ crates.io is the LAST target and publishes only behind **both** gates on the FIN
 
 ### 0. Pre-flight
 - Green `main` (`cargo nextest run --workspace`, N/0).
+- **No comment by someone else waits** on a pull request merged since the last release (`gh api
+  repos/dginev/latexml-oxide/pulls/comments?sort=created&direction=desc`): one on #1839 named a fault and came 26 minutes
+  before the merge. Each is answered, and its fault cured or a row.
 - **Toolchain check:** the fat-LTO `maxperf` release build once OOMed on nightlies whose rustc
   RSS regressed (#512, closed). `rust-toolchain.toml` pins an exact stable (D-34), and CI +
   release build on it. Before cutting, confirm a cold `maxperf` build peaks in the
