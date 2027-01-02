@@ -10250,17 +10250,17 @@ author's contact, never part of the name and never a creator.
   its merge reported (formerly #943, #459); amsppt's list is one creator a name, its addresses paired in order or shared
   (formerly #624).
 - *Boxes side by side* (`lines.rs box_columns`): boxes that stack lines of their own (a `tabular`, `minipage`, `\parbox`,
-  `\makecell`, `\vtop`, told by their cells and line breaks, never by name) with no ink between them, each opening with a name,
+  `\makecell`, `\vtop`, told by their cells and line breaks, never by name) with at most a separating word or mark between them, each opening with a name,
   are one author each, the columns `\and` makes of them (latex.ltx:17219-17222), when no names above own them: below a line or a
   row of names alone they are the names' places, unless an address in them spells their own first line, and so is a box of neither
-  address nor school below, or in every row beside, names with their addresses alone. Below another line of their column (an
-  address, a school) they are no columns and read as Perl does, unless an address in each spells its first line. A line below
+  address nor school below, or beside, in each of two rows or more, names with their addresses alone. Below another line of their column (an
+  address, a school) they are no columns: their lines go to the names above, run together, unless an address in each spells its first line. A line below
   the columns belongs to all of them, unless it starts a further author: one that reads as names in plain lines, with any line
   after it, or over an address that spells it. R12 by rows: a row whose every box holds a school is answered, and the line is that of the rows
   after the last such row, everyone's where there is none. Perl writes the block as one creator (Base_Utility.pool.ltxml:691-693). 2608.07323,
   2504.14368, 2601.12493, 2504.08482; repros `author_boxes_*`.
 - *A repeated line*: a later line of two name-like pieces printed word for word in two columns, under two names, is their
-  affiliation and no names row ("Media Informatics and Multimedia Systems", 1603.09533; `author_line_repeated_under_two_names`);
+  affiliation and no names row, where it has no mark, note or blank line of its own ("Media Informatics and Multimedia Systems", 1603.09533; `author_line_repeated_under_two_names`);
   one name printed twice is two people.
 - *Alignment*: a tabular juggle is the line break it prints (`fallback.rs:1292 tabular_juggle_between`; formerly #894); the
   declarations around an alignment environment go with it (formerly #947); a one-column tabular's rows, side-by-side

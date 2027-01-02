@@ -4,7 +4,8 @@ v0.8.1:
 
   - LATERROWNAME — [frontmatter] (replaces the row of 2027-01-01-authorslost; names in later rows are authors now) of two people
     stacked in ONE box the second is read as an affiliation of the first, and the address goes to the first (2512.08264: Shreya
-    Aravind Shastry under Kavitha Jayaram; `[Ann Able\\Bob Baker][Google Brain\\Mountain View]`, where 0.8.0 had Bob). In plain
+    Aravind Shastry under Kavitha Jayaram, her repeated school line dropped with a counted Warning, two of three addresses on a
+    nameless creator; `[Ann Able\\Bob Baker][Google Brain\\Mountain View]`, where 0.8.0 had Bob). In plain
     lines a font of its own tells the second name; inside a table cell a change of font is no evidence (`resolver/labels.rs`
     `later_line_is_names`); 2
   - AUTHANDREADER — [frontmatter] (replaces the row's text) the author reader reads boxes side by side or stacked as `\and` does;
@@ -14,9 +15,9 @@ v0.8.1:
     school are read through, as 0.8.0 does: the people above hold the lines of both boxes, run together ("ETH Zurich Switzerland
     Inria Paris"), and people in the boxes are lost unless an address in each box spells its name. `Ann Able, Bob Baker\\
     ann@x.edu\\ [ETH Zurich\\Switzerland][Inria Paris\\France]` (places) and `Ann Able\\ Univ X\\ [Bob Baker\\Univ Y][Carl
-    Cole\\Univ Z]` (people) differ in words alone. Boxes that open the block, or stand under boxes of people, stay columns
-    whatever they hold: `[ETH Zurich\\Switzerland][Inria Paris\\France]` is two authors. Files: E03, D13, A12, D05, D06 of
-    `scratch_KC_chk/gem/r18`, `p_pyr`, `p_pyr2` of `scratch_REV_AUTHORBOXES/h5`; 2
+    Cole\\Univ Z]` (people) differ in words alone. Boxes that open the block, or stand under boxes of people who have their
+    schools, stay columns whatever they hold: `[ETH Zurich\\Switzerland][Inria Paris\\France]` is two authors. Files: E03, D13,
+    A12, D05, D06 of `scratch_KC_chk/gem/r18`, `p_pyr`, `p_pyr2` of `scratch_REV_AUTHORBOXES/h5`; 2
 
 v0.8.2:
 
@@ -32,10 +33,14 @@ v0.8.2:
     `Ann Able\\ Stanford University\\ Palo Alto\\ [Bob Baker\\Univ Y][Carl Cole\\Univ Z]`, 0.8.0 alike; 1
   - AUTHDEPTAND — [frontmatter] a department of two name-like pieces printed once under a name is two authors: `Ann Able\\
     Electrical Engineering and Computer Science\\ MIT`, 0.8.0 alike (repeated under two names it is right); 2
-  - AUTHREPEATFONT — [frontmatter] a name-like line of one piece in a font of its own, printed under two names, is an author each
-    time, and one of two pieces printed twice in one column makes two each time: `\textbf{Ann Able}\\ Univ X\\ \textit{Santa
-    Barbara} \and \textbf{Bob Baker}\\ Univ Y\\ \textit{Santa Barbara}`, 0.8.0 alike; two people of one name look the same. No
-    paper known; 1
+  - AUTHREPEATFONT — [frontmatter] a name-like line of one piece in a font of its own, printed under two names, is an author
+    each time; one of two pieces makes two each time where it is printed twice in one column, or in two columns with a mark, a
+    note, a blank line or a last comma of its own (`Digital Business and Software Engineering$^1$`), and with an `\and` in
+    llncs: `\textbf{Ann Able}\\ Univ X\\ \textit{Santa Barbara} \and \textbf{Bob Baker}\\ Univ Y\\ \textit{Santa Barbara}`,
+    0.8.0 alike; two people of one name look the same. Two people printed together under two names (`Carl Cole and Dan Davis`
+    below Ann and below Bob) are an affiliation, 0.8.0 has them as authors. No paper in 33,150 sources; 1
+  - AUTHCSNAMEAT — [frontmatter] `\csname f@size\endcsname` inside `\author` is an Error ("`\let` should not appear between
+    \csname and \endcsname"), pdflatex clean; on main too; no paper known; 1
   - AUTHSOLEADDRESS — [frontmatter] an address no name spells, under the only author of an `\and` column or a box, goes to no one:
     the candidates of an address line are all creators of the block so far, where FIDELITY_CHARTER section 4 says "the group's
     only author". `\author{Ann Able\\Univ A \and Bob Baker\\Univ B\\q2@b.edu}`: `q2@b.edu` on a nameless creator; 2
@@ -47,12 +52,20 @@ v0.8.2:
     `\gdef\x{Foo}` before two boxes and `\x` below them the whole block's text stands in an affiliation. Counted Warnings; no
     witness paper; 2
   - AUTHBOXREST — [frontmatter] rows of boxes still read as before, or written whole: a box opens with a name `reads_as_names`
-    refuses ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"; "Abdullah al-Rashid"; a Chinese or Korean
-    name of one word); an address holds a box (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459), the whole block then one
-    creator's name; acmart's `\author` with boxes in the cells of a table (one creator, no Warning); the school below the boxes is
-    a box of two lines set by the people's own command; text beside a box on its line; in llncs an `\and` between a line below the
-    boxes and a further author (`[Ann Able\\Univ X][Bob Baker\\Univ Y]\\ Carl Cole\\ Univ Z \and Dan Davis\\ Univ W`: no Dan
-    Davis); lines parted by `\endgraf`, which the observer reads as nothing, glue their words ("Ann AbleUniversity"); 2
+    refuses ("Jose Manuel de la Chica Rodriguez", 2602.14606; "Suhas"; "Jian (Jack) Li"; "Abdullah al-Rashid"; a Chinese or
+    Korean name of one word); an address holds a box (`\texttt{ann@a.uni\hbox{-}stuttgart.de}`, 2602.18459), the whole block
+    then one creator's name; acmart's `\author` with boxes in the cells of a table (one creator, no Warning); the school below
+    the boxes is a box of two lines set by the people's own command; text before the first box on its line; a word between two
+    boxes ends the affiliation before it ("Univ X and": `lines_of` could drop a last `Sep(Word)` where a box opens); a plainly
+    set name below the boxes is everyone's affiliation though the address after it spells him, which then stands on a nameless
+    creator; in llncs an `\and` between a line below the boxes and a further author (`[Ann Able\\Univ X][Bob Baker\\Univ Y]\\
+    Carl Cole\\ Univ Z \and Dan Davis\\ Univ W`: no Dan Davis); lines parted by `\endgraf`, which the observer reads as nothing,
+    glue their words ("Ann AbleUniversity"); 2
+
+## Notes
+
+- AUTHHSPACENAME (v0.8.2) has a second trigger: names set by `\makecell` in boxes give the same Warning ("a name its events don't
+  spell") and lose their inner markup, the names are right (2505.13819, four Warnings).
 
 ## Closes
 
