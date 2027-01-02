@@ -440,6 +440,9 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
 % puts this in for the rest of the unit, read in a group (siunitx.sty:6770)
 \tl_new:N \l_lxs_power_tl
 \tl_new:N \l_lxs_power_key_tl
+\int_new:N \l_lxs_depth_int
+\bool_new:N \l_lxs_first_bool
+\bool_new:N \l_lxs_sum_bool
 \cs_new_eq:NN \lxs_parse_finalise:n \__siunitx_unit_parse_finalise:n
 \cs_new_protected:Npn \lxs_finalise_written_power:n #1
   {
@@ -448,18 +451,50 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
       {
         \tl_set:Nx \l_lxs_power_key_tl { power- #1 }
         \prop_get:NVNT \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
-          { \lxs_if_calculates:NF \l_lxs_power_tl { \lxs_negate_power: } }
+          {
+            \tl_if_single:NT \l_lxs_power_tl
+              {
+                \exp_args:NV \tl_if_head_is_group:nT \l_lxs_power_tl
+                  { \tl_set:Nx \l_lxs_power_tl { \exp_after:wN \exp_not:n \l_lxs_power_tl } }
+              }
+            \lxs_if_calculates:NF \l_lxs_power_tl { \lxs_negate_power: }
+          }
       }
     \lxs_parse_finalise:n {#1}
   }
 \cs_new_protected:Npn \lxs_negate_power:
   {
     \prop_remove:NV \l__siunitx_unit_parsed_prop \l__siunitx_unit_tmp_tl
-    \exp_args:NV \tl_if_head_eq_charcode:nNTF \l_lxs_power_tl -
-      { \tl_set:Nx \l_lxs_power_tl { \tl_tail:N \l_lxs_power_tl } }
-      { \tl_put_left:Nn \l_lxs_power_tl { - } }
+    \lxs_find_sum:
+    \bool_if:NF \l_lxs_sum_bool
+      {
+        \exp_args:NV \tl_if_head_eq_charcode:nNTF \l_lxs_power_tl -
+          { \tl_set:Nx \l_lxs_power_tl { \tl_tail:N \l_lxs_power_tl } }
+          { \exp_args:NV \tl_if_head_eq_charcode:nNTF \l_lxs_n_tl - { \bool_set_true:N \l_lxs_sum_bool } { \tl_put_left:Nn \l_lxs_power_tl { - } } }
+      }
+    \bool_if:NT \l_lxs_sum_bool { \tl_put_left:Nn \l_lxs_power_tl { - ( } \tl_put_right:Nn \l_lxs_power_tl { ) } }
     \prop_put:NVV \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
   }
+% whether the power, as `\lxs_if_calculates:N` expanded it, has a sign after its first token, outside braces and brackets; it then
+% gets brackets, −(n−1). These are ours: version 2 cuts the power at its minus sign
+\cs_new_protected:Npn \lxs_find_sum:
+  {
+    \bool_set_false:N \l_lxs_sum_bool
+    \bool_set_true:N \l_lxs_first_bool
+    \int_zero:N \l_lxs_depth_int
+    \tl_map_inline:Nn \l_lxs_n_tl
+      {
+        \str_case:nn {##1}
+          {
+            { ( } { \int_incr:N \l_lxs_depth_int } { [ } { \int_incr:N \l_lxs_depth_int }
+            { ) } { \int_decr:N \l_lxs_depth_int } { ] } { \int_decr:N \l_lxs_depth_int }
+            { + } { \lxs_found_sign: } { - } { \lxs_found_sign: } { \pm } { \lxs_found_sign: } { \mp } { \lxs_found_sign: }
+          }
+        \bool_set_false:N \l_lxs_first_bool
+      }
+  }
+\cs_new_protected:Npn \lxs_found_sign:
+  { \bool_lazy_or:nnF { \l_lxs_first_bool } { \int_compare_p:nNn \l_lxs_depth_int > 0 } { \bool_set_true:N \l_lxs_sum_bool } }
 % whether #1 is digits, signs and count registers, its macros expanded; a unit's name is not (`\tothe{\pm 1}`): it loops in an `\edef`
 \prg_new_protected_conditional:Npnn \lxs_if_calculates:N #1 { F }
   {

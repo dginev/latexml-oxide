@@ -269,7 +269,7 @@ pub fn later_name_taken(cs: &Token) -> bool {
     };
   if taken {
     let message = s!(
-      "{} is the paper's: its package defines it only in a later release",
+      "{} is the paper's: ours comes from a later release of its package, or from the ar5iv preload",
       cs.stringify()
     );
     Info!("later_name", cs, message);
