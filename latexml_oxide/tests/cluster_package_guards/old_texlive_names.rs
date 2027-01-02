@@ -210,7 +210,7 @@ const REASONS: &[(&str, usize, &str)] = &[
   ),
   (
     "latex_constructs/sect13.rs AddToNoCaseChangeList MakeTitlecase NoCaseChange in@@",
-    17,
+    20,
     "defined there",
   ),
   (

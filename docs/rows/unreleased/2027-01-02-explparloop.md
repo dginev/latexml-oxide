@@ -13,7 +13,9 @@ v0.8.2:
     false), `\ifx\par\para_end:` false (TeX: true), and a `\let` copy of the three is read as the macro. Cure: a constructor of its
     own for the primitive in `latex_constructs/mod.rs`. No paper known; 1
   - CASEMAPPING — [expansion] `\DeclareUppercaseMapping{"61}{Q}` and its two sisters do nothing (`sect08.rs`, locked): `\MakeUppercase{a}`
-    is A for TeX's Q, with keys too. No paper known; 2
+    is A for TeX's Q, with keys too. Without keys two more forms of usrguide's section 7 differ: `\DeclareTitlecaseExclusions{of}`
+    `\MakeTitlecase{of mice}` is "Of mice" (TeX "of mice"), and the equivalent of a plain macro is used where TeX expands the macro
+    (`case_expand_equivalent`, `mod.rs`). No paper known; 2
   - PLAINEXPL3 — [loader] `\input expl3-generic` in plain TeX: 1 Error, `\tex_input:D` undefined, and "l3backend-pdftex.def" printed on the
     page; pdftex clean. No paper known; 1
 
