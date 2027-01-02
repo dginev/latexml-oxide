@@ -1409,21 +1409,21 @@ impl Mouth {
   /// [`Self::with_own_characters`] mouth reads no character from U+0080 up with a TeX meaning.
   fn catcode_of(&self, ch: char) -> Catcode {
     let cc = lookup_catcode(ch).unwrap_or(Catcode::OTHER);
-    match &self.own_catcodes {
-      OwnCatcodes::None => cc,
-      OwnCatcodes::BibData => {
-        if BIB_DATA_LITERALS.contains(&ch) && !matches!(cc, Catcode::LETTER | Catcode::OTHER) {
-          Catcode::OTHER
-        } else {
-          cc
-        }
+    let as_data = match &self.own_catcodes {
+      OwnCatcodes::None => return cc,
+      OwnCatcodes::BibData => BIB_DATA_LITERALS.contains(&ch),
+      OwnCatcodes::Characters => !ch.is_ascii(),
+      OwnCatcodes::Held(held) => {
+        return held
+          .iter()
+          .find(|&&(c, standing, _)| c == ch && standing == cc)
+          .map_or(cc, |&(.., own)| own);
       },
-      OwnCatcodes::Held(held) => held
-        .iter()
-        .find(|&&(c, standing, _)| c == ch && standing == cc)
-        .map_or(cc, |&(.., own)| own),
-      OwnCatcodes::Characters if ch.is_ascii() || cc == Catcode::LETTER => cc,
-      OwnCatcodes::Characters => Catcode::OTHER,
+    };
+    if as_data && !matches!(cc, Catcode::LETTER | Catcode::OTHER) {
+      Catcode::OTHER
+    } else {
+      cc
     }
   }
 

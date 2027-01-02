@@ -13,8 +13,12 @@ const HELLO_KOI8R: &[u8] = b"\xf0\xd2\xc9\xd7\xc5\xd4";
 /// The XML of `document` with `text` between `before` and `after` in `file` beside it, 0 Errors and 0 Warnings.
 fn converted(document: &str, file: &str, before: &str, text: &[u8], after: &str) -> String {
   let copy = [before.as_bytes(), text, after.as_bytes()].concat();
-  let (log, xml, ()) =
-    convert_bytes_files_then(document.as_bytes(), &[(file, &copy)], None, |_, _| ());
+  let (log, xml, ()) = convert_bytes_files_then(
+    document.as_bytes(),
+    &[(file, &copy)],
+    Some("ar5iv.sty"),
+    |_, _| (),
+  );
   assert_eq!((error_count(&log), warning_count(&log)), (0, 0), "{log}");
   xml
 }
@@ -48,7 +52,7 @@ Hello.
     &xml,
     "contact",
     &["role=\"note\""],
-    &format!("<contact name=\"Note: \" role=\"note\">{expected}</contact>"),
+    &format!("<contact name=\"Note:\u{a0}\" role=\"note\">{expected}</contact>"),
   );
 }
 
