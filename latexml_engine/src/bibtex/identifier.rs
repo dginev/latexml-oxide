@@ -235,6 +235,7 @@ fn read_markup(value: &str) -> Result<Option<Reading>> {
 /// None of them is expanded: the kernel's robust `\-` calls itself where `\protect` is not LaTeX's own.
 fn printed_by_symbol(symbol: &str) -> Result<Option<String>> {
   Ok(match symbol {
+    // (one added here goes into `only_expands` too)
     "_" | "#" | "%" | "&" | "$" | "{" | "}" => Some(symbol.to_string()),
     "-" | "/" => Some(String::new()),
     "~" | "^" => {
@@ -264,19 +265,24 @@ fn printed_by(token: &Token) -> Result<Option<String>> {
         .map(|code| char::from(code).to_string()),
     );
   }
-  Ok(with_meaning(token, |meaning| match meaning {
+  Ok(text_symbol(token))
+}
+
+/// The text of a text symbol (`\textunderscore`).
+fn text_symbol(token: &Token) -> Option<String> {
+  with_meaning(token, |meaning| match meaning {
     Some(Stored::Primitive(symbol)) => match symbol.replacement {
       Some(PrimitiveBody::String(text)) => Some(with(text, str::to_string)),
       _ => None,
     },
     _ => None,
-  }))
+  })
 }
 
-/// Whether `token` prints nothing, its operands read: a permission to break the line, a colour, a font or a size.
-fn prints_nothing(token: &Token) -> Result<bool> {
+/// The number of operands of a `token` that prints nothing and may have an optional one first, `None` for any other.
+fn operands_without_print(token: &Token) -> Option<usize> {
   let is = |name: &str| token.defined_as(&T_CS!(name));
-  let operands = if is("\\usefont") {
+  Some(if is("\\usefont") {
     4
   } else if is("\\fontsize") {
     2
@@ -292,10 +298,17 @@ fn prints_nothing(token: &Token) -> Result<bool> {
   } else if is("\\allowbreak") || is("\\linebreak") || is("\\nolinebreak") {
     0
   } else {
+    return None;
+  })
+}
+
+/// Whether `token` prints nothing, its operands read: a permission to break the line, a colour, a font or a size.
+fn prints_nothing(token: &Token) -> Result<bool> {
+  let Some(operands) = operands_without_print(token) else {
     return Ok(layout(token));
   };
   read_optional(None)?;
-  if is("\\fcolorbox") {
+  if token.defined_as(&T_CS!("\\fcolorbox")) {
     // (the frame's colour, then the ground's with a model of its own: xcolor.sty:822)
     read_arg(ExpansionLevel::Off)?;
     read_optional(None)?;
@@ -323,24 +336,67 @@ fn opens_without_end(token: &Token, opened: &mut HashMap<SymStr, usize>) -> bool
   *times > MAX_OPENINGS
 }
 
-/// [`expand_once`] of a token [`read_markup`] read: protection is no reason to stop, nothing here is executed. Not a
-/// document command whose arguments the kernel grabs by assignments (`\__cmd_start:nNNnnn`, latex.ltx:2103; one of `m`s
-/// alone is a plain macro), nor a protected command of ours that is code: its expansion is its execution.
+/// [`expand_once`] of a token [`read_markup`] read, a protected command only where it does nothing but expand to text
+/// ([`only_expands`]). Any other stays closed, and the reading goes on in its arguments: nothing here is executed, and a
+/// case changer's assignments, passed over, left neither the DOI nor the bibliography.
 fn expand_unexecuted(token: Token) -> Result<bool> {
-  let stays_closed = lookup_definition(&token)?.is_some_and(|command| {
-    command.is_protected()
-      && match command.get_expansion() {
-        Some(ExpansionBody::Tokens(body)) => body
-          .unlist_ref()
-          .first()
-          .is_some_and(|first| first.spelled_as(&T_CS!("\\__cmd_start:nNNnnn"))),
-        _ => true,
-      }
-  });
+  let stays_closed = lookup_definition(&token)?
+    .is_some_and(|command| command.is_protected() && !only_expands(&token, &mut Vec::new()));
   if stays_closed {
     Ok(false)
   } else {
     expand_once(token)
+  }
+}
+
+/// Whether all that `token` may expand to, its macros opened each once (`seen`), is text whose print [`read_markup`] knows,
+/// in boxes, colours and fonts, with each argument in it: no assignment, no register, no code of ours. Nothing is expanded.
+fn only_expands(token: &Token, seen: &mut Vec<Token>) -> bool {
+  match token.get_catcode() {
+    Catcode::MATH => return false,
+    code if !code.is_active_or_cs() => return true,
+    _ => {},
+  }
+  if seen.contains(token) {
+    return true;
+  }
+  seen.push(*token);
+  let known = token.with_cs_name(|cs| {
+    let name = cs.strip_prefix('\\').unwrap_or_default();
+    VERBATIM_ARG_COMMANDS.contains(&name)
+      || matches!(name, "_" | "#" | "%" | "&" | "$" | "{" | "}" | "-" | "/")
+  });
+  // (`\expandafter\egroup\fi` ends each `\textbf`)
+  if known
+    || layout(token)
+    || group_step(token) != 0
+    || operands_without_print(token).is_some()
+    || token.defined_as(&T_CS!("\\expandafter"))
+  {
+    return true;
+  }
+  let meaning = lookup_meaning(token);
+  match meaning {
+    Some(Stored::Token(character)) => character.get_catcode() != Catcode::MATH,
+    Some(Stored::Conditional(_)) => true,
+    Some(Stored::Expandable(command)) => match command.get_expansion() {
+      Some(ExpansionBody::Tokens(body)) => {
+        let pieces = body.substitution_plan();
+        (1..=command.get_num_args()).all(|n| pieces.contains(&BodyPiece::Parameter(n)))
+          && body.unlist_ref().iter().all(|t| only_expands(t, seen))
+      },
+      Some(ExpansionBody::Closure(_)) => false,
+      // (an empty body: `\protect` here)
+      None => command.get_num_args() == 0,
+    },
+    // (a font command or a box: what it prints is its argument)
+    Some(Stored::Constructor(command)) => {
+      command.declared_font().is_some()
+        || command
+          .declared_mode()
+          .is_some_and(|declared| declared.mode == Some(pin!("restricted_horizontal")))
+    },
+    _ => text_symbol(token).is_some(),
   }
 }
 

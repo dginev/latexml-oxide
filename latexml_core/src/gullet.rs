@@ -2646,13 +2646,15 @@ fn expands_now(defn: &std::rc::Rc<dyn Definition>, fully_expand: bool) -> bool {
     && !scan_stops_at_futurelet_peek(defn)
 }
 
-/// Does an `\if` open this protected macro, as TeX's `get_x_token` does (tex.web §506)? One of TeX's own text, yes. One of
-/// LaTeXML's own stands for a command that is robust in LaTeX or begins with something unexpandable (`\href`, `\textcolor`:
-/// color.sty:104 `\protect\leavevmode`), and its body doesn't say so: it stays closed, as does a command that waits in
-/// `\@protected@testopt` ([`optional_arg_protected`]).
+/// Does an `\if` open this protected macro, as TeX's `get_x_token` does (tex.web §506)? One of TeX's own text, yes. The body
+/// of one of LaTeXML's own is not TeX's: it opens where it begins with `\protect` (`\textcolor`, color.sty:104) and else stays
+/// closed, as in Perl. So does a command that waits in `\@protected@testopt` ([`optional_arg_protected`]).
 fn conditional_opens(defn: &std::rc::Rc<dyn Definition>) -> bool {
   use super::definition::origin::DefinitionOrigin::{Document, File, Format, LatexDump};
-  defn.is_protected() && matches!(defn.get_origin(), LatexDump | Format | File | Document)
+  defn.is_protected()
+    && (matches!(defn.get_origin(), LatexDump | Format | File | Document)
+      || matches!(defn.get_expansion(), Some(super::definition::ExpansionBody::Tokens(body))
+        if body.unlist_ref().first().is_some_and(|first| first.spelled_as(&T_CS!("\\protect")))))
 }
 
 /// A place in the input ([`input_mark`]): how many mouths enclose it, the current mouth's read position, its
@@ -3044,7 +3046,6 @@ pub fn read_x_token(
         LetTo(Token),
         Undefined,
         NonExpandable,
-        Closed,
         Invoke(std::rc::Rc<dyn Definition>),
       }
       let outcome = with_meaning(&token, |defn_opt| match defn_opt {
@@ -3057,8 +3058,6 @@ pub fn read_x_token(
               fully_expand && (!for_conditional || conditional_opens(&defn)),
             ) {
               Outcome::Invoke(defn)
-            } else if for_conditional && fully_expand && defn.is_expandable() {
-              Outcome::Closed
             } else {
               Outcome::NonExpandable
             }
@@ -3076,12 +3075,6 @@ pub fn read_x_token(
         },
         Outcome::NonExpandable => {
           return Ok(Some(token));
-        },
-        // (the test reads a robust command's `\protect`, and the command is left to run: [`conditional_opens`])
-        Outcome::Closed => {
-          unread_one(token);
-          let protect = T_CS!("\\relax");
-          return Ok(Some(protect));
         },
         Outcome::Invoke(defn) => {
           if READING_OPERAND.get()

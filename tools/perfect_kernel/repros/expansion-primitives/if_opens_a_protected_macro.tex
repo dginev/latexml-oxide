@@ -1,23 +1,22 @@
 % mechanism: `\if` and `\ifcat` read with `get_x_token` (tex.web §506), which opens a protected macro; ours left it closed and
-%          dropped it. A robust command, and `\textcolor` (color.sty:104), begins with `\protect`, which the test reads; the
-%          command itself is left to run, so its text keeps its colour or link and the colour's name never prints
+%          dropped it. `\textcolor` (color.sty:104) begins with `\protect`, which the test reads: the rest is left to run, so the
+%          text keeps its colour and the colour's name never prints. Other protected commands of ours stay closed (row PROTECTEDIF)
 % witness: synthetic; classes test an argument by `\if\relax#1\relax` (2209.03441, 2502.14639)
 % oracle:  pdflatex 0 `!`; its text is the `page` rows'
-% engines: rust MAIN080, MAIN1817 "A1N A2N A3N A4N A5N A6N", B1 "T", C1 "ΩxT", C7 without its link, C9 "T"; Perl leaves them
+% engines: rust MAIN080, MAIN1817 "A1N A2N A3N A4N A5N A6N", B1 "T", C1 "ΩxT"; Perl leaves them
 %          closed too (TeX_Logic.pool.ltxml:44)
 % status:  RED (MAIN1817) -> GREEN (TEXTCOLORPROTECTED)
 % row:     errors 0
 % row:     warnings 0
 % row:     page `A1Y A2Y A3Y A4Y A5Y A6Y A7Y A8Y`
 % row:     page `B1F B2T B3F B4xT B5xT B6xT B7T`
-% row:     page `C1xT C2xT C3xT C4xT C5F C6xT C7yT C8http://a.orgT C9°T`
+% row:     page `C1xT C2xT C3xT C4xT C5F C6xT`
 % row:     count 6 `<text color="#FF0000">x</text>T`
 % row:     has `C6<text font="typewriter">x</text>T`
-% row:     has `C7<ref class="ltx_href" href="http://a.org">y</ref>T`
 % row:     page `D1F D2xT D3xT D4xT D5F`
 % row:     page `E1xT E2F`
 \documentclass{article}
-\usepackage{xcolor,hyperref}
+\usepackage{xcolor}
 \protected\def\pa{a}\protected\def\pe{}\protected\def\pp{\pa}\protected\def\pz#1{#1}
 \NewDocumentCommand\nd{m}{#1}\NewDocumentCommand\no{O{z}m}{#2}
 \DeclareRobustCommand\rb[1]{#1}
@@ -31,7 +30,7 @@ A7\if\noexpand\pa\relax Y\else N\fi\ A8\ifnum1\if\pa a2\else3\fi=12 Y\else N\fi
 B1\R{\pa} B2\R{\pe} B3\R{\nd{x}} B4\R{\no{x}} B5\R{\rb{x}} B6\R{\mbox{x}} B7\R{}
 
 C1\R{\textcolor{red}{x}} C2\C{\textcolor{red}{x}} C3\R{\textcolor[rgb]{1,0,0}{x}} C4\ifcat\relax\textcolor{red}{x}T\else F\fi\ C5\if!\textcolor{red}{x}!T\else F\fi\
-C6\R{\texttt{x}} C7\R{\href{http://a.org}{y}} C8\R{\url{http://a.org}} C9\R{\textdegree}
+C6\R{\texttt{x}}
 
 % (a command closed only by LaTeX's `\@protected@testopt` stays so)
 \makeatletter

@@ -1,0 +1,33 @@
+% mechanism: an `\if` or `\ifcat` with a robust command as its FIRST operand, or walking a list up to one: what the test reads is
+%          gone from the input, so the walk ends and the second operand is the next token. TeX leaves the inner command without
+%          its `\protect` (latex.ltx `\DeclareRobustCommand`); ours put back whole would be read twice (`gullet::conditional_opens`)
+% witness: synthetic (the walk is the `\if\relax#1` of a macro that tests an argument)
+% oracle:  pdflatex 0 `!`; its text is the `page` rows' (and an "Ω" before B1's x, its `\voidb@x`)
+% engines: rust MAIN080, MAIN1822 right but for A1, A3, B3, B4 (N); with the command put back no W ended, and N1-N7 were Y
+% status:  RED (MAIN1822) -> GREEN (TEXTCOLORPROTECTED)
+% row:     errors 0
+% row:     warnings 0
+% row:     page `W1DONE W2DONE W3DONE W4DONE W5DONE`
+% row:     lacks `>Y<`
+% row:     page `N6N N7N`
+% row:     page `A1Y A2Y A3Y A4N`
+% row:     page `B2N B3Y B4Y`
+\documentclass{article}
+\usepackage{amsmath,xcolor,hyperref}
+\makeatletter
+\protected\def\pa{a}\NewDocumentCommand\nd{m}{#1}\newcommand\op[2][z]{#2}
+\def\eat#1\END{\expandafter\eat@i\if\relax#1\END\else\STOP\END\fi}
+\def\eat@i#1\END{\ifx\STOP#1\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi{DONE}{\eat@rest{#1}}}
+\def\eat@rest#1#2\fi{\fi\eat#1\END}
+\begin{document}
+W1\eat\textcolor{red}{x}a\END\ W2\eat\href{http://a.org}{y}\END\ W3\eat~a\END\
+W4\protected@edef\x{\eat\op{x}a\END}\x\ W5\eat\colorbox{red}{x}a\END
+
+N1$\if\vert aY\else N\fi$ N2$\ifcat\vert aY\else N\fi$ N3$\if\|aY\else N\fi$ N4$\if\text{a}aY\else N\fi$ N5$\ifcat\text{a}aY\else N\fi$
+
+N6\if\MakeUppercase{a}aY\else N\fi\ N7\if\MakeLowercase{A}aY\else N\fi
+
+A1\if\pa aY\else N\fi\ A2\if\pa\pa Y\else N\fi\ A3\if\nd{a}\pa Y\else N\fi\ A4\if\pa bY\else N\fi
+
+B1\if\textcolor{red}{x}aY\else N\fi\ B2\if a\textcolor{red}{x}Y\else N\fi\ B3\ifcat\nd{a}bY\else N\fi\ B4\ifcat b\pa Y\else N\fi
+\end{document}
