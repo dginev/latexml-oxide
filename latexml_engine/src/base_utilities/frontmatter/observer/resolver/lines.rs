@@ -448,13 +448,17 @@ pub(super) fn lines_of<'a>(events: &'a [Event], and_inline: bool) -> Vec<Line<'a
       _ => lines.last_mut().expect("a line").events.push(event),
     }
   }
-  // (a row of no ink between two inked rows of a column is a blank line)
+  // (a row of no ink between two inked rows of a column is a blank line; the row the boxes end, above a line below them, is
+  // inked)
   let mut inked_before: Vec<usize> = Vec::new();
   let mut blank = false;
   for line in &mut lines {
     let has_ink = line.events.iter().any(|e| inked(e));
     if !has_ink {
       blank = inked_before.contains(&line.column);
+      if line.shared.is_some() && !blank {
+        inked_before.push(line.column);
+      }
       continue;
     }
     line.after_blank = blank && inked_before.contains(&line.column);

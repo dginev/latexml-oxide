@@ -1,0 +1,23 @@
+% mechanism: a name below boxes that hold their own schools, over a school of its own, is a further author
+% witness: synthetic
+% oracle:  pdflatex (TL 2025) 0 errors
+% engines: 0.8.0 and MAIN1826 Carl Cole an author, Bob Baker none
+% expect:  authors Ann Able | Bob Baker | Carl Cole, each with its own lines
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ X</contact> <contact class="ltx_author_line" name="Email: " role="email">ann@x.edu</contact> </creator>`
+% row:     has `<personname>Bob Baker</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Y</contact> <contact class="ltx_author_line" name="Email: " role="email">bob@y.edu</contact> </creator>`
+% row:     has `<personname>Carl Cole</personname> <contact class="ltx_author_line" name="Affiliation: " role="affiliation">Univ Z</contact> <contact class="ltx_author_line" name="Email: " role="email">carl@z.edu</contact> </creator>`
+\documentclass{article}
+\title{T}
+\author{\begin{tabular}[t]{c}Ann Able\\ Univ X\\ ann@x.edu\end{tabular}\quad
+\begin{tabular}[t]{c}Bob Baker\\ Univ Y\\ bob@y.edu\end{tabular}\\[1em]
+\textbf{Carl Cole}\\ Univ Z\\ carl@z.edu}
+\date{}
+\begin{document}
+\maketitle
+Text.
+\end{document}

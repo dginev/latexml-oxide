@@ -283,6 +283,8 @@ impl Resolver {
     };
     // the columns a team's name alone holds, an author the enumeration made ([`LISTED_GROUP`]: `\and R Core Team`)
     let mut team_columns: Vec<usize> = Vec::new();
+    // the columns of a line below boxes whose people hold a school of their own
+    let mut schooled: Vec<usize> = Vec::new();
     // (a lead-in line whose names are on the next line of its column, which their first creator prints before it — the
     // line offered to the next line, which gives it back as the row's affiliation unless it reads as names: `lead_in`)
     let mut pending_lead: Option<Lead> = None;
@@ -312,6 +314,12 @@ impl Resolver {
         let every: Vec<usize> = (block_creators_start..self.out.creators.len())
           .filter(|&c| self.column[c].is_some_and(|(_, column)| column >= first))
           .collect();
+        if every.iter().any(|&c| {
+          let own = &self.out.creators[c].affiliations;
+          own.iter().any(|a| is_institution(&a.text))
+        }) {
+          schooled.push(line.column);
+        }
         run_above.push((line.column, every.clone()));
         row_above.push((line.column, every));
         answered_rows.push(line.column);
@@ -517,6 +525,43 @@ impl Resolver {
           let address_line =
             prints_only_addresses(&text) && !line.events.iter().any(|e| e.glued_undef);
           let institution = |text: &str| is_institution(text);
+          let below = || {
+            lines[n + 1..]
+              .iter()
+              .filter(|below| below.column == line.column)
+              .map(|below| events_text(&below.events))
+          };
+          // (a line below boxes starts a further author where the boxes hold their own schools and it has one under it, or
+          // where an address under it spells it; else it is the line of all of them: "Google Brain", 2601.12493)
+          let further = line.shared.is_some()
+            && under_affiliation
+            && ((schooled.contains(&line.column)
+              && below().next().is_some_and(|t| institution(&t)))
+              || below().any(|t| spells(&text, &t)));
+          // (a blank line above the first line below boxes, or a box of places, is evidence of a further author only)
+          let at_boxes = below_boxes.is_some() || line.shared == Some(line.column);
+          let unparted;
+          let read_line = if line.after_blank && at_boxes && !further {
+            unparted = Line {
+              events: line.events.clone(),
+              after_blank: false,
+              ..*line
+            };
+            &unparted
+          } else {
+            line
+          };
+          // (an "and" opening a line below boxes goes on with their names)
+          let opens_with_a_word = line
+            .events
+            .iter()
+            .find(|e| {
+              !matches!(
+                e.kind,
+                EventKind::Layout | EventKind::Sep(SepKind::Gap { .. })
+              )
+            })
+            .is_some_and(|e| matches!(e.kind, EventKind::Sep(SepKind::Word(_))));
           let names_line = led_names[n]
             || !only_contacts
               && !address_line
@@ -524,9 +569,9 @@ impl Resolver {
               // (every line of a class whose `\\` parts names, `Policy::break_parts_names`: webofc's)
               || policy.break_parts_names
               || later_line_is_names(
-                line,
+                read_line,
                 continued,
-                under_affiliation && line.shared.is_none(),
+                under_affiliation && (line.shared.is_none() || further && !opens_with_a_word),
                 after_labelled_list,
                 policy.author_lines,
                 // (a line reading as no institution over the next line of its column reading as one, under a binding
@@ -535,10 +580,7 @@ impl Resolver {
                 // (math-ph9903017), "IIIT Delhi" (1910.07154) over an address line are no names)
                 policy.author_lines
                   && !institution(&events_text(&line.events))
-                  && lines[n + 1..]
-                    .iter()
-                    .find(|below| below.column == line.column)
-                    .is_some_and(|below| institution(&events_text(&below.events))),
+                  && below().next().is_some_and(|t| institution(&t)),
               ));
           // (a lead-in line under the names row prints the next names' `before`, theirs on the line or the next one (DG
           // 2026-12-18; Perl: the last name's affiliation, Base_Utility.pool.ltxml:719-726): 2106.10165, 1110.1237,
