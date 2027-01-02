@@ -2730,6 +2730,7 @@ impl Graphics {
     } else {
       let density = Self::raster_density_for_source(source, page);
       Self::convert_image(source, &stage, density, page, None)
+        != crate::graphics_cache::Rendered::Failed
     };
     let mut raw_dims = Self::read_image_dimensions(&stage).filter(|_| made)?;
     if let Some(size) =
@@ -2758,7 +2759,8 @@ impl Graphics {
     density: u32,
     page: Option<u32>,
     window: Option<Window>,
-  ) -> bool {
+  ) -> crate::graphics_cache::Rendered {
+    use crate::graphics_cache::Rendered;
     let alias = Self::reachable_source(source);
     let source = Self::file_arg(
       alias
@@ -2771,7 +2773,7 @@ impl Graphics {
     // them (`postscript_fonts`, OXIDIZED_DESIGN #587; gr-qc0001079, math0102124).
     let with_fonts = crate::postscript_fonts::with_downloaded_fonts(source, dest);
     // (the copy is removed when `with_fonts` drops, on every path)
-    Self::convert_image_from(
+    let made = Self::convert_image_from(
       with_fonts
         .as_ref()
         .and_then(|copy| copy.path().to_str())
@@ -2780,7 +2782,12 @@ impl Graphics {
       density,
       page,
       window,
-    )
+    );
+    if made && with_fonts.is_some_and(|copy| copy.lacks_font) {
+      Rendered::Partial
+    } else {
+      made.into()
+    }
   }
 
   /// [`Self::convert_image`] of the file `source` as it is, a drawn one at `density`.
@@ -3438,7 +3445,7 @@ impl Processor for Graphics {
                         svg_key,
                         || {
                           subproc_ref.fetch_add(1, Ordering::Relaxed);
-                          Self::convert_image_svg(source, &stage, *page)
+                          Self::convert_image_svg(source, &stage, *page).into()
                         },
                         || None,
                       );

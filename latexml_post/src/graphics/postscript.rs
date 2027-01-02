@@ -9,8 +9,8 @@ use latexml_core::util::image::{
 use super::{Graphics, ext_from_path, gs_program};
 
 /// Mixed into the cache key of a PostScript raster: changed whenever cached ones must not be served again (a figure
-/// that sets its own page was cached blank).
-const RASTER_METHOD: &str = "dvips-prologue-2026-12-22";
+/// that sets its own page was cached blank; the labels of a MetaPost figure in other letters, `postscript_fonts`).
+const RASTER_METHOD: &str = "dvips-prologue-metapost-fonts-2027-01-02";
 
 /// What dvips takes from an included file before it reads it, so that the file neither resets the matrix nor clears the
 /// page (special.pro `@setspecial`: the first four; `@SpecialDefaults`: the page sizes; astro-ph0503029 Fig 7,
@@ -182,6 +182,7 @@ pub(super) mod tests {
   use super::*;
   use crate::{
     document::{PostDocument, PostDocumentOptions},
+    graphics_cache::CachePolicy,
     processor::Processor,
     test_env::TempDir,
   };
@@ -256,6 +257,11 @@ pub(super) mod tests {
 
   /// `file` included with `options`, through the graphics pass: its image, and the node's XML.
   pub(in crate::graphics) fn included(dir: &Path, file: &str, options: &str) -> (PathBuf, String) {
+    included_by(CachePolicy::Bypass, dir, file, options)
+  }
+
+  /// [`included`], with the graphics cache or past it.
+  fn included_by(policy: CachePolicy, dir: &Path, file: &str, options: &str) -> (PathBuf, String) {
     let xml = format!(
       r#"<document xmlns="http://dlmf.nist.gov/LaTeXML"><graphics graphic="{file}" candidates="{}" options="{options}"/></document>"#,
       dir.join(file).display()
@@ -267,8 +273,7 @@ pub(super) mod tests {
     })
     .expect("parse");
     std::fs::create_dir_all(dir.join("out")).unwrap();
-    let mut graphics =
-      Graphics::new(None, true).with_cache_policy(crate::graphics_cache::CachePolicy::Bypass);
+    let mut graphics = Graphics::new(None, true).with_cache_policy(policy);
     let nodes = graphics.to_process(&doc);
     let out = graphics.process(doc, nodes).expect("graphics process")[0].to_xml_string();
     let image = out
@@ -293,6 +298,47 @@ pub(super) mod tests {
       Graphics::window_method("a.eps", &left),
       Graphics::raster_method("a.eps")
     );
+  }
+
+  /// A MetaPost figure drawn without a font that cannot be had (`ptmri`, a virtual one: 0905.3137) is drawn and warned of
+  /// in every conversion, through the graphics cache too; one drawn whole is kept.
+  #[test]
+  fn a_picture_that_lacks_a_font_is_warned_of_each_time() {
+    use latexml_core::util::{pathname::kpsewhich, test_skip::skip_this};
+    if !ghostscript_or_skip() {
+      return;
+    }
+    if kpsewhich(&["pdftex.map"]).is_none() || kpsewhich(&["cmmi10.pfb"]).is_none() {
+      skip_this("no pdftex.map or no cmmi10.pfb");
+      return;
+    }
+    crate::graphics_cache::tests::shared_cache_dir();
+    let tmp = TempDir::new("post_lacks_a_font");
+    for (file, warnings) in [("ptmri", [1, 1]), ("cmmi10", [0, 0])] {
+      // (the process's number: another run's entry is of another file)
+      let figure = format!(
+        "%!PS\n%%BoundingBox: 0 0 90 30\n%%Creator: MetaPost {}\n%%EndProlog\n%%Page: 1 1\n\
+         9 9 moveto\n(V) {file} 20 fshow\nshowpage\n",
+        std::process::id()
+      );
+      let name = format!("{file}.mps");
+      std::fs::write(tmp.join(&name), figure).unwrap();
+      let warned = [(); 2].map(|()| {
+        let before = latexml_core::common::error::snapshot_report_counts().warning;
+        included_by(CachePolicy::Shared, tmp.path(), &name, "");
+        latexml_core::common::error::snapshot_report_counts().warning - before
+      });
+      assert_eq!(warned, warnings, "{file}");
+      let source = tmp.join(&name).display().to_string();
+      let key = crate::graphics_cache::RenderKey {
+        page:    None,
+        density: Graphics::raster_density_for_source(&source, None),
+        ext:     "png",
+        method:  Graphics::raster_method(&source),
+      };
+      let kept = crate::graphics_cache::cached_output(CachePolicy::Shared, &source, None, key);
+      assert_eq!(kept.is_some(), file == "cmmi10", "{file}");
+    }
   }
 
   /// The box 50 150 150 200 of each file is blue on its left and green on its right, on a red page, as latex and dvips

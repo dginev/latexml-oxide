@@ -351,14 +351,20 @@ fn download_prolog<'a>(
 /// and registered with `watchdog::remove_on_exit` so timeouts, OOM exits, aborting panics, and
 /// interrupt signals remove it as well.
 pub(crate) struct FontCopy {
-  path:     PathBuf,
-  _on_exit: latexml_core::watchdog::RemoveOnExit,
+  path:                  PathBuf,
+  /// Whether a font cannot be had, so that text is left out of the picture.
+  pub(crate) lacks_font: bool,
+  _on_exit:              latexml_core::watchdog::RemoveOnExit,
 }
 
 impl FontCopy {
   fn create(path: PathBuf, bytes: &[u8]) -> Option<Self> {
     let on_exit = latexml_core::watchdog::remove_on_exit(&path);
-    let copy = FontCopy { path, _on_exit: on_exit };
+    let copy = FontCopy {
+      path,
+      lacks_font: false,
+      _on_exit: on_exit,
+    };
     std::fs::write(&copy.path, bytes).ok()?;
     Some(copy)
   }
@@ -413,7 +419,9 @@ pub(crate) fn with_downloaded_fonts(source: &str, dest: &str) -> Option<FontCopy
   out.extend_from_slice(&bytes[..insert_at]);
   out.extend_from_slice(prolog.as_bytes());
   out.extend_from_slice(&bytes[insert_at..]);
-  FontCopy::create(copy, &out)
+  let mut copy = FontCopy::create(copy, &out)?;
+  copy.lacks_font = !missing.is_empty();
+  Some(copy)
 }
 
 #[cfg(test)]
