@@ -1,0 +1,13 @@
+% Under pgf's fpu the empty item of `min(x,)` is read as a number, TeX's Error, and ours.
+% witness: synthetic (HOSTILE_SINGLES1516)
+% oracle:  pdflatex 2 `!` ("Could not parse input '' as a floating point number"), the values printed
+% engines: rust MAIN1827 the same
+% status:  CONTROL (2 errors expected)
+% row:     errors 2
+% row:     warnings 0
+\documentclass{article}
+\usepackage{pgf}\usepgflibrary{fpu}
+\newcommand\T[1]{\pgfmathparse{#1}\pgfmathresult; }
+\begin{document}
+\pgfkeys{/pgf/fpu=true,/pgf/fpu/output format=fixed}\T{min(2+1,)}\T{max(-5,)}\T{max(1,7,3)}\pgfkeys{/pgf/fpu=false}
+\end{document}
