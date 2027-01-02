@@ -1,0 +1,22 @@
+% mechanism: hyperref's commands provided on first use were read under the category codes of the group of that use, so that
+%   their code came apart where the space, `{` or `\` was another character, and redefined the paper's `\ `.
+% preload: ar5iv.sty
+% witness: constructed (a first use inside fancyvrb's `{Verbatim}`)
+% oracle:  pdflatex with hyperref loaded 0 `!`: "int a, section 1 c", "Smith et al. said it, e.g. here, a b. Fig. 1, Qz, section 1, One"
+% engines: rust MAIN1836 1 error, SINGLES14r0 67 errors
+% expect:  0 errors; the provided commands work in the listing and after it, and `\ ` is a space
+% status:  RED (MAIN1836) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `Smith et al. said it, e.g. here, a b. Fig. 1, Qz, `
+% row:     count 2 `show="autoref"`
+% row:     count 1 `show="title"`
+\documentclass{article}
+\usepackage{fancyvrb}
+\begin{document}
+\section{One}\label{s}
+\begin{Verbatim}[commandchars=+\[\]]
+int a, +autoref[s] c
+\end{Verbatim}
+Smith et al.\ said it, e.g.\ here, a~b. Fig.\ 1, \newcommand{\q}[1]{Q#1}\q{z}, \autoref{s}, \nameref{s}
+\end{document}

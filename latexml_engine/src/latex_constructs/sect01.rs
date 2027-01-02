@@ -1086,7 +1086,8 @@ pub(crate) fn load() -> Result<()> {
   def_macro_noop("\\@nolnerr")?;
   DefMacro!(
     "\\@centercr",
-    r"\ifhmode\unskip\else\@nolnerr\fi\par\@ifstar{\nobreak\@xcentercr}\@xcentercr"
+    r"\ifhmode\unskip\else\@nolnerr\fi\par\@ifstar{\nobreak\@xcentercr}\@xcentercr",
+    protected => true // latex.ltx:15402
   );
   DefMacro!(
     "\\@xcentercr",

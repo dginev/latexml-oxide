@@ -1,0 +1,20 @@
+% mechanism: a natbib citation that prints only the clean parts of a label (`\citeyear`, `\citenum`, `\citet*` beside clean
+%          full authors) counts as printing all of it; a citation after the list finds the label read as data already
+% witness: synthetic (rows NATCUTPRINTED, NATFULLSTAR); no paper in the corpus
+% oracle:  pdflatex (TL 2025, 3 runs): 2 `!`, both of the last line's `\citet{la}`
+% engines: rust (BIBCUT2) = 12 errors, 4 each for cy, nu and st, and 2 warnings for la
+% expect:  an error for la only
+% status:  RED (rows NATCUTPRINTED, NATFULLSTAR)
+% preload: ar5iv.sty
+\documentclass{article}
+\usepackage{natbib}
+\begin{document}
+\citeyear{cy}; \citenum{nu}; \citet*{st}.
+\begin{thebibliography}{99}
+\bibitem[Luki{\'}c cy(2001)]{cy} T cy.
+\bibitem[Luki{\'}c nu(2001)]{nu} T nu.
+\bibitem[Luki{\'}c st(2001){Full}]{st} T st.
+\bibitem[Luki{\'}c la(2001)]{la} T la.
+\end{thebibliography}
+\citet{la}
+\end{document}

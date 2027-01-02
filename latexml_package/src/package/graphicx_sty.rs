@@ -139,10 +139,11 @@ LoadDefinitions!({
   // `\@includegraphics`, otherwise use the graphicx keyval-style
   // `\@includegraphicx`. `scope => 'global'` ensures the override
   // survives when `\usepackage{graphicx}` runs inside a group.
+  // `\protected` as in graphics.sty:119, which graphicx.sty keeps.
   DefMacro!(
     "\\includegraphics OptionalMatch:* []",
     "\\@ifnextchar[{\\@includegraphics#1[#2]}{\\lx@Gin@include#1[#2]}",
-    scope => Some(Scope::Global)
+    protected => true, scope => Some(Scope::Global)
   );
   // graphicx.sty:198-203 `\def\Gin@i{… \@ifnextchar[\Gin@ii{\Gin@ii[]}}`: the body of `\includegraphics`, its
   // `[keys]{file}`, which adjustbox's `\adjustimage`/`\adjincludegraphics` call directly (adjustbox.sty:275-280,

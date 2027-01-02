@@ -1,0 +1,58 @@
+% A paragraph end in the argument of expl3's text functions: they expand a command that is expandable and not `\protected` and read
+%   the result again (expl3-code.tex:35880-35899, :36355); `\noexpand` called our `\par` a macro and `\meaning` a primitive, so they never ended.
+% witness: synthetic (EXPLPARLOOP; since pull request 1711); no paper seen
+% oracle:  pdflatex 0 `!`; `\text_purify:n` drops the paragraph end ("cd"), an `\hbox` sets "rs"
+% engines: rust MAIN1836 no page at the time limit; 0.8.0 and Perl end
+% expect:  0 errors, the paragraphs of the rows
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `>A: a</p> </para> <para xml:id="p2"> <p>b;</p>`
+% row:     has `>B: cd;</p>`
+% row:     has `>C: E</p> </para> <para xml:id="p5"> <p>F;</p>`
+% row:     has `>D: g</p> </para> <para xml:id="p7"> <p>h;</p>`
+% row:     has `>E: I J</p> </para> <para xml:id="p9"> <p>k L;</p>`
+% row:     has `>F:</p> </para> <para xml:id="p11"> <p>;</p>`
+% row:     has `>G:</p> </para> <para xml:id="p13"> <p>m;</p>`
+% row:     has `>H: n</p> </para> <para xml:id="p15"> <p>;</p>`
+% row:     has `>I: o</p> </para> <para xml:id="p17"> <p>p</p> </para> <para xml:id="p18"> <p>q;</p>`
+% row:     has `>J: rs;</p>`
+% row:     has `>K: t</p> </para> <para xml:id="p21"> <p>u</p>`
+% row:     has `<p>L: v</p> <p>w</p>`
+\documentclass{article}
+\ExplSyntaxOn
+\cs_new_eq:NN \Expand \text_expand:n
+\cs_new_eq:NN \Purify \text_purify:n
+\cs_new_eq:NN \Upper \text_uppercase:n
+\cs_new_eq:NN \Lower \text_lowercase:n
+\cs_new_eq:NN \Title \text_titlecase_all:n
+\cs_new_eq:NN \primpar \tex_par:D
+\ExplSyntaxOff
+\makeatletter
+\begin{document}
+A: \Expand{a\par b};
+
+B: \Purify{c\par d};
+
+C: \Upper{e\par f};
+
+D: \Lower{G\endgraf H};
+
+E: \Title{i j\@@par k l};
+
+F: \Expand{\par};
+
+G: \Expand{\par m};
+
+H: \Expand{n\par\par};
+
+I: \Expand{{o\par p}\primpar q};
+
+J: \hbox{\Expand{r\par s}};
+
+K: \Expand{t
+
+u}
+
+\begin{tabular}{p{3cm}l}L: \Expand{v\par w} & x\end{tabular}
+\end{document}

@@ -1,6 +1,6 @@
 use latexml_engine::{
   biber::calls::{Call, calls, settings, without_comments},
-  bibtex::{BibEntry, register_entry, resolve_entry_type},
+  bibtex::{BibEntry, current_bib_key, register_entry, resolve_entry_type},
 };
 use latexml_package::{package::natbib_sty::DATE_PLACE_KEPT, prelude::*};
 
@@ -3246,14 +3246,70 @@ LoadDefinitions!({
     Ok(Tokens::default())
   }, locked => true);
   def_macro_noop("\\bibinitdelim")?;
-  // biblatex.def L219 defines `\bibsetup` as a no-arg user-overridable
-  // hook for low-level bibliography layout (interlinepenalty,
-  // raggedbottom, frenchspacing, etc.). Layout-only for HTML/XML.
-  // Stub as no-op so its call site in `\blx@bibinit` doesn't fire
-  // Error:undefined; downstream `\biburlsetup` also no-op.
-  // Witness 2310.07484.
-  def_macro_noop("\\bibsetup")?;
-  def_macro_noop("\\biburlsetup")?;
+  // biblatex.def:219-225, :262-339: biblatex's own text, which a class or paper patches, appends to or runs (2605.08378's
+  // class calls `\stop` when its `\xpatchcmd\bibsetup` fails; 2310.07484 runs it). Layout only: our list runs none of them.
+  RawTeX!(
+    r###"\def\bibsetup{%
+  \interlinepenalty=5000\relax
+  \widowpenalty=10000\relax
+  \clubpenalty=10000\relax
+  \raggedbottom
+  \frenchspacing
+  \biburlsetup}
+\def\citesetup{%
+  \biburlsetup}
+\setcounter{biburlbigbreakpenalty}{100}
+\setcounter{biburlbreakpenalty}{200}
+\newmuskip\biburlbigskip
+\newmuskip\biburlnumskip
+\newmuskip\biburlucskip
+\newmuskip\biburllcskip
+\biburlbigskip=0mu plus 3mu\relax
+\biburlnumskip=0mu\relax
+\biburlucskip=0mu\relax
+\biburllcskip=0mu\relax
+\def\biburlsetup{%
+  \Urlmuskip\biburlbigskip
+  \mathchardef\UrlBigBreakPenalty=\value{biburlbigbreakpenalty}\relax
+  \mathchardef\UrlBreakPenalty=\value{biburlbreakpenalty}\relax
+  \def\UrlBigBreaks{\do\:\do\-}%
+  \def\UrlBreaks{%
+    \do\.\do\@\do\/\do\\\do\!\do\_\do\|\do\;\do\>\do\]\do\)\do\}%
+    \do\,\do\?\do\'\do\+\do\=\do\#\do\$\do\&\do\*\do\^\do\"}%
+  \ifnumgreater{\value{biburlnumpenalty}}{0}
+    {\def\do##1{%
+       \appto\UrlSpecials{%
+         \do##1{%
+           \mathchar`##1
+           \mskip\biburlnumskip
+           \penalty\value{biburlnumpenalty}}}}%
+     \do\1\do\2\do\3\do\4\do\5\do\6\do\7\do\8\do\9\do\0}
+    {}%
+  \ifnumgreater{\value{biburlucpenalty}}{0}
+    {\def\do##1{%
+       \appto\UrlSpecials{%
+         \do##1{%
+           \mathchar`##1
+           \mskip\biburlucskip
+           \penalty\value{biburlucpenalty}}}}%
+     \do\A\do\B\do\C\do\D\do\E\do\F\do\G\do\H\do\I\do\J
+     \do\K\do\L\do\M\do\N\do\O\do\P\do\Q\do\R\do\S\do\T
+     \do\U\do\V\do\W\do\X\do\Y\do\Z}
+    {}%
+  \ifnumgreater{\value{biburllcpenalty}}{0}
+    {\def\do##1{%
+       \appto\UrlSpecials{%
+         \do##1{%
+           \mathchar`##1
+           \mskip\biburllcskip
+           \penalty\value{biburllcpenalty}}}}%
+     \do\a\do\b\do\c\do\d\do\e\do\f\do\g\do\h\do\i\do\j
+     \do\k\do\l\do\m\do\n\do\o\do\p\do\q\do\r\do\s\do\t
+     \do\u\do\v\do\w\do\x\do\y\do\z}
+    {}%
+  \let\do=\noexpand}
+\def\bibfont{\normalfont\normalsize}"###
+  );
   // Note: \bibinithyphendelim re-defined here as just "-" per Perl L352
   // (overrides the L94 definition; Perl runs them in order).
   DefMacro!("\\bibinithyphendelim", "-");
@@ -4948,6 +5004,17 @@ LoadDefinitions!({
   // does amsrefs' `\bib` entries (amsrefs_sty.rs). The reader's per-thread
   // state starts empty in every document.
   LoadPool!("BibTeX");
+  // biblatex's article driver prints no publisher (standard.bbx:28-64), nor does make_bibliography's "article": data, also
+  // in a biber `.bbl` (2110.11771, 2510.14502). A `.bib`'s field is data already, its cuts counted by `digest_bib_field`.
+  DefMacro!("\\bib@field@article@publisher{}", sub[(value)] {
+    let field = Tokens!(T_CS!("\\bib@field@default@publisher"), T_BEGIN!(), value, T_END!());
+    Ok(if lookup_value(BIB_FIELD_DATA).is_some() { field } else {
+      Tokens!(T_CS!("\\lx@bib@data"), T_BEGIN!(), field, T_END!())
+    })
+  });
+  DefPrimitive!("\\lx@bib@data{}", sub[(data)] {
+    Ok(vec![digest_bib_field_data(&current_bib_key().unwrap_or_default(), data)?])
+  });
   // The labels biblatex gives an entry, read by both of its routes (a `.bbl`'s entries, a `.bib` read without one):
   // biber's alphabetic label and the entry's `shorthand`, which MakeBibliography prints as the entry's refnum in a
   // biblatex bibliography (`given_label`; biblatex.sty:8920 `\let\abx@field@labelnumber\abx@field@shorthand`). They

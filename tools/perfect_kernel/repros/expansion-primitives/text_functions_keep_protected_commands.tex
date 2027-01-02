@@ -1,0 +1,54 @@
+% `\includegraphics` and `\@centercr` are `\protected` (graphics.sty:119, latex.ltx:15402) and `\hyperref` is robust (hyperref.sty:4812): an
+%   `\edef` keeps them and expl3's text functions step over them. Ours were plain macros that peek, which `\text_expand:n` read for ever.
+%   algorithmic's `\\` is `\@centercr` (algorithmic.sty:178), ours a copy of its own.
+% witness: synthetic (EXPLPARLOOP); no paper seen
+% oracle:  pdflatex 0 `!`, the text of the rows
+% engines: rust MAIN1836 no page at the time limit; M1 alone `\@includegraphicx [width=1cm]…`
+% expect:  0 errors
+% status:  RED (MAIN1836) -> GREEN (EXPLPARLOOP)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 3 `<graphics `
+% row:     has `>A: a<graphics `
+% row:     has `>C: a<ref labelref="LABEL:s">link</ref>b;</p>`
+% row:     has `>D: <ref href="http://ex.org#c.n">url</ref>;</p>`
+% row:     has `>E: r</p>`
+% row:     has `<p>s</p>`
+% row:     has `<p>t</p>`
+% row:     has `<p>F: p<break/>q</p>`
+% row:     has `g<break/>h`
+% row:     has `M1: <text font="typewriter">macro:-&gt;\includegraphics [width=1cm]{example-image}</text>;`
+% row:     has `M3: <text font="typewriter">macro:-&gt;u\@centercr v</text>;`
+% row:     has `, <ref labelref="LABEL:s">p</ref>, u</p>`
+\documentclass{article}
+\usepackage{graphicx,hyperref,algorithmic}
+\ExplSyntaxOn
+\cs_new_eq:NN \Expand \text_expand:n
+\ExplSyntaxOff
+\begin{document}
+\section{S}\label{s}
+\makeatletter
+A: \Expand{a\includegraphics[width=1cm]{example-image}b};
+
+B: \Expand{\includegraphics*{example-image}};
+
+C: \Expand{a\hyperref[s]{link}b};
+
+D: \Expand{\hyperref{http://ex.org}{c}{n}{url}};
+
+{\let\\\@centercr E: \Expand{r\\s\\[2pt]t}\par}
+{\centering F: \Expand{p\\q}\par}
+\begin{algorithmic}
+\STATE \Expand{g\\h}
+\end{algorithmic}
+\def\w{1cm}\edef\e{\includegraphics[width=\w]{example-image}}\def\w{9cm}
+\protected@edef\p{\hyperref[s]{p}}
+\edef\c{u\@centercr v}
+M1: \texttt{\meaning\e};
+
+M2: \texttt{\meaning\p};
+
+M3: \texttt{\meaning\c};
+
+N: \e, \p, \c.
+\end{document}

@@ -210,7 +210,7 @@ const REASONS: &[(&str, usize, &str)] = &[
   ),
   (
     "latex_constructs/sect13.rs AddToNoCaseChangeList MakeTitlecase NoCaseChange in@@",
-    17,
+    20,
     "defined there",
   ),
   (
@@ -242,6 +242,11 @@ const REASONS: &[(&str, usize, &str)] = &[
   ),
   ("hyperref_sty.rs @currentHref", 4, "hyperref's own"),
   ("nameref_sty.rs @currentlabelname", 2, "nameref's own"),
+  (
+    "ar5iv_sty.rs @currentlabelname",
+    1,
+    "nameref's: `\\NR@gettitle` defines it",
+  ),
   (
     "svmult_cls.rs @currentHref",
     1,

@@ -1,0 +1,23 @@
+% mechanism: arxbj.cls:2382 `\inits` prints nothing (an author's initials for the index), and :2484-2491 `\smonth`, `\syear` print
+%   the date; the binding printed the initials in the name and set registers from the dates.
+% witness: 1106.0617 ("David A.D. A. Rolls"), 1203.1188 ("F.J.Francisco J. Delgado-Vences")
+% oracle:  arxbj.cls read at the lines above (not in TeX Live): "David A. Rolls", "September 2008", "3 February 2010"
+% expect:  0 errors; the name without its initials, the date in words
+% status:  RED (MAIN1830) -> GREEN (SINGLES14)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<personname>David A. Rolls</personname>`
+% row:     has `<date name="Received " role="received">September 2008</date>`
+% row:     has `<date name="Revised " role="revised">3 February 2010</date>`
+\documentclass{arxbj}
+\begin{document}
+\begin{frontmatter}
+\title{T}
+\author{\fnms{David A.}\inits{D. A.}
+\snm{Rolls}}
+\received{\smonth{9} \syear{2008}}
+\revised{\sday{3} \smonth{2} \syear{2010}}
+\begin{abstract}W.\end{abstract}
+\end{frontmatter}
+B.
+\end{document}
