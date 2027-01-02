@@ -5,7 +5,12 @@ use std::cell::{Cell, RefCell};
 
 use latexml_core::definition::origin::{DefinitionOrigin, with_origin};
 use latexml_package::{
-  engine::{base_utilities::rehearsal_footnote_value, latex_constructs::title_note_number},
+  engine::{
+    base_utilities::rehearsal_footnote_value,
+    latex_constructs::{
+      BIBCITE_LABEL_END, BIBCITE_LABEL_END_BIBCITE, BIBITEM_LABEL_UNTYPESET, title_note_number,
+    },
+  },
   prelude::*,
   shipped_class::{FNSYMBOL_TITLE_MARKS, input_shipped_package_title_marks},
 };
@@ -40,8 +45,25 @@ LoadDefinitions!({
     Ok(())
   })?;
   // (after the stubs: a copy's own `\equalcontrib` replaces them, revMTREDUCE S3)
-  input_shipped_package_title_marks(FNSYMBOL_TITLE_MARKS)?;
+  let shipped = input_shipped_package_title_marks(FNSYMBOL_TITLE_MARKS)?;
+  if shipped && !is_defined("\\NAT@parse") {
+    cite_as_the_copy()?;
+  }
 });
+
+/// The copies before 2021 (aaai, aaai17 to aaai20) have their own citations, the later ones natbib's. Theirs never
+/// typeset a `\bibitem`'s label in the list (aaai18.sty:210-212), and a `\cite` goes on after it with a `\let` (:201-208),
+/// which a `\citeauthoryear` of one argument takes for its year (1905.05987).
+fn cite_as_the_copy() -> Result<()> {
+  assign_value(BIBITEM_LABEL_UNTYPESET, true, Some(Scope::Global));
+  // (hyperref, loaded before the copy, ends the label itself, `\Hy@xspace@end`; loaded after, it sets its own)
+  if lookup_tokens(BIBCITE_LABEL_END).is_none() {
+    RawTeX!(r"\def\bibcite#1#2{\@gobble{aaai's bibcite}}");
+    let_i(&T_CS!(BIBCITE_LABEL_END_BIBCITE), &T_CS!("\\bibcite"), None);
+    assign_value(BIBCITE_LABEL_END, Tokens!(T_RELAX!()), Some(Scope::Global));
+  }
+  Ok(())
+}
 
 thread_local! {
   /// AAAI's notes made once (`\equalcontrib`, `\corresponding`): each kind's first use, by its position in the author

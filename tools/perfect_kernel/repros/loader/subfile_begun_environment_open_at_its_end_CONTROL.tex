@@ -1,0 +1,15 @@
+% `\begin{itemize}` left open in a sub-file is no command form: TeX stops ("Emergency stop"), our Error stays (row SUBFILEENVDOC).
+% witness: synthetic
+% folder:  subfile_bare_environment
+% oracle:  pdflatex 2 `!`, no output
+% engines: rust MAIN1827 the same 1 error and 1 warning
+% status:  CONTROL (1 error expected)
+% row:     errors 1
+% row:     warnings 1
+\documentclass{article}
+\usepackage{subfiles}
+\begin{document}
+Start.
+\subfile{subfile_bare_environment/begun_list}
+After.
+\end{document}

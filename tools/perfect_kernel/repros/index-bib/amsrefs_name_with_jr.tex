@@ -1,0 +1,45 @@
+% witness: 1908.07672, 0705.0140, 1112.3058, 1403.5191 (`author={Lawson, H. Blaine, Jr.}`; 238 of 2,950 amsrefs papers)
+% oracle:  pdflatex 0 errors: "H. Blaine Lawson Jr.", "Ann B. Roe III (ed.)", "translated by C. D. Poe Sr.": amsrefs reads
+%          `Surname, Given, Jr.` (amsrefs.sty:1939-1956), where BibTeX has `Surname, Jr., Given`
+% engines: rust MAIN1826, 0.8.0 and Perl = 0 errors, the given name "Jr." and the lineage "H. Blaine": "Jr. Lawson"
+%          (KNOWN_PERL_ERRORS #1787)
+% expect:  0 errors, 0 warnings; given name and lineage each in its place; BibTeX's own order, which pdflatex prints as
+%          "Jr. York James W.", and a name without a third part read as before; a fourth part is dropped, as in the PDF
+%          ("John Smith Jr."), where the given name was lost (1504.03674)
+% status:  RED -> GREEN (CASCADE2)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     has `<surname>Lawson</surname> <givenname>H. Blaine</givenname> <lineage>Jr.</lineage>`
+% row:     has `<surname>Roe</surname> <givenname>Ann B.</givenname> <lineage>III</lineage>`
+% row:     has `<surname>Poe</surname> <givenname>C. D.</givenname> <lineage>Sr.</lineage>`
+% row:     has `<surname>York</surname> <givenname>James W.</givenname> <lineage>Jr.</lineage>`
+% row:     has `<surname>Doe</surname> <givenname>John</givenname> </bib-name>`
+% row:     has `author = {Lawson, Jr., H. Blaine}`
+% row:     has `<surname>Smith</surname> <givenname>John</givenname> <lineage>Jr.</lineage>`
+\documentclass{article}
+\usepackage{amsrefs}
+\begin{document}
+Before \cite{a}, \cite{b}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{a}{book}{
+  author={Lawson, H. Blaine, Jr.},
+  title={Title a},
+  editor={Roe, Ann B., III},
+  translator={Poe, C. D., {Sr.},},
+  publisher={Pub},
+  date={2017},
+}
+\bib{b}{article}{
+  author={York, Jr., James W.},
+  author={Doe, John},
+  author={Smith, John, Jr., MD},
+  title={Title b},
+  journal={Jour},
+  date={2018},
+}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}
