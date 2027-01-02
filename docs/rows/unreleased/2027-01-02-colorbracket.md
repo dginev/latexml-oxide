@@ -10,6 +10,8 @@ v0.8.2:
   - ADJBGCOLUMNCOLOR — [binding] adjustbox `bgcolor` around a tabular with `>{\color{red}}c` prints `[rgb]1,0,0r`; no paper; 1
   - ADJBGTIKZ — [binding] a tikz node in an adjustbox with a `bgcolor` loses its text, a picture of 1×1 px; no paper known; 1
   - ADJBGFOOTNOTE — [binding] a `\footnote` in an adjustbox with a `bgcolor` is lost, mark and text (TeX: the mark); no paper; 1
+  - ADJFRAMEPARA — [binding] adjustbox `cframe=blue 1pt` with `minipage=` or around a `tabular` has a frame without its colour; no
+    paper; 1
 
 ## Closes
 
