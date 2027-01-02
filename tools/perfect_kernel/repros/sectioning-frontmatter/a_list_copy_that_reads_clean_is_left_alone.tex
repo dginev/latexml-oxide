@@ -1,0 +1,46 @@
+% mechanism: TeX writes the list copy of a heading or a caption and reads none of it there (latex.ltx:17351-17362); a copy
+%   that digests without an Error needs no stand-ins after its last command, only the end of the heading itself
+% witness: 2606.27172 (`\def"#1"`, 14 errors, the last word of ten contents lines lost), 2605.26527, 2606.03703 (calc and
+%   `\hspace*{\fill}` in a float), 2207.03136 (`\protect\bigskip` ends a heading: no `<toctitle>` that repeats the title)
+% oracle:  pdflatex 0 `!`; prints "The [PCA]", "Ends here", "Sub [PCA]"
+% engines: 0.8.0 0 errors; rust MAIN1815 = 15 errors, `<toctitle>`s and list entries without the quoted word
+% status:  RED (MAIN1815) -> GREEN (LISTCOPYCLEAN)
+% requires: calc.sty subcaption.sty longtable.sty listings.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<toctitle>`
+% row:     has `<toctitle><tag close=" ">I</tag>Whole [PCA]</toctitle>`
+% row:     has `<title><tag close=" ">1</tag>The [PCA]</title> <para `
+% row:     has `<title><tag close=" ">3</tag>Close</title> <para `
+% row:     has `<title><tag close=" ">4</tag>Big</title> <para `
+% row:     has `<toccaption><tag close=" ">1</tag>Ends here </toccaption>`
+% row:     has `<toccaption><tag close=" ">2</tag>Note </toccaption>`
+% row:     has `<toccaption><tag close=" ">3</tag>Short (a)</toccaption>`
+% row:     has `<toccaption><tag close=" ">a</tag>Sub [PCA]</toccaption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Long [PCA]</toccaption>`
+% row:     has `<toccaption><tag close=" ">1</tag>Code </toccaption>`
+% row:     has `<toccaption><tag close=" ">5</tag>Box </toccaption>`
+\documentclass{article}
+\usepackage{calc,subcaption,longtable,listings}
+\makeatletter\DeclareRobustCommand{\gap}{\@ifstar\gapa\gapb}\makeatother
+\newcommand{\gapa}[1]{\hspace*{#1}}\newcommand{\gapb}[1]{\hspace{#1}}
+\newlength{\mylen}\setlength{\mylen}{1cm}
+\catcode`\"=\active \def"#1"{[#1]}
+\def\pq#1\pq{(#1)}
+\begin{document}
+\part{Whole "PCA"}
+\section{The "PCA"} A.
+\section{Star \gap*{\mylen}} B.
+\section{Close\vspace{-3pt}} C.
+\section{Big\protect\bigskip} D.
+\section{Group {\vspace{-3pt}}} E.
+\begin{figure}x\caption{Ends here \hspace*{\fill}}\end{figure}
+\begin{figure}x\caption{Note\protect\footnote{n} \hspace*{\fill}}\end{figure}
+\begin{figure}x\caption[Short \pq a\pq]{Long}\end{figure}
+\begin{figure}\begin{subfigure}{3cm}x\caption{Sub "PCA"}\end{subfigure}\caption{Main}\end{figure}
+\begin{longtable}{l}\caption{Long "PCA"}\\ a\end{longtable}
+\begin{lstlisting}[caption={Code \hspace*{\fill}}]
+x
+\end{lstlisting}
+\begin{minipage}{3cm}x\captionof{figure}{Box \hspace{\mylen}}\end{minipage}
+\end{document}
