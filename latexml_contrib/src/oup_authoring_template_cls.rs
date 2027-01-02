@@ -100,8 +100,14 @@ LoadDefinitions!({
   // 2611.28383's copy :1229 `\newcommand\keywords[2][Keywords]`: each call prints its list under its heading (TL 2025's
   // :1091 `\def\keywords#1`, under "Key words:"); OmniBus's took the `[` for a bare {keywords} environment (a Fatal).
   // The class's own default written out, `[Keywords]`, is the bare form.
-  // (:1098-1106 "Key words:", and "KEYWORDS:" under `traditional`)
-  let heading = if class_option_given("traditional")? {
+  // (:1098-1106 "Key words:", and "KEYWORDS:" under `traditional`; 2611.28383's copy prints its "Keywords")
+  let shipped = shipped_class_text("oup-authoring-template")?;
+  let heading = if shipped
+    .as_deref()
+    .is_some_and(|text| class_code_contains(text, r"\newcommand\keywords[2][Keywords]"))
+  {
+    "Keywords:"
+  } else if class_option_given("traditional")? {
     "KEYWORDS:"
   } else {
     "Key words:"
@@ -124,7 +130,6 @@ LoadDefinitions!({
   // sampled copies) or "Significance statement" (2312.04714's :1107, 7 copies; 18 papers: 2306.17210); the newer
   // copies take the heading as a first argument, `\boxedtext{heading}{text}` (2604.25257's :1271-1272, 44 of the 65
   // sampled copies). The heading leads the note's text, bold, as the box prints it.
-  let shipped = shipped_class_text("oup-authoring-template")?;
   let has = |needle: &str| {
     shipped
       .as_deref()
