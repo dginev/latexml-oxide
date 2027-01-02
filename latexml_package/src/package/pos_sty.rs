@@ -15,7 +15,7 @@
 use crate::{
   package::{jheppub_sty::jhep_contact_markup, pos_cls::pos_title_page_fields},
   prelude::*,
-  shipped_class::{class_code, class_code_argument, shipped_file_text},
+  shipped_class::{class_code, class_code_argument, raw_tex_quoting_file, shipped_file_text},
 };
 
 /// The text of the speaker's footnote in the paper's copy: the argument of the `\footnotetext` that `\printAuthors`
@@ -67,7 +67,7 @@ LoadDefinitions!({
   DefMacro!("\\notes{}", "\\lx@add@pubnote[role=note,name={}]{#1}");
   // :356 `\renewcommand{\abstract}[1]{\gdef\@abstract{#1}}`: the abstract is one argument, as jheppub.sty's.
   AssignValue!("\\abstract:redefined@nargs" => Stored::Number(Number::new(1)), Some(Scope::Global));
-  RawTeX!(&s!("\\def\\lx@pos@speaker{{{}}}", speaker_text()));
+  raw_tex_quoting_file(&s!("\\def\\lx@pos@speaker{{{}}}", speaker_text()), "pos", "sty")?;
   if shipped_file_text("pos", "sty").is_some() {
     InputDefinitions!("pos", noltxml => true, extension => Some(Cow::Borrowed("sty")));
   } else {
