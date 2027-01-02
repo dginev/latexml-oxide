@@ -1,7 +1,18 @@
 ## Rows
 
+v0.8.2:
+
+  - FOOTMARKOPENHEADING — [digestion] a mark whose brackets open a conditional, in a heading or a caption: the copies for the
+    contents drop the brackets with their `\iftrue`, so `\section{S\protect\footnotemark[\iftrue 2]x\else y\fi}` prints "Sxy"
+    there and gives 2 Errors; `\caption` the same on every build. pdflatex has none. No paper known; 1
+  - IOPFOOTCALC — [binding] iopart with calc: an expression that does not begin with a counter, `\footnote[2*\value{o}]`,
+    `[5-\value{o}]` or `[2-1]`, is printed as the mark and the count is not set (every build); pdflatex sets calc's result.
+    No paper known; 1
+
 LONG_TAIL:
 
+  - FOOTMARKOUTERFI — [digestion] a `\fi` inside a mark's brackets that closes a conditional opened before them closes it twice:
+    `\iftrue\iftrue\footnotemark[2\fi]x\else y\fi` prints "xy", pdflatex "x" (every build). No paper known; 1
   - FOOTMARKREGTAIL — [digestion] a mark that begins with a counter and goes on, `\footnotemark[\value{other}-1]`, is no
     number here, and digested as given it prints nothing, without a message; pdflatex prints "-1" and the mark 3. In
     `article` 13 of 99 shapes tried lose their mark so, the same on 0.8.0. Cure: where the first unexpandable token is a
