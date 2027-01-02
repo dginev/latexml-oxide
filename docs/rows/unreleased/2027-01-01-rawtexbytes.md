@@ -25,6 +25,6 @@ v0.8.2:
 ## Closes
 
 - RAWTEXBYTES — guards `unicode-catcodes/our_code_keeps_its_characters_*`, `package-bindings/ecrc_copyright_sign_after_koi8r`,
-  `perfect_kernel_batchrawtexbytes`; OD 1649.
+  `perfect_kernel_batchrawtexbytes`; OD 1649, OD 1653.
 - NUMPRINTCDOT — guard `package-bindings/numprint_default_product_sign`; the sign in a formula
   `package-bindings/numprint_product_sign_in_a_formula`.
