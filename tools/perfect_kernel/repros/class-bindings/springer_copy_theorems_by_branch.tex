@@ -1,0 +1,41 @@
+% witness: 1907.00888, 1912.06053, 2002.09381, 2002.10370, 2010.04721, 2302.02384, 2604.14652, 2605.10553 (svmult.cls
+%          :2472-2477 has `\newtheorem{proof}{Proof}` by ntheorem, in the style without a number)
+% shape:   an edited svmult.cls: ntheorem's `{proof}`, a theorem declared in both branches of an `\if`, two in a macro's body
+%          (one of a name the paper declares itself), and a theorem on another's counter where the class has no
+%          `\spnewtheorem` of ours yet
+% oracle:  pdflatex 0 !: Theorem 1 Lemma 2 Remark 1 Mine 1 Proof (ours "Proof.", before and after)
+% engines: rust=0 E (MAIN1814), but `{lemma}` is a list item
+% expect:  0 errors; `{proof}` has no number
+% status:  RED (MAIN1814) -> GREEN (BINDGAPS4B)
+% requires: ntheorem.sty
+% row:     errors 0
+% row:     page `Theorem 1 a Lemma 2 b Remark 1 c Mine 1 k Proof. d`
+% row:     has `inlist="thm theorem:lemma"`
+\begin{filecontents}{svmult.cls}
+\ProvidesClass{svmult}\LoadClass{article}
+\def\@thmcounterend{}
+\def\spnewtheorem{\@ifstar\@unnumbered\@numbered}
+\def\@unnumbered#1#2#3#4{\newenvironment{#1}{\trivlist\item[\hskip\labelsep{#3#2}]#4\ignorespaces}{\endtrivlist}}
+\def\@numbered#1{\@ifnextchar[{\@like{#1}}{\newcounter{#1}\@kind{#1}{#1}}}
+\def\@like#1[#2]{\@kind{#1}{#2}}
+\def\@kind#1#2#3#4#5{\newenvironment{#1}{\refstepcounter{#2}\trivlist\item[\hskip\labelsep
+  {#4#3\ \csname the#2\endcsname}]#5\ignorespaces}{\endtrivlist}}
+\spnewtheorem{theorem}{Theorem}{\bfseries}{\itshape}
+\newif\if@other
+\if@other\else\spnewtheorem{lemma}[theorem]{Lemma}{\bfseries}{\itshape}\fi
+\if@other\spnewtheorem{lemma}{Lemma}{\bfseries}{\itshape}\fi
+\newcommand\newkink{\newtheorem{kink}[theorem]{Kink}}
+\newcommand\newkind[1]{\spnewtheorem{#1}[theorem]{Kind}{\bfseries}{\itshape}\newtheorem{#1s}{Kinds}}
+\spnewtheorem{remark}{Remark}{\bfseries}{\itshape}
+\RequirePackage[thmmarks]{ntheorem}\theoremstyle{nonumberplain}\theorembodyfont{\upshape}
+\newtheorem{proof}{Proof}
+\end{filecontents}
+\documentclass{svmult}
+\spnewtheorem{kink}{Mine}{\bfseries}{\itshape}
+\begin{document}
+\begin{theorem}a\end{theorem}
+\begin{lemma}b\end{lemma}
+\begin{remark}c\end{remark}
+\begin{kink}k\end{kink}
+\begin{proof}d\end{proof}
+\end{document}

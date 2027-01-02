@@ -1,0 +1,31 @@
+% mechanism: `cimart_cls.rs`: `\authorinfo{address}{email}` without a name is the only author's (cimart.cls:229), given before the
+%   author too (the class stores it); `\authors[short]{full}` (:146-163) made "[" the only author
+% witness: 2312.16536 (no name)
+% shape of: 2312.16536
+% oracle:  pdflatex 0 `!`, "Ann Able / Uni of X, Town. a@x.org"
+% engines: rust MAIN1803 0 errors, the creator "["
+% expect:  0 errors: one author with the address and the e-mail
+% status:  GREEN (RED on MAIN1803)
+% row:     errors 0
+% row:     warnings 0
+% row:     count 1 `<creator `
+% row:     has `<personname>Ann Able</personname> <contact name="Affiliation: " role="affiliation">Uni of X, Town</contact> <contact name="Email: " role="email">a@x.org</contact> </creator>`
+\begin{filecontents*}[overwrite,noheader]{cimart.cls}
+\ProvidesClass{cimart}[2025/12/17 v3.0]
+\LoadClass{article}
+\def\authors{\@ifnextchar[{\authorsB}{\authorsA}}
+\def\authorsA#1{\authorsB[#1]{#1}}
+\def\authorsB[#1]#2{\def\theauthors{#2}}
+\let\thecontactinfo\@empty
+\def\authorinfo{\@ifnextchar[{\authorsname}{\addresses}}
+\def\authorsname[#1]#2#3{\g@addto@macro\thecontactinfo{\par #1: \ifx\relax#2\relax\else #2. \fi\texttt{#3}}}
+\def\addresses#1#2{\g@addto@macro\thecontactinfo{\par \ifx\relax#1\relax\else #1. \fi\texttt{#2}}}
+\AtBeginDocument{\textit{\theauthors}\thecontactinfo\par}
+\end{filecontents*}
+\documentclass{cimart}
+\title{Real Title Here}
+\authorinfo{Uni of X, Town}{a@x.org}
+\authors[A. Able]{Ann Able}
+\begin{document}
+Text.
+\end{document}

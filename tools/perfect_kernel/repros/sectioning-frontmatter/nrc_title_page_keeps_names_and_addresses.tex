@@ -1,0 +1,25 @@
+% nrc1.cls keeps each author's full name and address marks in counters made with `\global\expandafter\newcommand\csname`
+%   (nrc1.cls:951): the class's own `\maketitle` runs, and its full names, addresses and e-mail are kept.
+% witness: 1501.05682, 1807.04658, 2006.01224, 2101.11011, physics0506173, physics0612195, quant-ph0410110
+% oracle:  pdflatex 0 `!`: "Ann Long Able. Lunar Institute, Crater Road, Moonbase." / "Bob Brown.^1 Gravel College, Sandy
+%          Lane, Marsbase." / "^1 Corresponding author (e-mail: bob@moon.org)."
+% engines: rust (0.8.0) keeps them; (MAIN1815) the two short names alone, 4 warnings; perl 1 error, on `\correspond`
+% expect:  0 errors; the class's two warnings (babel's french, no `\journal`)
+% status:  RED (MAIN1815) -> GREEN (CSNAMEGLOBAL); the stray "and" before the addresses is row NRCTITLEAND
+% requires: nrc1.cls
+% row:     errors 0
+% row:     warnings 2
+% row:     has `>Ann Long Able.</text><text fontsize="90%"> Lunar Institute, Crater Road, Moonbase.</text>`
+% row:     has `>Bob Brown.<sup>1</sup></text><text fontsize="90%"> Gravel College, Sandy Lane, Marsbase.</text>`
+% row:     has `>Corresponding author (e-mail: bob@moon.org).</text>`
+\documentclass{nrc1}
+\title{A Title}
+\author[Ann Long Able]{A. L. Able}
+\address[1]{Lunar Institute, Crater Road, Moonbase.}
+\author[Bob Brown]{B. Brown}
+\correspond{bob@moon.org}
+\address[2]{Gravel College, Sandy Lane, Marsbase.}
+\begin{document}
+\maketitle
+Body text.
+\end{document}

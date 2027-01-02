@@ -1,0 +1,25 @@
+% mechanism: `content.rs` `source_code_lines`: `\%` begins no comment. A copy's `\def\pct{100\%}` lost its `}`, so that no later
+%   `\AtBeginDocument` of the copy stood outside groups and none was read (OD 1560)
+% oracle:  pdflatex 0 `!`, "¡1¿" for the citation: the bibpunct of the hook
+% engines: rust MAIN1814 and 0.8.0 "Able (2001)"
+% expect:  the number in the hook's brackets; the Warning is LaTeX's own, for the name the package provides
+% status:  GREEN (CLASSHEADERNAME)
+% row:     errors 0
+% row:     warnings 1
+% row:     has `¡<bibref bibrefs="a" separator=";" show="Number"`
+\begin{filecontents*}[overwrite,noheader]{indentfm.sty}
+%% This is file `indentfirst.sty',
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{indentfirst}
+\let\@afterindentfalse\@afterindenttrue
+\@afterindenttrue
+\def\pct{100\%}
+\AtBeginDocument{\bibpunct{<}{>}{;}{n}{}{,}}
+\RequirePackage{natbib}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{indentfm}
+\begin{document}
+See \cite{a}.
+\begin{thebibliography}{9}\bibitem[Able(2001)]{a} A.\end{thebibliography}
+\end{document}

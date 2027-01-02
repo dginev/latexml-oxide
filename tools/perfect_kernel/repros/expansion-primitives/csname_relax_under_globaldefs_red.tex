@@ -1,0 +1,15 @@
+% RED (CSNAMEGLOBALDEFS, no paper seen): `\globaldefs=1` makes the `\relax` of an unknown `\csname` name global here; in
+%   TeX it stays local, as `eq_define` does not ask `\globaldefs` (tex.web §372, §1214). `\value` of an unknown counter too.
+% oracle:  pdflatex 0 `!`, "a=U; b=U; c=U; d=D;" (d, a definition, is the control)
+% engines: rust (0.8.0, MAIN1815, CSNAMEGLOBAL) "a=D; b=D; c=D; d=D;"
+% expect:  0 errors, "a=U; b=U; c=U; d=D;"
+% status:  RED
+\documentclass{article}
+\makeatletter
+\def\u#1{\ifcsname #1\endcsname D\else U\fi}
+\begin{document}
+{\globaldefs=1 \expandafter\ifx\csname q@a\endcsname\relax\fi}a=\u{q@a};
+{\globaldefs=1 \expandafter\let\expandafter\z\csname q@b\endcsname}b=\u{q@b};
+{\globaldefs=1 \edef\z{\value{q@c}}}c=\u{c@q@c};
+{\globaldefs=1 \expandafter\def\csname q@d\endcsname{0}}d=\u{q@d};
+\end{document}

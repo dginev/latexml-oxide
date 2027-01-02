@@ -3409,6 +3409,13 @@ fn cluster_bib_natbib_authoryear_keeps_the_style_s_order() {
   );
   // (a label natbib finds no names in is a number: `\NAT@force@numbers`; 2604.21752, 2605.09054)
   assert_eq!(cites(&x), vec!["1", "2", "3"], "{x}");
+  // (and says no year, so the entries do, as in the PDF; before, they had none: 2512.00205)
+  let years = latexml::util::test::xml_elements(&x, "text", &["class=\"ltx_bib_year\""]);
+  let years: Vec<String> = years
+    .iter()
+    .map(|year| latexml::util::test::markup_text(year))
+    .collect();
+  assert_eq!(years, vec!["(2021)", "(2019)", "(2020)"], "{x}");
 }
 
 /// biblatex's public formatting family (`\mkbibemph`, `\mkbibbold`, …) and its
