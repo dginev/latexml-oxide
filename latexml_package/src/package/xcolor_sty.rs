@@ -1126,19 +1126,15 @@ LoadDefinitions!({
       }
   });
 
-  // \pagecolor[model]{spec}
-  DefPrimitive!("\\pagecolor[]{}", sub[(model_opt, spec)] {
+  // \pagecolor[model]{spec}; `\lx@pagecolor` as in color_sty.rs
+  DefPrimitive!("\\lx@pagecolor[]{}", sub[(model_opt, spec)] {
     let model_str = model_opt.and_then(|m| xc_expand(m).ok()).map(|t| t.to_string());
     let spec_str = xc_expand(spec)?.to_string();
     let color = parse_xcolor(model_str.as_deref(), &spec_str, None);
     merge_font(fontmap!(bg => color));
-    // Perl returns Box(undef,undef,undef, Invocation(\pagecolor, $model, $spec))
-    let reversion_tokens = Invocation!("\\pagecolor",
-      vec![model_str.as_deref().map(|s| Tokens::from(T_OTHER!(s))),
-           Some(Tokens::from(T_OTHER!(&*spec_str)))]);
-    Ok(vec![Digested::from(Tbox::new(pin!(""), None, None,
-      reversion_tokens, SymHashMap::default()))])
+    Ok(vec![color_sty::pagecolor_box(model_str.as_deref(), &spec_str)?])
   });
+  Let!("\\pagecolor", "\\lx@pagecolor");
 
   // \boxframe{width}{height}{depth}
   DefConstructor!("\\boxframe{Dimension}{Dimension}{Dimension}",

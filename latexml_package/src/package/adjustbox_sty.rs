@@ -62,7 +62,12 @@ LoadDefinitions!({
   // Since adjustbox is adapting the already digested content in \BOXCONTENT,
   // and we encode color & bgcolor in the font, which is already incorporated into the box
   // we need to RE-digest the box, to apply the changed color!
-  DefMacro!("\\@bgcolorbox{}", "{\\let\\color\\pagecolor\\hbox{#1\\lx@RE@BOXCONTENT}}");
+  // `\color` means the background in `#1` only: the box's own coloured text, digested again, keeps its `\color`, and
+  // the `\pagecolor[model]{spec}` a `\colorbox` in it reverts to is ours, whatever the document's `\pagecolor` reads.
+  DefMacro!(
+    "\\@bgcolorbox{}",
+    "{\\let\\lx@adjbox@color\\color\\let\\color\\lx@pagecolor\\hbox{#1\\let\\color\\lx@adjbox@color\\let\\pagecolor\\lx@pagecolor\\lx@RE@BOXCONTENT}}"
+  );
 
   // Perl L44-48: looks up \collectedbox register, reverts & re-digests the box.
   DefPrimitive!("\\lx@RE@BOXCONTENT", sub[_args] {

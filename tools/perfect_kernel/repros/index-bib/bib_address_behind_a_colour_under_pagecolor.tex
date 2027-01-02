@@ -1,0 +1,22 @@
+% CONTROL of bib_address_behind_a_colour: under pagecolor.sty the reader of an address knows the background command our `\colorbox`
+% opens to (`\lx@pagecolor`, identifier.rs `prints_nothing`); without that the isbn read "yellow978-1" and the url stayed unlinked.
+% oracle:  pdflatex + bibtex (plainnat) 0 `!`: url and doi as spelled, the isbn as its text
+% status:  GREEN (MAIN1837, COLORBRACKET)
+% expect:  the `% html:` lines (the .bib is read in post); guard 06_cluster_bibliography::broken_bib_fields_stay_in_their_entries
+% html:     errors 0
+% html:     warnings 0
+% html:     item 1 `A. Able One. P. External Links: ISBN 978-1, Document, https://a.org/1`
+% html:     item 2 `B. Bent Two. P. External Links: ISBN 978-2, Document, https://a.org/2`
+% html:     item 3 `C. Cole Three. P. External Links: ISBN 978-3, Document, https://a.org/3`
+\begin{filecontents*}[overwrite]{bibpagecolor.bib}
+@book{a,author={A. Able},title={One},publisher={P},year={2001},isbn={\colorbox{yellow}{978-1}},doi={\colorbox{yellow}{10.1000/1}},url={\colorbox{yellow}{https://a.org/1}}}
+@book{b,author={B. Bent},title={Two},publisher={P},year={2002},isbn={\colorbox[gray]{.9}{978-2}},doi={\colorbox[gray]{.9}{10.1000/2}},url={\colorbox[gray]{.9}{https://a.org/2}}}
+@book{c,author={C. Cole},title={Three},publisher={P},year={2003},isbn={\pagecolor{white}978-3},doi={\pagecolor{white}10.1000/3},url={\pagecolor{white}https://a.org/3}}
+\end{filecontents*}
+\documentclass{article}
+\usepackage{url,xcolor,natbib,hyperref}
+\usepackage{pagecolor}
+\begin{document}
+\nocite{*}
+\bibliographystyle{plainnat}\bibliography{bibpagecolor}
+\end{document}

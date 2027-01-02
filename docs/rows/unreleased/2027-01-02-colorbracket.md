@@ -1,0 +1,19 @@
+## Rows
+
+v0.8.2:
+
+  - CORTEXTTWOEMAILS — [frontmatter] elsarticle: a `\cortext` that names two people with an address each, `Send correspondence to:
+    A (email: (a@x.org) and B (email: b@x.org)`: the addresses go to A and B as their emails, and the note shown beside them reads
+    "A (email: and B (email:)" (2503.19860); either the note keeps its words or the whole phrase goes; 1
+
+## Closes
+
+- COLORBRACKET — our cells, `\colorbox`, adjustbox's `bgcolor` and framed's title set a background by `\lx@pagecolor`
+  (`color_sty.rs`, `xcolor_sty.rs`), which no document redefines; the Error of an undefined colour states its place.
+- IOSCOLOR — the same defect (2309.17333: 45 Errors, now 0).
+
+## Notes
+
+- A binding that calls a user command of a colour package calls the document's own where pagecolor.sty, bclogo.sty or the paper
+  redefines it. A box digested again (adjustbox's `\lx@RE@BOXCONTENT`) reads our reversions: what they say is let to ours there.
+- 2309.17333 still ends inside a group: a `{` of its own (conclusions.tex:29), not a defect of ours.

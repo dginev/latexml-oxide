@@ -1,0 +1,15 @@
+% mechanism: `\@bgcolorbox` lets `\color` mean the background and digests its box again, so the box's own coloured text became a
+%   background (Perl adjustbox.sty.ltxml:43 alike). The meaning now holds for the background's own colour only, adjustbox.sty:1349.
+% oracle:  pdflatex 0 `!`: b red on yellow; d blue and y red on gray; g red on yellow; h red
+% engines: rust MAIN1837 and perl: b on a red ground, d on a blue one, tex="x{\pagecolor[rgb]{1,0,0}y}"
+% expect:  0 errors; `color` for the text, `backgroundcolor` for the box
+% status:  RED (MAIN1837) -> GREEN (COLORBRACKET)
+% requires: adjustbox.sty
+% row:     has `<p><text backgroundcolor="#FFFF00">a <text color="#FF0000">b</text> c</text><text backgroundcolor="#CCCCCC" color="#0000FF">d <Math mode="inline" tex="x{\color[rgb]{1,0,0}y}" text="x * y"`
+% row:     has `<text backgroundcolor="#00FF00">e <text backgroundcolor="#FFFF00">f <text color="#FF0000">g</text></text></text> <text color="#FF0000">h</text></p>`
+\documentclass{article}
+\usepackage{xcolor,adjustbox}
+\begin{document}
+\adjustbox{bgcolor=yellow}{a \textcolor{red}{b} c} \adjustbox{bgcolor={gray}{.8}}{\color{blue}d $x{\color{red}y}$}
+\bgcolorbox{green}{e \colorbox{yellow}{f \textcolor[rgb]{1,0,0}{g}}} \textcolor{red}{h}
+\end{document}
