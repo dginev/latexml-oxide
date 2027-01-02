@@ -2319,6 +2319,22 @@ impl LstContext {
       })
     })
   }
+
+  /// How much of the word of `len` bytes at the start of what is left is the word's own: an escape's opening string is no
+  /// letter, its character being active (lstmisc.sty:310-314 `\lst@Escape`), so `p@\textbf{X}@` is `p` and an escape.
+  fn word_before_escape(&self, len: usize) -> usize {
+    (self.escapes.iter())
+      .flat_map(|escape| {
+        let end = (self.listing).floor_char_boundary(len + escape.open.len().saturating_sub(1));
+        self.listing[..end]
+          .match_indices(escape.open.as_str())
+          .map(|(at, _)| at)
+          .filter(|at| (1..len).contains(at) && self.opens(escape, *at))
+          .take(1)
+      })
+      .min()
+      .unwrap_or(len)
+  }
 }
 
 /// Perl: lstProcess_internal — the recursive descent parser.
@@ -2659,8 +2675,9 @@ fn lst_process_internal(
     {
       // eprintln!("DEBUG id_re matched: '{}' in '{}'", m.as_str(),
       // &ctx.listing[..ctx.listing.len().min(40)]);
-      let word = m.as_str().to_string();
-      ctx.listing = ctx.listing[m.end()..].to_string();
+      let length = ctx.word_before_escape(m.end());
+      let word = m.as_str()[..length].to_string();
+      ctx.listing = ctx.listing[length..].to_string();
       ctx.colnum += word.len() as i64;
       // `\lst@ifletter` is true after a word.
       ctx.m_blocked = true;
