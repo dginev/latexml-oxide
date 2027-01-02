@@ -162,7 +162,9 @@ const KEYS_OF_SIUNITX: &str = r#"\ExplSyntaxOn
 
 LoadDefinitions!({
   raw_tex(input::OPTIONS)?;
-  // The tree's file, not an old copy the paper ships (1308.6282), under its own name.
+  // The tree's file, not an old copy the paper ships (1308.6282), under its own name or another (2502.02724's
+  // siunitx-v2.sty, 2303.06742, 2211.05927), whose version 2 code the hooks do not fit.
+  leave_renamed_copy_unread();
   let file = if papers_own_copy("siunitx.sty").is_some() {
     raw_tex(input::NAME)?;
     "siunitx/siunitx"
