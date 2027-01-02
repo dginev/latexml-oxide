@@ -1,0 +1,45 @@
+% mechanism: siunitx 3 negates the power of a unit under `\per` by l3fp (siunitx.sty:7076), which reads numbers alone, so `\tothe{n}` is its
+%   Error and the power is 0; version 2 wrote the minus sign before it, or took its own away (siunitx-v2.sty:4972-4988), as here
+% witness: 2203.04626, 2203.04701
+% oracle:  pdflatex with `[=v2]` 0 `!`: "W K^{-n}", "W K^n", "W/K^n", "W K^{-2n}", "W K^{-n+1}", ...; with siunitx 3 "Unknown fp word n"
+% engines: rust MAIN1849: 20 Errors; 0.8.0: 0
+% status:  GREEN (LATERNAMES, SIUPERPOWER)
+% preload: ar5iv.sty
+% requires: siunitx.sty+layer
+% row:     errors 0
+% row:     warnings 0
+% row:     has `A <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-n}"`
+% row:     has `B <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{n}"`
+% row:     has `C <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-n}"`
+% row:     has `D <Math mode="inline" tex="\mathrm{W}/{\mathrm{K}}^{n}"`
+% row:     has `E <Math mode="inline" tex="\frac{\mathrm{W}}{{\mathrm{K}}^{n}}"`
+% row:     has `F <Math mode="inline" tex="3\text{\,}\mathrm{W}\text{\,}{\mathrm{K}}^{-\alpha}"`
+% row:     has `G <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-n}\text{\,}{\mathrm{m}}^{-2}"`
+% row:     has `H <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-2n}"`
+% row:     has `I <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-x_{1}}"`
+% row:     has `J <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-n+1}"`
+% row:     has `K <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-2}"`
+% row:     has `L <Math mode="inline" tex="\mathrm{W}\text{\,}\mathrm{K}"`
+% row:     has `M <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-0.5}"`
+% row:     has `N <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{-2}"`
+% row:     has `O <Math mode="inline" tex="\mathrm{W}\text{\,}{\mathrm{K}}^{n}"`
+\documentclass{article}
+\usepackage{siunitx}
+\begin{document}
+A \si{\watt\per\kelvin\tothe{n}}.
+B \si{\watt\per\kelvin\tothe{-n}}.
+C \si{\watt\per\raiseto{n}\kelvin}.
+D \si[per-mode=symbol]{\watt\per\kelvin\tothe{n}}.
+E \si[per-mode=fraction]{\watt\per\kelvin\tothe{n}}.
+F \SI{3}{\watt\per\kelvin\tothe{\alpha}}.
+G \si[sticky-per]{\watt\per\kelvin\tothe{n}\metre\squared}.
+H \si{\watt\per\kelvin\tothe{2n}}.
+I \si{\watt\per\kelvin\tothe{x_1}}.
+J \si{\watt\per\kelvin\tothe{n+1}}.
+\newcommand\two{2}
+K \si{\watt\per\kelvin\tothe{2}}.
+L \si{\watt\per\kelvin\tothe{-1}}.
+M \si{\watt\per\kelvin\tothe{0.5}}.
+N \si{\watt\per\kelvin\tothe{\two}}.
+O \si{\watt\kelvin\tothe{n}}.
+\end{document}

@@ -78,7 +78,10 @@ pub(super) const NAME: &str = r#"\ExplSyntaxOn
 /// `\tothe` and `\raiseto` keep their content, siunitx's other names are its `\ERROR` (siunitx.sty:8771).
 pub(super) const INPUT: &str = r#"\ExplSyntaxOn
 \clist_map_inline:Nn \c_lxs_new_names_clist
-  { \cs_if_exist:cT { lxs_document_ #1 : } { \exp_args:Ncc \DeclareCommandCopy {#1} { lxs_document_ #1 : } } }
+  {
+    \cs_if_exist:cTF { lxs_document_ #1 : }
+      { \exp_args:Ncc \DeclareCommandCopy {#1} { lxs_document_ #1 : } } { \use:c { lx@six@later@name } {#1} }
+  }
 \keys_define:nn { siunitx }
   {
     output-product .meta:n = { product-symbol = {#1} } ,
@@ -431,6 +434,39 @@ pub(super) const UNIT_FORMS: &str = r#"\ExplSyntaxOn
           }
       }
     \lxs_parse_finalise:
+  }
+% a power under `\per` is negated by l3fp (siunitx.sty:7076), which reads numbers alone; one of letters (`\kelvin\tothe{n}`) takes
+% version 2's minus sign, or loses its own (siunitx-v2.sty:4972-4988; 2203.04626, 2203.04701)
+\tl_new:N \l_lxs_power_tl
+\tl_new:N \l_lxs_power_key_tl
+\cs_new_eq:NN \lxs_parse_finalise:n \__siunitx_unit_parse_finalise:n
+\cs_set_protected:Npn \__siunitx_unit_parse_finalise:n #1
+  {
+    \tl_set:Nx \l__siunitx_unit_tmp_tl { per- #1 }
+    \prop_if_in:NVT \l__siunitx_unit_parsed_prop \l__siunitx_unit_tmp_tl
+      {
+        \tl_set:Nx \l_lxs_power_key_tl { power- #1 }
+        \prop_get:NVNT \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
+          { \lxs_if_calculates:NF \l_lxs_power_tl { \lxs_negate_power: } }
+      }
+    \lxs_parse_finalise:n {#1}
+  }
+\cs_new_protected:Npn \lxs_negate_power:
+  {
+    \prop_remove:NV \l__siunitx_unit_parsed_prop \l__siunitx_unit_tmp_tl
+    \exp_args:NV \tl_if_head_eq_charcode:nNTF \l_lxs_power_tl -
+      { \tl_set:Nx \l_lxs_power_tl { \tl_tail:N \l_lxs_power_tl } }
+      { \tl_put_left:Nn \l_lxs_power_tl { - } }
+    \prop_put:NVV \l__siunitx_unit_parsed_prop \l_lxs_power_key_tl \l_lxs_power_tl
+  }
+% whether #1 is digits and signs, its macros expanded
+\prg_new_protected_conditional:Npnn \lxs_if_calculates:N #1 { F }
+  {
+    \use:c { protected@edef } \l_lxs_n_tl {#1}
+    \bool_set:Nn \l_lxs_reads_bool { ! \tl_if_blank_p:V \l_lxs_n_tl }
+    \tl_map_inline:Nn \l_lxs_n_tl
+      { \str_if_in:nnF { 0123456789.+-*/() } {##1} { \tl_map_break:n { \bool_set_false:N \l_lxs_reads_bool } } }
+    \bool_if:NTF \l_lxs_reads_bool { \prg_return_true: } { \prg_return_false: }
   }
 % a power written after a prefix and before its unit is that unit's (`\milli\squared\metre` is mm²); before any unit or
 % prefix it is dropped (`\squared\metre`; siunitx.sty:7005 `part-before-unit`)

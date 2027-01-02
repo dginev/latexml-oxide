@@ -21,3 +21,5 @@ v0.8.2:
 - HREFRENEW — `\href` without arguments is the paper's symbol; with arguments our link stays. Guard
   `package-bindings/ar5iv_supplied_url_names_are_the_papers.tex`.
 - AR5IVURLYIELD — the same for `\path`, `\urlstyle`, `\urldef`, `\Url` that the preload supplies.
+- SIUPERPOWER (HOSTILE_LATERNAMES, no row of its own) — a power under `\per` that is no number takes version 2's minus sign. Guard
+  `package-bindings/siunitx_power_that_is_no_number.tex`.
