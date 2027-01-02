@@ -167,7 +167,9 @@ LoadDefinitions!({
 
   //======================================================================
   // Redefine \newtheorem to also create * variants
-  Let!("\\orig@newtheorem", "\\newtheorem");
+  // (ntheorem.sty:716 `\gdef\newtheorem` replaces the one in force, where Perl calls it: thmbox's, 1307.6837, 1302.1281;
+  // KNOWN_PERL_ERRORS #1792)
+  Let!("\\orig@newtheorem", "\\lx@kernel@newtheorem");
   DefMacro!("\\newtheorem OptionalMatch:* {}[]{}[]",
     "\\orig@newtheorem#1{#2}[#3]{#4}[#5]\
      \\ifx.#3.\\orig@newtheorem#1{#2*}[#2]{#4}[#5]\
@@ -272,6 +274,8 @@ LoadDefinitions!({
     }))
   });
 
+  // (ntheorem.sty:911)
+  Let!("\\theoremframecommand", "\\relax");
   // Perl: ntheorem.sty.ltxml lines 228-248
   // Executes \theoremframecommand on dummy text, captures result,
   // and copies background/frame attributes to the theorem.
