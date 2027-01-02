@@ -1,0 +1,44 @@
+% The store as its class file ships it, with the class's own \maketitle. Our notes carry no mark there (MAIN080 neither).
+% oracle:  pdflatex 0 errors, marks ∗ † ‡ § ¶, each address once
+% engines: MAIN080 each address twice; MAIN1826 no address, 6 Warnings
+% witness: 1111.4919, 1710.04997, 1711.08053, 1802.01778 (pro12.cls:355-379)
+% status:  RED (MAIN1826) -> GREEN for the texts, the marks unknown
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     lacks `footnotetext`
+% row:     has `<personname>A. Able</personname> <note role="footnote" xml:id="footnote1">Zebraword0 University</note> </creator>`
+% row:     has `<personname>B. Baker</personname> <note role="footnote" xml:id="footnote2">Zebraword1 University</note> </creator>`
+% row:     has `<personname>C. Cole</personname> <note role="footnote" xml:id="footnote3">Zebraword2 University</note> </creator>`
+% row:     has `<personname>D. Dunn</personname> <note role="footnote" xml:id="footnote4">Zebraword3 University</note> </creator>`
+% row:     has `<personname>E. Early</personname> <note role="footnote" xml:id="footnote5">Zebraword4 University</note> </creator>`
+\begin{filecontents*}[overwrite]{notestorecls.cls}
+\NeedsTeXFormat{LaTeX2e}\ProvidesClass{notestorecls}
+\LoadClass{article}
+% pro12.cls:355-379 (witness 1111.4919)
+\def\adress#1{\footnotemark\begingroup
+  \let\protect\@unexpandable@protect
+  \xdef\@adress{\@adress\protect\footnotetext[\the\c@footnote]{#1}}%
+\endgroup}
+\def\@adress{}
+\def\maketitle{\par
+  \begingroup
+  \def\thefootnote{\fnsymbol{footnote}}%
+  \def\@makefnmark{\hbox to 0pt{\textsuperscript{\@thefnmark}\hss}}%
+  \global\@topnum\z@ \@maketitle
+  \thispagestyle{plain}\@adress
+  \endgroup
+  \setcounter{footnote}{0}%
+  \gdef\@adress{}\gdef\@author{}\gdef\@title{}}
+\def\@maketitle{\null
+  \begin{center}{\Large\bfseries \@title \par}\vskip 1.5em
+    {\large \lineskip .5em \begin{tabular}[t]{c}\@author\end{tabular}\par}
+  \end{center}\par}
+\end{filecontents*}
+\documentclass{notestorecls}
+\begin{document}
+\title{T}
+\author{A. Able\adress{Zebraword0 University}, B. Baker\adress{Zebraword1 University}, C. Cole\adress{Zebraword2 University}, D. Dunn\adress{Zebraword3 University}, E. Early\adress{Zebraword4 University}}
+\maketitle
+Body.
+\end{document}

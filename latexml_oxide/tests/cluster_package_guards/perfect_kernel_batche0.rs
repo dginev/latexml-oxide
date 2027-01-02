@@ -2561,6 +2561,8 @@ const OBSERVER_BACKSLASH_LITERALS: &[(&str, usize)] = &[
   // a cut piece's leading close moved with `Field::whole` from `classify/notes.rs`, whose count falls by it; 2606.27043)
   // (FMSHAREDLINE 71 -> 72: `\lx@author@printed@before`, the call it writes for `RCreator::printed_before`, a lead-in
   // line's `before` — it writes it, no decision reads it; 1110.1237, 2106.10165)
+  // (PRO12ADRESS 72 - 2 + 2: `\lx@frontmatter@item`, written out three times, is one constant; `\thefootnote` and `\protect`
+  // are new, read by a decision as names a recorded call defines, never as tokens of the source; 1111.4919)
   ("emitter", 72),
   // (the "Knowledge in, driver out, one pass" move: the emitter's vocabulary, moved unchanged from `author_block/`, its literals with it: the API's calls it writes, the
   // mark and note commands it reads; none added)
