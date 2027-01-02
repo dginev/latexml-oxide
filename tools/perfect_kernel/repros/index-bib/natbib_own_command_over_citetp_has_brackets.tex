@@ -1,0 +1,25 @@
+% mechanism: natbib.sty:603 `\newif\ifNAT@par \NAT@partrue`: the flag for the brackets starts true, and `\citealt`, `\citealp`
+%          set it false in their group (:702-707), so a command a paper builds on `\NAT@citetp` prints its brackets but in
+%          the note of such a citation; the binding's flag started false
+% witness: no paper known; found beside the overlay natbib1.sty of 2611.19505 and 2611.21904 (row NATBIBOPENHOOK)
+% oracle:  pdflatex 0 `!`: "1 (Knuth, 1984); 2 Knuth (1984); 3 (see Knuth, 1984, p. 3); 4 (1984); 5 Knuth, 1984; 6 (Knuth, 1984);
+%          7 see Knuth, 1984 Lamport, 1986; 8 yes;"
+% engines: rust MAIN1845: no brackets in 1 to 4, "8 no"; Perl: `\NAT@citetp` undefined (KNOWN_PERL_ERRORS 671)
+% status:  RED (MAIN1845) -> GREEN (SINGLES9)
+% preload: ar5iv.sty
+% requires: natbib.sty
+% row:     page `1 (Knuth, 1984); 2 Knuth (1984); 3 (see Knuth, 1984, p. 3); 4 (1984); 5 Knuth, 1984; 6 (Knuth, 1984); 7 see Knuth, 1984 Lamport, 1986; 8 yes;`
+\documentclass{article}
+\usepackage{natbib}
+\makeatletter
+\newcommand\mycitep{\begingroup\NAT@swatrue\let\NAT@ctype\z@\NAT@fullfalse\NAT@citetp}
+\newcommand\mycitet{\begingroup\NAT@swafalse\let\NAT@ctype\z@\NAT@fullfalse\NAT@citetp}
+\newcommand\myyear{\begingroup\NAT@swatrue\let\NAT@ctype\tw@\NAT@citetp}
+\begin{document}
+1 \mycitep{k}; 2 \mycitet{k}; 3 \mycitep[see][p. 3]{k}; 4 \myyear{k}; 5 {\NAT@parfalse\mycitep{k}}; 6 {\NAT@parfalse\citep{k}};
+7 \citealp[see \mycitep{k}][]{l}; 8 \ifNAT@par yes\else no\fi;
+\begin{thebibliography}{9}
+\bibitem[Knuth(1984)]{k} D. Knuth. The TeXbook. 1984.
+\bibitem[Lamport(1986)]{l} L. Lamport. LaTeX. 1986.
+\end{thebibliography}
+\end{document}

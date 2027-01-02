@@ -37,6 +37,12 @@ Your review is the writer's next brief: make every finding something a fix round
   output: the shell exports secrets.
 
 ## What to check
+- Two questions, the second as weighty as the first: is anything worse than before, and **does the change do what it
+  says**? List the statements of the brief, the new comments, the changelog and the OD entries ("prints no label", "every
+  form", "stays in the XML") and prove each at the end of the chain: the page for what a reader sees, the XML for what a
+  program reads. Start with the statements no guard runs, and with the nearest siblings of the fault (another class, the
+  star form, an empty argument). A comparison with the base cannot answer this: what is wrong on both sides never shows
+  (pull request 1839: two reviews passed a heading the change claimed to remove).
 - The cardinal sin is FAUX fidelity: a change that makes output schema-valid or error-free
   by reordering, dropping or inventing visible content. Check the CSS
   (`latexml_post/resources/CSS/LaTeXML.css`) when a claim rests on "renders the same".
@@ -66,14 +72,16 @@ Your review is the writer's next brief: make every finding something a fix round
   `check_requirements` (checklist line 12); one that does not fails CI there, so it is a finding.
 - Every finding you rank "row" (pre-existing, deferred, RED) is listed at the end of the review
   under "Rows to carry", one line each with its evidence, so the main session puts it in the same
-  PR as the code it came from.
+  PR as the code it came from. So is every fault the writer's report names without a row; one that needs no row is
+  listed as dropped, with the reason. Nothing is only mentioned.
 - File-system code: symlinks followed (`File::create` truncates its target), paths deleted
   that the code did not create, check-then-use races, unreadable/execute-only inputs. CI
   workflows: an `if:` with no status function below a job that can be skipped is skipped
   with it (GitHub's implicit `success()`), so trace the release and dispatch paths.
 - Guards assert whole-element structure or full semantic content (e.g. every creator's
   name and contacts, in order), never a substring that passes vacuously; fixtures are
-  0-error AND 0-warning; a guard moved to new output says why.
+  0-error AND 0-warning; a guard moved to new output says why. A guard that stops one stage before the claim (the XML, when
+  the claim is about the page) is a finding.
 - A claim that output matches TeX needs TeX's own evidence, not the `tex=` attribute
   alone (that is a reconstruction): pdflatex's `! …` log errors vs our diagnostics;
   `\showbox`/`\showlists` (with `\showboxdepth`/`\showboxbreadth` raised) for which
@@ -96,8 +104,8 @@ Each finding:
   SUSPECTED (by reading — say what would confirm it). A synthetic probe counts only if
   pdflatex compiles it cleanly;
 - class: the mechanism behind it and the sibling shapes the fix round should cover with it;
-- INTRODUCED by the diff or PRE-EXISTING. Pre-existing findings go in a separate list and
-  do not block.
+- INTRODUCED by the diff, UNFINISHED (the change claims it and does not do it) or PRE-EXISTING. Pre-existing findings go
+  in a separate list and do not block; an unfinished one is ranked like an introduced one, though the base has it too.
 
 Severity: BLOCKER = a regression on the corpus, the A/B or the batch's witnesses; faux
 fidelity; a wrong result on a shape the batch's mechanism claims to handle; a doc the code
@@ -107,3 +115,6 @@ makes false. SHOULD-FIX = a shape beyond the mechanism's claim that no corpus wi
 Ranked most-severe first, then the verdict: SHIP (no BLOCKER) or NO-SHIP (naming the
 BLOCKERs that decide it), and one line on what the fix round must keep. Do not restate the
 brief. Over budget: report what you have and list what you did not check.
+
+A brief headed FINAL_<batch> asks for something else, the last read of a finished pull request: you get its description
+and diff alone and answer only the second question, in the form that brief gives.

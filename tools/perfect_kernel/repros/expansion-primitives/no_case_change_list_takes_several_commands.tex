@@ -1,0 +1,18 @@
+% mechanism: LaTeX's `\AddToNoCaseChangeList` appends a list of commands (latex.ltx:22395, `\tl_put_right:Nn`). Ours read the
+%          first and left the others in the input: a robust one ran there, on whatever followed (KPE 1794)
+% witness: 2608.27943, 2409.03598, 2503.23315 (asmeconf.cls:1388 `\AddToNoCaseChangeList{\eqref \footnote}`; prtec.cls:277): 11, 12, 11 Errors
+% oracle:  pdflatex 0 `!`, "X [one] (two) <three> /FOUR/ FIVE END"
+% engines: rust MAIN1849: 1 Error, "([(])X [one] (TWO)"; 0.8.0: 0 Errors, "( <>X [one] (TWO) <THREE>"; perl "(TWO) <THREE>"
+% status:  RED (MAIN1849) -> GREEN (SINGLES9)
+% row:     errors 0
+% row:     warnings 0
+% row:     has `X [one] (two) ¡three¿ /FOUR/`
+% row:     has `END`
+% row:     lacks `([(])`
+\documentclass{article}
+\DeclareRobustCommand\mya[1]{[#1]}\DeclareRobustCommand\myb[1]{(#1)}
+\DeclareRobustCommand\myc[1]{<#1>}\DeclareRobustCommand\myd[1]{/#1/}
+\AddToNoCaseChangeList{\mya \myb}\AddToNoCaseChangeList{ \myc }
+\begin{document}
+\MakeUppercase{x \mya{one} \myb{two} \myc{three} \myd{four} \emph{five}} END
+\end{document}

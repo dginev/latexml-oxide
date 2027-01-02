@@ -1066,8 +1066,9 @@ LoadDefinitions!({
   //======================================================================
   // 2.4 Extended Citation Commands
 
-  // \@@cite@noparens — temporarily set open/close to empty
+  // \@@cite@noparens — temporarily set open/close to empty, and `\NAT@parfalse` for the notes (natbib.sty:702-707)
   DefMacro!("\\@@cite@noparens", {
+    natbib_let("\\ifNAT@par", "\\iffalse", None);
     assign_value("CITE_OPEN", Stored::Tokens(Tokens!()), None);
     assign_value("CITE_CLOSE", Stored::Tokens(Tokens!()), None);
     Tokens!()
@@ -1514,7 +1515,9 @@ LoadDefinitions!({
   // Witness: nmbib/nmbib-sample.
   RawTeX!("\\newif\\ifNAT@longnames");
   RawTeX!("\\newif\\ifNAT@openbib");
+  // natbib.sty:603 `\newif\ifNAT@par \NAT@partrue`: a paper's own command over `\NAT@citetp` prints its brackets.
   RawTeX!("\\newif\\ifNAT@par");
+  natbib_let("\\ifNAT@par", "\\iftrue", None);
   RawTeX!("\\newif\\ifNAT@full");
   RawTeX!("\\newif\\ifNAT@stdbst");
 

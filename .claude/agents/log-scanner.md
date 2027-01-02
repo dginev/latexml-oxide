@@ -51,6 +51,9 @@ interpret, fix, or re-run conversions.
 - Output compact aggregates (TSV or aligned tables): class counts, per-paper
   first-error rows, status histograms. Never echo raw log content beyond the
   single matched error line per paper.
+- End with "Seen, not asked": one line each for what stood out beyond the question (an empty output, a paper missing on
+  one side, a class of Warning in a thousand lines), with an example id, or "nothing". In a comparison of two runs, also
+  give the largest classes that are equal on both sides: equal is not right, only not new.
 - Every table states its denominator (items scanned, parse misses) and the
   command or script that produced it, so the caller can re-run it.
 - Your final text is consumed by the caller as data — return the table, not

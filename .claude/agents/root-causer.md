@@ -64,9 +64,12 @@ Deliverable: conclusions, not play-by-play. Per root cause:
    (the exact Error line, or the wrong XML) and what pdflatex prints for it.
 4. Reach: the papers affected — the class/package population from
    `~/data/pk_agents/main/census/who_uses.py`, or the brief's sample — with the command.
-5. A fix plan ready to brief: Rust file + function, the faithful mechanism, what the
-   guard asserts (0 errors plus one structural or semantic XML assertion), risk
+5. A fix plan ready to brief: Rust file + function, the faithful mechanism, every other command, class or environment
+   that reaches the same faulty line (run one of each, or say you read it only), what the guard asserts (0 errors plus
+   one structural or semantic assertion, on the page when the page is what is wrong), risk
    (LOW/MED/HIGH), and difficulty — EASY (an existing mechanism plus a brief patch) or
    HARD (a new capability or kernel program; propose deferral with the witnesses).
-6. Dead ends, one line each. If blocked: what is established, the blocker, and the
+6. Other faults you saw on the way, without studying them: one line each with the smallest input, what comes out, and the
+   row that holds it or "no row". A fault named only in the prose is lost (pull request 1839).
+7. Dead ends, one line each. If blocked: what is established, the blocker, and the
    smallest step that would unblock it.

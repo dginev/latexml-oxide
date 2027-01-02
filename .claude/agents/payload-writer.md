@@ -159,9 +159,12 @@ replaces it. Answer every line in the report file (one line each in the reply), 
    diff, with why a meaning test (catcode, `x_equals`, structure) cannot decide it.
 5. Red line: each new guard run on the base binary, or with the fix reverted; paste the failing line. A guard that
    passes on base is a no-regression guard — label it so, and add one only where the brief asks (tests are for
-   failures, DG 2026-11-13). Assert whole elements, never a substring of pretty-printed XML.
+   failures, DG 2026-11-13). Assert whole elements, never a substring of pretty-printed XML. A guard reads the stage where
+   the reader meets the fault: a change to the page is guarded on the page (HTML), not on the XML one step before it (pull
+   request 1839: the XML guard was green while the page kept the heading the change was to remove).
 6. Claims: pair every sentence you add to OD, KNOWN_PERL_ERRORS, the changelog entry, docs or comments with the probe or
-   test that makes it true; delete any you cannot pair. The changelog entry is its own new file,
+   test that makes it true; delete any you cannot pair. What a reader sees is proved on the page; a case no guard runs
+   ("the scheme stays in the XML") gets its own probe. The changelog entry is its own new file,
    `docs/release/unreleased/<YYYY-MM-DD>-<slug>.md` (slug: the branch name after its last `/`, lowercase, any other
    character as `-`), never an edit to a `CHANGES_v*.md`; an OD or KNOWN_PERL_ERRORS entry is its own file,
    `docs/parity/unreleased/OD-<N>.md` / `KPE-<N>.md`, never appended to the registry (RELEASING.md step 2); an existing
@@ -191,6 +194,11 @@ replaces it. Answer every line in the report file (one line each in the reply), 
     installs `texlive`, `texlive-latex-extra`, `texlive-science`; find a file's package with `dpkg -S "$(kpsewhich F)"`)
     starts with `if !latexml::util::test::check_requirements(&["F"]) { return; }`, so it skips visibly there instead of
     failing; the report names each such file and its package.
+13. Leftovers (DG 2027-01-02, pull request 1839: the report and the review named a fault, no list carried it, an outside
+    reader found it after the merge). One table of every fault you saw and did not cure, yours or old: the smallest input,
+    what the page shows, what TeX or Perl gives, and how it is settled: `cured`, `row <ID>` (in the rows fragment) or
+    `dropped` with the reason. A second command, class or environment with the fault you cure is the same mechanism: cure
+    it here unless its file belongs to another open batch. No fault is only mentioned in the prose.
 
 ## Report
 Write `~/data/pk_agents/main/agent_reports/<date>_payload_<batch>.md` (a section per round), or put it in your reply if
@@ -201,8 +209,10 @@ you cannot write there. Final reply, concise, in this order:
 3. Witnesses before → after, one row each.
 4. Papers and matrix: how many, how many changed, how many worse — each worse one with its root cause or noise evidence.
    Papers that do not change prove no regression, not the new behaviour: say how many reach the new path, and name the
-   synthetic rows that carry the positive claim.
+   synthetic rows that carry the positive claim. What is wrong on the base and on yours alike never shows in a comparison:
+   name three papers whose page prints each command you changed and read those places beside the PDF, or say how you
+   searched and found none.
 5. Guards added, and guards changed with the reason.
 6. Decisions you took (and the rule that allowed each), and any departure from the brief.
-7. Open questions for the main session, each with evidence and 2–3 options; proposed deferrals with witnesses.
+7. The leftovers table (checklist line 13); then open questions for the main session, each with evidence and 2–3 options.
 8. Background work stopped.
