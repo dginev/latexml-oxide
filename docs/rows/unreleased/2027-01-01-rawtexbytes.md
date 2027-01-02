@@ -12,8 +12,12 @@ v0.8.2:
 - COPYNAMEBYTES: the theorem names of a KOI8-R svmult.cls or llncs.cls read after the paper's own class has loaded `[koi8-r]{inputenc}`
   are right ("Лемма", `define_theorem_set` of `sv_support_sty/theorems.rs`). Other bindings quote a copy's words through `raw_tex`, so an
   8-bit word there prints its Latin-1 characters after an earlier `inputenc`; cure `raw_tex_quoting_file` (`shipped_class.rs`), no
-  paper known: `compositio_cls.rs:64`, `:69` (headings), `lipics_cls.rs:375` (headings), `svmult_cls.rs:125` (`\@thmcounterend`),
-  `sn_jnl_cls.rs:276` (`\theenumii`), `wileynjd_cls.rs:798` (theorem styles), `mn2e_cls.rs:86` (journal abbreviations).
+  paper known: `lipics_cls.rs:375` (headings), `svmult_cls.rs:125` (`\@thmcounterend`),
+  `sn_jnl_cls.rs:276` (`\theenumii`), `wileynjd_cls.rs:798` (theorem styles), `mn2e_cls.rs:86` (journal abbreviations), and, by reading, the callers of
+  `shipped_class_label`. An ICML copy's notice inside its `\DeclareOption{accepted}{…}` is read by `declare_notice_option` as Latin-1 too
+  (KOI8-R "Привет" shows "ðÒÉ×ÅÔ", 0.8.0 alike).
+- A `numprint.cfg` that says `\npproductsign{\times}` prints the right sign, but as a formula inside the number (before: a character);
+  no paper of the census ships one.
 - `$\npproductsign{\times}\numprint{5e3}$`: numprint's setter in a formula prints its argument and sets nothing (Perl's
   numprint.sty.ltxml:87-92 alike); pdflatex sets it. Synthetic.
 - A `{filecontents}` pos.sty with an accent under kotex prints "Pr貥ntateur", 0.8.0 alike: the virtual file does not say whether

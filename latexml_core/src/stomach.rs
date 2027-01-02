@@ -5794,7 +5794,7 @@ fn digest_body(
 /// implementation that can be handled simply using macros and primitives.
 ///
 /// The text is ours: a character from U+0080 up in it is that character, whatever byte of the document's encoding has its
-/// number ([`Mouth::with_own_characters`]). Text of the paper's own files goes through [`raw_tex_of_file`].
+/// number ([`Mouth::with_own_characters`]). Text of the paper's own files, unless in UTF-8, goes through [`raw_tex_of_file`].
 pub fn raw_tex(text: &str) -> Result<()> {
   digest_raw_tex(raw_tex_mouth(&crate::mouth::kernel_tests(text))?.with_own_characters())
 }
