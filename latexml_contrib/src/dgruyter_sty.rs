@@ -50,7 +50,7 @@ LoadDefinitions!({
   // `\classification[<scheme name>]{…}` (:2743-2745, "PACS" by default)
   DefMacro!(
     "\\classification[]{}",
-    "\\lx@add@classification[scheme={#1}]{#2}"
+    "\\lx@add@classification[scheme={#1},name={\\if!#1!\\@ifundefined{classificationname}{Classification}{\\classificationname}\\else#1\\fi~}]{#2}"
   );
   // with the labels dgruyter prints them under (:2886-2958), in its language's names (:1771-1810), which its captions set
   DefMacro!(

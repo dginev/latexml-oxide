@@ -176,7 +176,7 @@ fn interact_class_commands() {
   let xml = clean!("interact_class_commands.tex");
   assert_all(&xml, &[
     r#"<para class="ltx_noindent" xml:id="p1"> <p xml:id="p1.1"><text font="bold" xml:id="p1.1.1">Abbreviations: </text>GDP: gross domestic product</p> </para>"#,
-    r#"<classification scheme="JEL">C21; C58</classification> <classification scheme="PACS">02.50.Ey</classification>"#,
+    r#"<classification name="JEL CLASSIFICATION " scheme="JEL">C21; C58</classification> <classification name="PACS CLASSIFICATION " scheme="PACS">02.50.Ey</classification>"#,
     r#"<XMTok name="umu" role="UNKNOWN">μ</XMTok>"#,
     r#"<XMTok name="upartial" role="UNKNOWN">∂</XMTok>"#,
     r#"<XMTok font="bold" name="udelta" role="UNKNOWN">δ</XMTok>"#,
@@ -241,7 +241,7 @@ fn arxstspdf_class_commands() {
 fn siamart_class_commands() {
   let xml = clean!("siamart_class_commands.tex");
   assert_all(&xml, &[
-    r#"<classification scheme="MSC">65N30</classification> <classification scheme="AMS">65N12</classification>"#,
+    r#"<classification name="MSC code. " scheme="MSC">65N30</classification> <classification name="AMS subject classification. " scheme="AMS">65N12</classification>"#,
     r#"<p xml:id="p1.p1.1"><text xml:id="p1.p1.1.1">DOI. </text>10.1137/xxxx</p>"#,
     r#"<p xml:id="S1.p1.1">The proof ends with ∎.</p>"#,
     r#"<tag>(ii)</tag>"#,

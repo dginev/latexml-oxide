@@ -1,0 +1,22 @@
+% mechanism: PACSLABEL, REVTeX 3's `\pacs` prints its argument alone, after `\draft` (aps.sty v3.1:1037-1050), so authors
+%   write the label in it and the page doubled it; text that begins with a code still gets "PACS:"
+% witness: cond-mat0006224, hep-th0002215 (`\pacs{PACS numbers: …}`, `\pacs{to appear in …}`); own label in 36 of 51 papers
+% oracle:  pdflatex with REVTeX 3.1's own files (gr-qc0401122 ships them) 0 errors, "PACS numbers: 71.10.Pm",
+%   "to appear in Physical Review D", "74.20.Mn"
+% engines: rust 0.8.0 and MAIN1826 = 0 errors, the page "pacsPACS numbers: 71.10.Pm pacsto appear in … pacs74.20.Mn"
+% expect:  0 errors, no label before the author's own
+% status:  GREEN
+% preload: ar5iv.sty
+% row:     errors 0
+% row:     page `Abstract C. PACS numbers: 71.10.Pm to appear in Physical Review D PACS: 74.20.Mn Body.`
+\documentstyle[aps]{revtex}
+\draft
+\begin{document}
+\title{T}\author{A}
+\maketitle
+\begin{abstract}C.\end{abstract}
+\pacs{PACS numbers: 71.10.Pm}
+\pacs{to appear in Physical Review D}
+\pacs{ {\bf 74.20}.Mn}
+Body.
+\end{document}

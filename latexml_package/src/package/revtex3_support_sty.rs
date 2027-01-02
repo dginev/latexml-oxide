@@ -127,6 +127,27 @@ LoadDefinitions!({
   //======================================================================
   // Additional or different definitions from revtex4_support
 
+  // aps.sty v3.1:1037-1050 `\pacs` prints its argument alone, with no "PACS numbers:" before it as REVTeX 4 has: two
+  // papers in three write their own (`\pacs{PACS numbers: 71.10.Pm}`, cond-mat0006224). Text that does not begin
+  // with a code is set as it stands.
+  DefMacro!("\\pacs{}", sub[(codes)] {
+    let begins_with_a_code = codes
+      .unlist_ref()
+      .iter()
+      .find(|t| matches!(t.get_catcode(), Catcode::LETTER | Catcode::OTHER))
+      .is_some_and(|t| t.with_str(|s| s.starts_with(|c: char| c.is_ascii_digit())));
+    let mut call = if begins_with_a_code {
+      TokenizeInternal!(r"\lx@add@classification[scheme=pacs,name={PACS:~}]")
+    } else {
+      TokenizeInternal!(r"\lx@add@classification[name={}]")
+    }
+    .unlist();
+    call.push(T_BEGIN!());
+    call.extend(codes.unlist());
+    call.push(T_END!());
+    Ok(Tokens::new(call))
+  });
+
   // REVTeX 3's own `\address` (aps.sty v3.1), the address of the author group before it (the group rule,
   // `annotate=run`, KNOWN_PERL_ERRORS #1190); revtex4's is its obsolete alias of `\affiliation`
   // (revtex4_support_sty.rs).

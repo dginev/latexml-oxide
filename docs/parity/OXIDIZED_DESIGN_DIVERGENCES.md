@@ -17742,8 +17742,8 @@ classification — `AMS`, `MSC`, `MSC2010`, `MSC2020` — is an `ltx:classificat
 classification's scheme is the printed heading, edition included, without the closing ":" or "." its name keeps
 (`\lx@ims@scheme`: "MSC 2010 subject classifications", 1410.4462; "MSC2020 subject classifications", 2605.27137 and
 2407.13970, through the copy's `\ims@href`), as the AMS classes' `\subjclass` gives "2000 Mathematics Subject
-Classification": the HTML heads a classification with its scheme and shows the name only without one
-(LaTeXML-structure-xhtml.xsl:239-240, Perl's the same), so the class key alone read "MSC". A key the class gives no
+Classification": Perl's HTML heads a classification with its scheme (LaTeXML-structure-xhtml.xsl:239-240), ours with its
+name (KNOWN_PERL_ERRORS #1783), so the class key alone read "MSC". A key the class gives no
 heading keeps the key (arxbj's `class=MSC`, where pdflatex prints no heading). Shared change: arxbj's and arximspdf's
 `class=AMS` schemes are their headings ("AMS 2000 subject classifications", was "AMS"), and their `class=MSC…` blocks are
 classifications (were keywords).
@@ -29268,8 +29268,8 @@ material" in place of them (:449-453).
 
 **Rust** (`lipics_cls.rs`; DG rulings 2026-12-17): from lipics-v2019 on each `\ccsdesc` is one `ltx:classification`
 through `\lx@add@classification`, its levels split at the top-level `~` and joined by " → " (`\textrightarrow`), the
-empty ones dropped; its scheme and name the class's heading, so the HTML heading (which shows `@scheme` before `@name`,
-as Perl's XSLT) reads it. **Divergence 1: a third level is kept** ("A → B → C"), content first, where pdflatex prints "A
+empty ones dropped; its scheme and name the class's heading, so the HTML heading reads it
+(the name, KNOWN_PERL_ERRORS #1783; Perl's the scheme). **Divergence 1: a third level is kept** ("A → B → C"), content first, where pdflatex prints "A
 → B" (2302.06420). lipics-v2018's `\ccsdesc` is the same join as text, and its `\subjclass` one classification under the
 2012 heading (no longer `scheme=AMS`); lipics.cls and v2016 the 1998 heading. `\keywords` is `\lx@add@keywords` named
 "Keywords and phrases". `\category`, `\relatedversion`, `\relatedversiondetails`, `\supplement` and `\supplementdetails`

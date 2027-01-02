@@ -14,11 +14,15 @@ use crate::siam_numbering::numbered_by_section;
 fn push_classification_to_frontmatter(
   whatsit: &mut Whatsit,
   scheme: &str,
+  name: Option<&str>,
 ) -> Result<Vec<Digested>> {
   use latexml_core::{BoxOps, common::store::Stored};
   if let Some(body) = whatsit.get_body()? {
     let mut attrs: rustc_hash::FxHashMap<String, String> = rustc_hash::FxHashMap::default();
     attrs.insert("scheme".to_string(), scheme.to_string());
+    if let Some(name) = name {
+      attrs.insert("name".to_string(), name.to_string());
+    }
     let entry = document::tag::TagData {
       tag:     "ltx:classification".to_string(),
       attr:    attrs,
@@ -38,6 +42,8 @@ fn push_classification_to_frontmatter(
 
 LoadDefinitions!({
   LoadClass!("OmniBus");
+  // siamltex.cls:694-696: the headings of `{keywords}`, `{AMS}` and `{AM}`, which `{@abssec}` ends with a period
+  DefMacro!("\\lx@keywords@name", "Key words.\\lx@nobreakspace");
   // siamltex.cls:156-175: `\maketitle` marks the title block's notes in `\fnsymbol` and resets the counter after it
   // (0903.0014: "BELTRAME∗† AND UWE THIELE‡", the `\footnotetext[n]`s after `\maketitle` the same); a versioned copy's
   // too (siamltex1213.cls:151-169, 1503.07490; siamltex704, 1410.1012).
@@ -90,11 +96,11 @@ LoadDefinitions!({
   // content-model violation. Witness 2009.00379 (`{keywords}`+`{AMS}` inside
   // `{abstract}`; `{keywords}` already floats via OmniBus, `{AMS}` did not).
   DefEnvironment!("{AMS}", "",
-    after_digest_body => sub[whatsit] { push_classification_to_frontmatter(whatsit, "AMS") });
+    after_digest_body => sub[whatsit] { push_classification_to_frontmatter(whatsit, "AMS", Some("AMS subject classifications. ")) });
   DefEnvironment!("{AM}", "",
-    after_digest_body => sub[whatsit] { push_classification_to_frontmatter(whatsit, "AM") });
+    after_digest_body => sub[whatsit] { push_classification_to_frontmatter(whatsit, "AM", Some("AMS subject classification. ")) });
   DefEnvironment!("{PII}", "",
-    after_digest_body => sub[whatsit] { push_classification_to_frontmatter(whatsit, "PII") });
+    after_digest_body => sub[whatsit] { push_classification_to_frontmatter(whatsit, "PII", None) });
   DefMacro!(T_CS!("\\begin{romannum}"), None, "\\begin{enumerate}");
   DefMacro!(T_CS!("\\end{romannum}"), None, "\\end{enumerate}");
   DefMacro!(T_CS!("\\begin{remunerate}"), None, "\\begin{enumerate}");

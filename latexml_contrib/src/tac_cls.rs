@@ -27,14 +27,14 @@ LoadDefinitions!({
   // L341: \let\subjclass\amsclass. Witness 2312.12356.
   DefMacro!(
     "\\amsclass{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={2020 Mathematics Subject Classification:~}]{#1}"
   );
   Let!("\\subjclass", "\\amsclass");
   // tac.cls custom frontmatter helpers — preserve author content as
   // ltx:note where possible, no-op otherwise.
   DefMacro!(
     "\\keywords{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Key words and phrases:~}]{#1}"
   );
   DefMacro!(
     "\\runninghead{}",

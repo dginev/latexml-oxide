@@ -77,14 +77,15 @@ LoadDefinitions!({
   // \ccode{...} — WS classification-codes block (PACS-style codes in
   // ws-ijmpe and friends). Real def is styled paragraph; preserve as
   // a classification note. Witness 2307.12748, 2307.16467.
+  // (ws-ijmpa.cls:379-382 prints the argument alone: the author writes "PACS numbers:" in it)
   DefMacro!(
     "\\ccode{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=PACS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[name={}]{#1}"
   );
   // \category{code}{name} — ws classification 2-arg variant.
   DefMacro!(
     "\\category{}{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=#1]{#2}"
+    "\\@add@frontmatter{ltx:classification}[scheme=#1,name={Categories: #1:~}]{#2}"
   );
 
   // {history} env — publication-history wrapper (received/revised/

@@ -49,7 +49,7 @@ LoadDefinitions!({
   DefMacro!("\\orcid{}", "\\lx@add@orcid{#1}");
   DefMacro!(
     "\\ccsdesc[]{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=ccs]{#2}"
+    "\\@add@frontmatter{ltx:classification}[scheme=ccs,name={CCS Concepts~}]{#2}"
   );
   def_macro_noop("\\printccsdesc")?;
   // egpubl.cls:986-987 (v4.0, 2609.32222's copy; every shipped copy alike): `\ConfYear` also stores the year in `\p@ConfYear` (`200x` until set),

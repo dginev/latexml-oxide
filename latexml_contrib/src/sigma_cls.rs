@@ -84,11 +84,11 @@ LoadDefinitions!({
   DefMacro!("\\Abstract{}", "\\begin{abstract}#1\\end{abstract}");
   DefMacro!(
     "\\Keywords{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Key words:~}]{#1}"
   );
   DefMacro!(
     "\\Classification{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={2010 Mathematics Subject Classification:~}]{#1}"
   );
   def_macro_noop("\\LastPageEnding")?;
   // sigma.cls:161-178 (0705.3628's copy): the class's theorem set, each with its own counter, `{definition}`,

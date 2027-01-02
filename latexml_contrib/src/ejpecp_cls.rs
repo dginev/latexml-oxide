@@ -43,21 +43,22 @@ LoadDefinitions!({
   );
   DefMacro!(
     "\\KEYWORDS{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=keywords]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=keywords,name={Keywords:~}]{#1}"
   );
+  // (ejpecp.cls:302: one line, "MSC2020 subject classifications: Primary …, Secondary ….")
   DefMacro!(
     "\\AMSSUBJ{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={MSC2020 subject classifications: Primary~}]{#1}"
   );
   // ejpecp.cls L137: optional secondary AMS subject classification.
   // Witness 2312.17406.
   DefMacro!(
     "\\AMSSUBJSECONDARY{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS-secondary]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS-secondary,name={MSC2020 subject classifications: Secondary~}]{#1}"
   );
   DefMacro!(
     "\\AMSSUBJPRIMARY{}",
-    "\\@add@frontmatter{ltx:classification}[scheme=AMS]{#1}"
+    "\\@add@frontmatter{ltx:classification}[scheme=AMS,name={MSC2020 subject classifications: Primary~}]{#1}"
   );
   DefMacro!("\\ABSTRACT{}", "\\begin{abstract}#1\\end{abstract}");
   DefMacro!("\\AUTHORS{}", "\\author{#1}");

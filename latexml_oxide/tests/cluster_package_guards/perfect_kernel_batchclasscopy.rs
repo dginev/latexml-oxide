@@ -164,7 +164,7 @@ fn a_copys_placeholders_are_not_the_papers() {
     ]),
     ("kepcopy", "", codes, vec![
       "<date name=\"©\" role=\"copyright\">2011, Ann Able</date>",
-      "<classification name=\"Classification:\u{a0}\" scheme=\"PII\">S 12</classification>",
+      "<classification scheme=\"PII\">S 12</classification>",
     ]),
   ] {
     // (one of the codes changed, as 0907.1858's kepart2010.cls has it)

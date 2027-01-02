@@ -15,6 +15,9 @@ LoadDefinitions!({
   // (the binding's name, siamart or siamonline, for its title block below)
   let class = Expand!(Tokens!(T_CS!("\\@currname"))).to_string();
   LoadClass!("OmniBus");
+  // siamart220329.cls:1116-1121: the headings of `{keywords}`, here, and of the codes' environments below, which
+  // `{@abssec}` ends with a period
+  DefMacro!("\\lx@keywords@name", "Key words.\\lx@nobreakspace");
   // siamonline220329.cls:508-528 (2408.02805): `\maketitle` marks the title block's notes in `\fnsymbol` and resets the
   // counter after it.
   latexml_package::engine::latex_constructs::declare_fnsymbol_title_block(&class, None)?;
@@ -121,7 +124,7 @@ LoadDefinitions!({
   // (frontmatter section). Mirror as keywords-like classification block.
   DefEnvironment!(
     "{MSCcodes}",
-    "<ltx:classification scheme='MSC'>#body</ltx:classification>"
+    "<ltx:classification name='MSC codes. ' scheme='MSC'>#body</ltx:classification>"
   );
 
   // {AMS} env — siamart190516 L742 same pattern (AMS subject
@@ -129,7 +132,7 @@ LoadDefinitions!({
   // {MSCcodes}. Witness 2306.11286, 2306.13351 (siamart190516).
   DefEnvironment!(
     "{AMS}",
-    "<ltx:classification scheme='AMS'>#body</ltx:classification>"
+    "<ltx:classification name='AMS subject classifications. ' scheme='AMS'>#body</ltx:classification>"
   );
 
   // {@abssec}{title} — siamonline190516.cls L810 (`\newenvironment{@abssec}[1]`):
@@ -191,11 +194,11 @@ LoadDefinitions!({
     );
     DefEnvironment!(
       "{AM}",
-      "<ltx:classification scheme='AMS'>#body</ltx:classification>"
+      "<ltx:classification name='AMS subject classification. ' scheme='AMS'>#body</ltx:classification>"
     );
     DefEnvironment!(
       "{MSCcode}",
-      "<ltx:classification scheme='MSC'>#body</ltx:classification>"
+      "<ltx:classification name='MSC code. ' scheme='MSC'>#body</ltx:classification>"
     );
     DefEnvironment!(
       "{ACM}",

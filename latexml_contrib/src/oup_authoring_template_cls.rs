@@ -101,11 +101,11 @@ LoadDefinitions!({
   // :1091 `\def\keywords#1`, under "Key words:"); OmniBus's took the `[` for a bare {keywords} environment (a Fatal).
   // The class's own default written out, `[Keywords]`, is the bare form.
   RawTeX!(
-    r"\def\keywords{\@ifnextchar[\lx@oup@keywords{\lx@add@classification[scheme=keywords]}}
+    r"\def\keywords{\@ifnextchar[\lx@oup@keywords{\lx@add@classification[scheme=keywords,name={\lx@keywords@name}]}}
 \def\lx@oup@keywords@default{Keywords}
 \def\lx@oup@keywords[#1]#2{\def\lx@oup@keywords@head{#1}%
   \ifx\lx@oup@keywords@head\lx@oup@keywords@default\expandafter\@firstoftwo\else\expandafter\@secondoftwo\fi
-  {\lx@add@classification[scheme=keywords]{#2}}{\lx@add@classification[name={#1}]{#2}}}"
+  {\lx@add@classification[scheme=keywords,name={\lx@keywords@name}]{#2}}{\lx@add@classification[name={#1}]{#2}}}"
   );
   // oup-authoring-template.cls:39 `\newif\if@numbib \@numbibtrue` (2407.13283's copy; TL 2025's :39 the same), the
   // numbered-references switch a paper sets (3 papers of the inventory).

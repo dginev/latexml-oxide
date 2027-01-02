@@ -146,7 +146,7 @@ LoadDefinitions!({
   // {keywords} env — frontmatter list, render as classification block.
   DefEnvironment!(
     "{keywords}",
-    "<ltx:classification scheme='keywords'>#body</ltx:classification>"
+    "<ltx:classification name='Keywords: ' scheme='keywords'>#body</ltx:classification>"
   );
   // jmlr2e.sty:151-153 defines only the environment, whose begin code (a group, "Keywords:") a
   // `\keywords{A, B}` written as a command runs: pdflatex prints the braced list after the
