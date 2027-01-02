@@ -887,6 +887,12 @@ LoadDefinitions!({
   // aliases) route to `\lstinline[language=<lang>]`, NOT `\verb`: `\verb` is
   // delimiter-based, so the common `\mintinline{lang}{code}` BRACE form read `{` as
   // the delimiter and ran past the closing `}` (garbled code + unbalanced-group
+  // csquotes' active `"` prints itself on a line fancyvrb sets (csquotes.sty:2451-2452 adds `\@verbatimquotes` to
+  // `\FV@CatCodes`), so in an escape of minted's code too; the key is set in every minted listing's group (2303.07142).
+  DefMacro!(
+    "\\lst@@lx@pygments Until:\\end",
+    r"\ifdefined\@verbatimquotes\@verbatimquotes\fi"
+  );
   // errors that broke following content); `\lstinline` accepts braces and, given the
   // language, highlights the snippet. Language matching is case-insensitive and an unknown
   // language (e.g. `lean4`) is a silent no-op, so minted's Pygments lexer name passes
