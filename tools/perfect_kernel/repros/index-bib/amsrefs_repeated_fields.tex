@@ -1,0 +1,29 @@
+% witness: 1208.4839 ("Ann. Probab. Annals of Probability"), 1907.00876 ("307–330307–330"), 1210.1108 (`place`)
+% oracle:  pdflatex 0 errors: of a repeated simple key the last value that is not blank counts (rkeyval.sty `\DSK@redef`),
+%          the eight additive keys add up (amsrefs.sty:223-230), `place` stands in for a blank `address` (:1010-1012)
+% engines: rust MAIN1845 and 0.8.0 = 0 errors, the first title and pages twice, both journals, no place; Perl = 0, the
+%          last title twice, no place (KNOWN_PERL_ERRORS #1793)
+% expect:  0 errors, 0 warnings; each field once, its last value; the place
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A. Aa and B. Bb (2001) Titletwo. Jourtwo 7, pp. 21–29.`
+% row:     page `Tplace. Pubplace, Townplace.`
+% row:     page `Taddress. Pubaddress, Townaddress.`
+% row:     page `Tblankaddress. Pubblank, Townblank.`
+\documentclass{article}
+\usepackage[nobysame]{amsrefs}
+\begin{document}
+Before \cite{twice}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{twice}{article}{author={Aa, A.}, author={Bb, B.}, title={Titleone}, title={Titletwo}, journal={Jourone}, journal={Jourtwo},
+  volume={7}, volume={}, pages={11--19}, pages={21--29}, date={2001}}
+\bib{place}{book}{author={Aa, A.}, title={Tplace}, publisher={Pubplace}, place={Townplace}, date={2001}}
+\bib{address}{book}{author={Aa, A.}, title={Taddress}, publisher={Pubaddress}, place={Townwrong}, address={Townaddress}, date={2001}}
+\bib{blankaddress}{book}{author={Aa, A.}, title={Tblankaddress}, publisher={Pubblank}, address={}, place={Townblank}, date={2001}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

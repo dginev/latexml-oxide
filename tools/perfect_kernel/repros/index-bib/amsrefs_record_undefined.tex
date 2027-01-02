@@ -1,0 +1,25 @@
+% witness: 1906.03154 (`book={plain words}`)
+% oracle:  pdflatex 0 errors, "Package amsrefs Warning: Xref 'nobook' undefined" (amsrefs.sty:986-987, :2555-2557) and the
+%          same for `noxref` and for `{title=Bookbraced}`, whose `=` stands in braces; none of them is printed
+% engines: rust MAIN1845 and 0.8.0 = 0 errors, 0 warnings; Perl alike (KNOWN_PERL_ERRORS #1793)
+% expect:  3 warnings, each naming the key and the entry; the entry without them
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 3
+% row:     page `Tbook. pp. 11–19.`
+% row:     page `Tbraced. pp. 11–19.`
+% row:     page `Txref. Jourxref.`
+\documentclass{article}
+\usepackage[nobysame]{amsrefs}
+\begin{document}
+Before \cite{book}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{book}{article}{author={Aa, A.}, title={Tbook}, book={nobook}, date={2001}, pages={11--19}}
+\bib{xref}{article}{author={Aa, A.}, title={Txref}, journal={Jourxref}, xref={noxref}, date={2001}}
+\bib{braced}{article}{author={Aa, A.}, title={Tbraced}, book={{title=Bookbraced}}, date={2001}, pages={11--19}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

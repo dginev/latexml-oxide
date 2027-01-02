@@ -1,0 +1,14 @@
+Text between the records of a database is not read.
+\DefineName{kn}{Kechris, A. S.}
+\DefineInvertedName{li}{Li, Lian}
+\bib*{procs}{book}{
+  title={Dataproc},
+  date={2002},
+}
+\bib{one}{article}{author={Aa, A.}, author={kn}, title={Tone}, journal={Jourone}, date={2001}}
+\bib{two}{article}{author={li}, title={Ttwo}, book={procs}, pages={1--2}}
+\DefineJournal{dj}{}{Starj}{Longjournal}
+\DefinePublisher{dp}{SP}{Starhouse}{Startown}
+\bib{three}{book}{author={kn}, title={Tthree}, publisher={dp}, date={2003}}
+\bib{four}{article}{author={kn}, title={Tfour}, journal={dj}, date={2004}}
+\bib{uncited}{article}{author={kn}, title={Tuncited}, book={nowhere}, date={2001}}

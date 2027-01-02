@@ -1,0 +1,47 @@
+% witness: 1902.02756 (`feferman14` of its database, not cited there: "Ann. Pure Appl. Logic 104 (1-3)" with a `booktitle`),
+%          1308.4185 ("Vol. 11, 11"),
+%          1005.0543 ("Astérisque (130)", no volume), 1211.5294, 1708.00357 (the entry's own `part`)
+% oracle:  pdflatex 0 errors: with a `book`, `booktitle` or `conference` the entry prints by `collection.article`
+%          (amsrefs.sty:412-432): no journal, no series, volume or publisher of its own, but its part
+% engines: rust MAIN1845 and 0.8.0 = 0 errors, each journal and part printed, no word of the book; Perl alike
+%          (KNOWN_PERL_ERRORS #1793)
+% expect:  the journal and its volume as the host's series where the book has neither series nor volume (a mechanism of
+%          ours, OXIDIZED_DESIGN_DIVERGENCES #1654), else neither; a field of both levels once, the book's; the part
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% row:     errors 0
+% row:     warnings 0
+% row:     page `Tnoser. In Booknoser, Journoser, Vol. 104, Pubnoser, pp. 11–19.`
+% row:     page `Tser. In Bookser, Seriesser, Vol. 7, pp. 11–19.`
+% row:     page `Tvol. In Bookvol, Vol. 7, pp. 11–19.`
+% row:     page `Town. In Bookown, Serown, pp. 11–19.`
+% row:     page `Tconf. Confconf, Jourconf, Vol. 104, pp. 11–19.`
+% row:     page `Tnumber. In Booknumber, Journumber, Vol. 130, pp. 11–19.`
+% row:     page `Tpart. Partent. Subent. In Bookpart, Part Partbook, pp. 11–19.`
+% row:     page `Tdouble. In Bookdouble, Serin, Vol. 7, Pubin, pp. 11–19.`
+\documentclass{article}
+\usepackage[nobysame]{amsrefs}
+\begin{document}
+Before \cite{noser}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{noser}{article}{author={Aa, A.}, title={Tnoser}, journal={Journoser}, volume={104}, number={3},
+  book={title={Booknoser}, publisher={Pubnoser}}, date={2001}, pages={11--19}}
+\bib{ser}{article}{author={Aa, A.}, title={Tser}, journal={Jourser}, volume={104}, number={3},
+  book={title={Bookser}, series={Seriesser}, volume={7}}, date={2001}, pages={11--19}}
+\bib{vol}{article}{author={Aa, A.}, title={Tvol}, journal={Jourvol}, volume={104}, book={title={Bookvol}, volume={7}},
+  date={2001}, pages={11--19}}
+\bib{own}{article}{author={Aa, A.}, title={Town}, journal={Jourown}, series={Serown}, volume={104}, booktitle={Bookown},
+  date={2001}, pages={11--19}}
+\bib{conf}{article}{author={Aa, A.}, title={Tconf}, journal={Jourconf}, volume={104}, conference={title={Confconf}},
+  date={2001}, pages={11--19}}
+\bib{number}{article}{author={Aa, A.}, title={Tnumber}, journal={Journumber}, number={130}, booktitle={Booknumber},
+  date={2001}, pages={11--19}}
+\bib{part}{article}{author={Aa, A.}, title={Tpart}, part={Partent}, subtitle={Subent},
+  book={title={Bookpart}, part={Partbook}}, date={2001}, pages={11--19}}
+\bib{double}{article}{author={Aa, A.}, title={Tdouble}, series={Serout}, volume={12}, publisher={Pubout},
+  book={title={Bookdouble}, series={Serin}, volume={7}, publisher={Pubin}}, date={2001}, pages={11--19}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

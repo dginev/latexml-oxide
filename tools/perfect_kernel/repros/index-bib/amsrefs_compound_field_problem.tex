@@ -1,0 +1,19 @@
+% witness: synthetic (the inner parse of `book={…}`; its outer form is 2210.06595)
+% oracle:  pdflatex errs, "Package rkeyval Error: Missing equal sign" and "Missing key name", and prints the rest
+% engines: rust MAIN1845 = 1 error, 0.8.0 = 0 errors; no word of the book printed (Perl alike, KNOWN_PERL_ERRORS #1793)
+% expect:  1 error that names the entry and what both levels hold wrong; the book printed
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% row:     errors 1
+% row:     page `Tprob. In Bookprob, Pubprob, pp. 11–19.`
+\documentclass{article}
+\usepackage[nobysame]{amsrefs}
+\begin{document}
+Before \cite{prob}.
+\begin{bibdiv}
+\begin{biblist}
+\bib{prob}{article}{author={Aa, A.}, title={Tprob}, pages{11--19}, book={title={Bookprob}, {stray}, publisher={Pubprob}}, date={2001}}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}

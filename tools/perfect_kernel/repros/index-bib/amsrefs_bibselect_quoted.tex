@@ -1,0 +1,29 @@
+% witness: 1411.3262, 1805.09506 (`\bibselect{"\LatexDef/refs"}`), 1704.06019, 1805.07365: no reference printed
+% oracle:  pdflatex 0 errors, entries [1] to [4]: TeX drops the quotes of a file name; `\ReadBibLoop` (amsrefs.sty:1353-1377)
+%          reads each line whose first token is `\bib` or expands to one, so `\DefineName` and the database's own macro too;
+%          with `abbrev` the short forms of a journal and a publisher (:2894-2909)
+% engines: rust MAIN1845 and 0.8.0 = 0 errors, no entry (the database not found); without the quotes "kn" for its name;
+%          Perl has no `\bibselect` (KNOWN_PERL_ERRORS #627)
+% expect:  0 errors, 0 warnings; the four cited entries with the names of their records
+% status:  RED -> GREEN (AMSREFSCOMPOUND)
+% requires: amsrefs.sty
+% folder:  amsrefs_records_db
+% row:     errors 0
+% row:     warnings 0
+% row:     page `A. Aa and A. S. Kechris (2001) Tone. Jourone.`
+% row:     page `Li L. (2002) Ttwo. In Dataproc, pp. 1–2.`
+% row:     page `A. S. Kechris (2003) Tthree. SP, Startown.`
+% row:     page `A. S. Kechris (2004) Tfour. Starj.`
+% row:     lacks `<bibitem`
+\documentclass{article}
+\usepackage[nobysame,abbrev]{amsrefs}
+\newcommand{\DefineInvertedName}[2]{\bib*{#1}{name}{name={#2}*{inverted={yes}}}}
+\begin{document}
+Before \cite{one}, \cite{two}, \cite{three} and \cite{four}.
+\begin{bibdiv}
+\begin{biblist}
+\bibselect{"./amsrefs_records_db/refs"}
+\end{biblist}
+\end{bibdiv}
+After.
+\end{document}
